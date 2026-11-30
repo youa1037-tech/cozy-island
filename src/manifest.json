@@ -31,6 +31,7 @@
   "world/time-season.js",
   "world/weather.js",
   "ui/pocket-shop-ui.js",
+  "ui/settings.js",
   "ui/minimap.js",
   "core/input.js",
   "core/main-loop.js",

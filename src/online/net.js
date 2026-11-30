@@ -398,7 +398,7 @@ function netInstallHostHooks() {
   window.openMuseumModal = function () { if (NET.remote) { NET.toGuest.push({ k: 'open', what: 'museum' }); return; } O.openMuseumModal(); };
   window.openBagModal = function (mode, pid) { if (NET.remote) { NET.toGuest.push({ k: 'open', what: 'bag', mode }); return; } O.openBagModal(mode, pid); };
   Object.keys(SFX).forEach((n) => {
-    if (typeof SFX[n] !== 'function' || n === 'toggleMute' || n === 'isMuted' || n === 'audioCtx') return;
+    if (typeof SFX[n] !== 'function' || n === 'toggleMute' || n === 'isMuted' || n === 'audioCtx' || n === 'musicOut' || n === 'setVolume' || n === 'getVolume') return;
     const f = SFX[n];
     SFX[n] = function () { if (NET.remote && NET.toGuest) { NET.toGuest.push({ k: 'sfx', n }); return; } return f.apply(SFX, arguments); };
   });

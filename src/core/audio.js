@@ -6,6 +6,9 @@
 const SFX = (() => {
   let ctx = null;
   let muted = false;
+  // 볼륨: 효과음·음악(턴테이블)을 따로 (ui/settings.js에서 조절)
+  let master = null, musicBus = null, sfxVol = 1, musicVol = 1;
+  function sfxOut(c) { if (!master) { master = c.createGain(); master.gain.value = sfxVol; master.connect(c.destination); } return master; }
   function ensure() {
     if (muted) return null;
     if (!ctx) {
@@ -25,13 +28,16 @@ const SFX = (() => {
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, c.currentTime + dur);
     g.gain.setValueAtTime(vol || 0.12, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
-    o.connect(g); g.connect(c.destination);
+    o.connect(g); g.connect(sfxOut(c));
     o.start(); o.stop(c.currentTime + dur);
   }
   return {
     toggleMute() { muted = !muted; return muted; },
     isMuted() { return muted; },
-    audioCtx() { return ensure(); }, // 턴테이블 음악용 (systems/yard-deco.js)
+    audioCtx() { return ensure(); },
+    musicOut() { const c = ensure(); if (!c) return null; if (!musicBus) { musicBus = c.createGain(); musicBus.gain.value = musicVol; musicBus.connect(c.destination); } return musicBus; },
+    setVolume(kind, v) { v = Math.max(0, Math.min(1, +v || 0)); if (kind === 'music') { musicVol = v; if (musicBus) musicBus.gain.value = v; } else { sfxVol = v; if (master) master.gain.value = v; } },
+    getVolume(kind) { return kind === 'music' ? musicVol : sfxVol; }, // 턴테이블 음악용 (systems/yard-deco.js)
     step() { tone(160 + Math.random() * 35, 0.045, 'triangle', 0.04, 95); },
     till() { tone(180, 0.09, 'square', 0.07, 85); },
     plant() { tone(440, 0.08, 'sine', 0.1, 660); },

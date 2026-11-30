@@ -55,6 +55,7 @@ window.onload = async () => {
     bindDeskUI();
     bindYardUI();
     bindSaveUI();
+    bindSettingsUI();
     bindWatchUI();
     bindNightUI();
     updateHUD();

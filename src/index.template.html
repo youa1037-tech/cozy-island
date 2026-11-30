@@ -57,6 +57,7 @@
       <button class="pill-btn" id="btn-dex" type="button">📖 물고기 도감 (K)</button>
       <button class="pill-btn" id="btn-leaf-mode" type="button">🍃 가구: 나뭇잎</button>
       <button class="pill-btn" id="btn-help" type="button">? 조작법</button>
+      <button class="pill-btn" id="btn-settings" type="button">⚙️ 설정 (소리·화면)</button>
       <button class="pill-btn" id="btn-save-backup" type="button">💾 저장 백업</button>
       <button class="pill-btn" id="btn-reset-save" type="button" style="color:#c24130;">🗑️ 저장 초기화</button>
     </div>
@@ -262,6 +263,16 @@
     <div class="fm-row"><button type="button" id="fm-pause">▶</button><button type="button" id="fm-open">⚙️ 설정</button></div>
     <div id="fm-todos"></div>
     <div class="fm-reacts" id="fm-reacts"></div>
+  </div>
+  <!-- 설정 -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙️ 설정</h2>
+        <button class="close-btn" id="btn-close-settings" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="settings-body"></div>
+    </div>
   </div>
   <!-- 저장 백업 -->
   <div class="modal-backdrop" id="save-modal">

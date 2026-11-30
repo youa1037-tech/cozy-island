@@ -513,7 +513,7 @@ function tickYardMusic(trk, dist) {
   if (!trk && !M.gain) return;
   const c = SFX.audioCtx ? SFX.audioCtx() : null;
   if (!c) return;
-  if (!M.gain) { M.gain = c.createGain(); M.gain.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; M.gain.connect(lp); lp.connect(c.destination); }
+  if (!M.gain) { M.gain = c.createGain(); M.gain.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; M.gain.connect(lp); lp.connect(SFX.musicOut() || c.destination); }
   M.vol += (target - M.vol) * 0.08;
   M.gain.gain.setTargetAtTime(M.vol, c.currentTime, 0.05);
   if (trk && trk !== M.trk) { M.trk = trk; M.step = 0; M.next = c.currentTime + 0.05; }

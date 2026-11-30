@@ -699,6 +699,24 @@
   #desk-chip button { border: 2px solid #e2cfa9; border-radius: 999px; padding: 6px 13px; font-weight: 800; font-size: 13px; font-family: inherit;
     color: #4b3a2a; background: rgba(255,250,240,.95); box-shadow: 0 3px 0 rgba(0,0,0,.14); cursor: pointer; white-space: nowrap; min-height: 34px; }
   body.mini-view #desk-chip { display: none !important; }
+  /* 설정 창 · 메뉴 정리 */
+  .pill-btn.moved { display: none !important; }
+  .set-sec { font-weight: 800; color: #6e5b47; font-size: 13px; margin: 10px 0 4px; }
+  .set-sec:first-child { margin-top: 0; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #eadbbd; font-size: 13.5px; color: #4b3a2a; }
+  .set-row > span:first-child { font-weight: 700; }
+  .set-seg { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .set-slider { display: flex; align-items: center; gap: 8px; }
+  .set-slider input { width: 130px; accent-color: #5aa874; }
+  .set-slider b { width: 28px; text-align: right; font-size: 12px; color: #8f7b62; }
+  /* 위쪽 가운데: 집중 칩 · 책상 칩 · 별똥별 안내 · 알림을 한 기둥에 */
+  #top-stack { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 34; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: calc(100vw - 24px); }
+  #top-stack > * { position: static !important; transform: none !important; pointer-events: auto; }
+  #top-stack > #toast-wrap { pointer-events: none; }
+  #top-stack .toast { max-width: calc(100vw - 32px); white-space: normal; text-align: center; }
+  @media (max-width: 900px) { #top-stack { top: 64px; } }
+  @media (max-width: 640px) { #top-stack { top: 128px; } }
+  body.mini-view #top-stack > #toast-wrap { display: flex !important; }
   .ti-seats { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 6px; }
   .save-body { display: flex; flex-direction: column; gap: 8px; }
   #save-text { width: 100%; box-sizing: border-box; font: 11px/1.4 monospace; padding: 8px; border: 2px solid #e2cfa9; border-radius: 10px; background: #fffaf0; color: #4b3a2a; resize: vertical; word-break: break-all; }
