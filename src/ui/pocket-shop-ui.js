@@ -123,6 +123,9 @@ function pocketActions(e) {
       showToast(`🪑 ${e.name}: 놓을 곳 앞에서 E · R로 회전`);
     } });
     acts.push({ label: state.leafFurnitureMode ? '나뭇잎으로 내려놓기' : '바닥에 내려놓기', run: () => dropPocketItem(e) });
+  } else if (e.itemId === TOY_FIREWORK.id) {
+    acts.push({ label: '🎆 하늘로 쏘아 올리기', run: () => { closeBagModal(); useFirework(pocketUI.pid || ACTIVE_PID); } });
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else if (e.itemId === 'res_firefly') {
     acts.push({ label: '🫙 병에 담아 조명 만들기', run: () => { jarFirefly(); closeBagModal(); } });
     acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
@@ -426,6 +429,13 @@ function shopBuy(kind, id) {
     SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
     return;
   }
+  if (kind === 'toy') {
+    if (state.bells < TOY_FIREWORK.price) { showToast('벨이 부족해요!'); return; }
+    state.bells -= TOY_FIREWORK.price;
+    addHarvestItem(TOY_FIREWORK.id, TOY_FIREWORK.name, TOY_FIREWORK.icon, Math.round(TOY_FIREWORK.price / 2));
+    SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
+    return;
+  }
   if (kind === 'fert') {
     const F = FERTILIZERS[id];
     if (state.bells < F.price) { showToast('벨이 부족해요!'); return; }
@@ -495,6 +505,22 @@ function renderShop() {
       row.querySelector('button').addEventListener('click', () => shopBuy('fert', F.id));
       body.appendChild(row);
     });
+    { // 🎆 폭죽 (systems/toys.js)
+      const F = TOY_FIREWORK, owned = state.inventory.harvest[F.id] ? state.inventory.harvest[F.id].count : 0;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `
+        <div class="shop-info">
+          <div class="shop-icon">${F.icon}</div>
+          <div>
+            <div class="shop-name">${F.name} <span style="color:#6e5b47;font-size:12px;">(보유 ${owned}개)</span></div>
+            <div class="shop-desc">${F.desc}</div>
+          </div>
+        </div>
+        <button class="shop-btn" type="button" ${state.bells < F.price ? 'disabled' : ''}>${F.price}벨 구매</button>`;
+      row.querySelector('button').addEventListener('click', () => shopBuy('toy', F.id));
+      body.appendChild(row);
+    }
     // 묘목: 도끼로 벤 자리나 빈 땅에 심기
     Object.values(SAPLINGS).forEach((S) => {
       const owned = state.inventory.harvest[S.id] ? state.inventory.harvest[S.id].count : 0;

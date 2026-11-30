@@ -157,6 +157,9 @@ function animatePlayer(p, moving, dt, elapsed) {
       const s2 = Math.max(0, 1 - k);
       T.head.z = Math.sin(an.t * 40) * 0.25 * s2; T.armL.z = 0.6 * s2; T.armR.z = -0.6 * s2; bob = Math.abs(Math.sin(an.t * 30)) * 0.05 * s2;
     }
+    if (an.type === 'warm') { const s = Math.min(1, k * 5, (1 - k) * 5); T.armL.x = T.armR.x = 1.15 * s; T.armL.z = 0.32 * s; T.armR.z = -0.32 * s; T.armL.y = T.armR.y = 0; bob = Math.sin(an.t * 2.2) * 0.02; T.head.x = 0.12 * s; } // 불 쬐기: 두 손을 불 쪽으로
+    if (an.type === 'drink') { const s = Math.min(1, k * 4, (1 - k) * 5); const sip = k > 0.3 && k < 0.75 ? 1 : 0.6; T.armR.x = 1.9 * s * sip + 0.6 * s * (1 - sip); T.armR.z = 0.45 * s; T.head.x = -0.22 * s * (sip === 1 ? 1 : 0); } // 커피 홀짝
+    if (an.type === 'blow') { const s = Math.min(1, k * 5, (1 - k) * 4); T.armR.x = 1.0 * s; T.armR.z = 0.3 * s; T.head.x = 0.25 * s; bob = -0.05 * s; } // 민들레 후~
     if (an.type === 'poke') { T.armR.x = 1.4 * Math.sin(Math.min(1, k * 2) * Math.PI); T.armR.z = 0; } // 콕 찌르기 (+가 앞)
     if (an.type === 'flinch') { const s3 = Math.max(0, 1 - k * 1.3); bob = 0.12 * Math.sin(Math.min(1, k * 3) * Math.PI) ; T.armL.z = 0.9 * s3; T.armR.z = -0.9 * s3; T.head.x = -0.2 * s3; }
     if (an.type === 'wave') { T.armR.x = -0.3; T.armR.z = 1.7 + Math.sin(an.t * 16) * 0.4; }

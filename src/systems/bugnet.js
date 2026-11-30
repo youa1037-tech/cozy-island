@@ -263,7 +263,7 @@ function updateNetProp(p) {
     if (!info) return;
     const arm = new THREE.Group(); arm.position.copy(info.P);
     const hand = new THREE.Group(); hand.position.copy(info.H);
-    const rodG = new THREE.Group(); rodG.rotation.x = Math.PI / 2 + 0.5; // 이 캐릭터 뼈대는 팔이 +x로 돌면 앞쪽 → 그물이 앞쪽 위를 향함 rodG.scale.setScalar(1 / info.ws);
+    const rodG = new THREE.Group(); rodG.rotation.x = -(Math.PI / 2 + 0.95); // 막대(-y)를 몸 앞쪽(+z) 위로 눕힘 (손 좌표로 확인함)
     rodG.add(buildNetProp());
     hand.add(rodG); arm.add(hand);
     p.actorRig.body.add(arm);

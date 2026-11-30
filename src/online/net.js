@@ -138,6 +138,7 @@ function netSections() {
     school: fishNetPayload(),
     dex: state.fishDex,
     bugs: state.bugs || {},
+    cat: { c: state.catalog || {}, s: state.catalogSets || {}, t: state.toys || {} },
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
     mail: state.mail,
@@ -201,6 +202,7 @@ function netApplySnapshot(sn) {
     if (sn.school) fishNetApply(sn.school);
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.bugs) state.bugs = sn.bugs;
+    if (sn.cat) { state.catalog = sn.cat.c || {}; state.catalogSets = sn.cat.s || {}; state.toys = sn.cat.t || {}; }
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;
     if (sn.goals) { state.stats = sn.goals.s || {}; state.goals = sn.goals.g || {}; renderGoalsUI(); }
@@ -328,6 +330,7 @@ function netOnFx(f) {
     else if (f.k === 'caught') BUGNET.caught[f.pid] = performance.now() + (f.ms || 2600);
     else if (f.k === 'wet') BUGNET.wet[f.pid] = performance.now() + (f.ms || 6000);
     else if (f.k === 'bugGone') bugFxGone(f);
+    else if (f.k === 'fw' || f.k === 'seeds' || f.k === 'cup') toyFx(f);
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
@@ -373,6 +376,7 @@ function hostRunRpc(m) {
       case 'watch': watchApply(String(a[0] || ''), a[1] || {}); break;
       case 'wish': { const now = Date.now(); if (now - (NET.lastWish || 0) > 1500) { NET.lastWish = now; makeWish(2); } break; }
       case 'jar': jarFirefly(); break;
+      case 'toy': if (a[0] === 'fw') useFirework(2); break;
       case 'desk': deskOp(2, String(a[0]), String(a[1]), a[2] | 0, a[3] | 0, a[4] ? String(a[4]) : null); break;
       case 'deskCraft': deskCraft(String(a[0]), String(a[1])); break;
       case 'boardNote': boardNoteOp(2, String(a[0]), a[1]); break;

@@ -680,6 +680,16 @@
 }
 
   /* 물고기 도감 */
+  .cat-set-head { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 2px 6px; color: #5a3d2b; font-size: 14px; }
+  .cat-set-head span { font-size: 12px; color: #8a7358; font-weight: 700; }
+  .cat-set-head.done b { color: #3f8a3a; }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; }
+  .cat-card { background: #fffaf0; border: 2px solid #e8d8b8; border-radius: 12px; padding: 6px 4px; text-align: center; }
+  .cat-card.unknown { background: #f1ece2; border-style: dashed; }
+  .cat-card.unknown .cat-ico { filter: grayscale(1) brightness(0.3); opacity: 0.45; }
+  .cat-card.unknown .cat-name { color: #a99a86; }
+  .cat-ico { font-size: 24px; line-height: 1.2; }
+  .cat-name { font-size: 11px; font-weight: 700; color: #6e5b47; word-break: keep-all; line-height: 1.25; }
   .dex-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
   .dex-tab { flex: 1; padding: 7px 10px; border-radius: 999px; border: 2px solid #e8d8b8; background: #fffaf0; font-weight: 800; color: #8a7358; cursor: pointer; }
   .dex-tab.on { background: #ffd98a; border-color: #e6b85c; color: #5a3d2b; }

@@ -239,7 +239,7 @@ function renderBugDex(body) {
 function dexTabsBar(body, rerender) {
   const bar = document.createElement('div');
   bar.className = 'dex-tabs';
-  [['fish', '🐟 물고기'], ['bug', '🦋 곤충']].forEach(([k, label]) => {
+  [['fish', '🐟 물고기'], ['bug', '🦋 곤충'], ['furn', '🪑 가구']].forEach(([k, label]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'dex-tab' + (dexTab === k ? ' on' : ''); b.textContent = label;
     b.onclick = () => { dexTab = k; SFX.ui(); rerender(); };

@@ -62,7 +62,7 @@ function yardPrompt(p) {
     case 'signpost': return '🪧 이정표에 글씨 쓰기';
     case 'cooler': return '🧊 쿨러에서 시원한 음료 꺼내기';
     case 'mini_fridge': return '🧃 냉장고 열어 보기';
-    case 'kitchen_island': return '🍳 주방에서 간식 만들기';
+    case 'kitchen_island': return '☕ 커피 내려 마시기';
     case 'turntable': return D.trk ? `🎵 다음 곡 (지금: ${YARD_TRACKS[D.trk].name})` : '🎵 턴테이블 켜기';
     case 'aquarium': {
       const n = (D.fish || []).length;
@@ -94,11 +94,8 @@ function tryYardAction(p) {
     yardDataW(d.key).open = Date.now();
     setBubble(p.id, ['🧃', '🥛', '🍮', '🧀'][Math.floor(Math.random() * 4)], 1.8); SFX.ui();
   } else if (t === 'kitchen_island') {
-    playAnim(p, 'wave', 0.9);
-    setBubble(p.id, '🍳', 1.2);
-    SFX.plant();
-    setTimeout(() => { setBubble(p.id, ['🥞', '🍙', '🍪', '🥗', '🍜'][Math.floor(Math.random() * 5)], 1.8); SFX.harvest(); }, 1200);
-    spawnBurst(d.wx, d.y + 1.1, d.wz, 0xfff0c8, 6);
+    p.rotY = Math.atan2(d.wx - p.x, d.wz - p.z);
+    drinkCoffee(p); // systems/toys.js
   } else if (t === 'turntable') {
     const D = yardDataW(d.key);
     D.trk = ((D.trk || 0) + 1) % YARD_TRACKS.length;
