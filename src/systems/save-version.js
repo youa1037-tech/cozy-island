@@ -179,12 +179,21 @@ function bindSaveUI() {
     try { await navigator.clipboard.writeText(ta.value); showToast('📋 저장 글자를 복사했어요'); }
     catch (e) { ta.focus(); ta.select(); try { document.execCommand('copy'); showToast('📋 저장 글자를 복사했어요'); } catch (e2) { showToast('글자를 길게 눌러 직접 복사해 주세요'); } }
   });
-  document.getElementById('btn-save-file').addEventListener('click', () => {
+  document.getElementById('btn-save-file').addEventListener('click', async () => {
+    const filename = `포근한섬-${state.day}일차.json`;
+    const data = document.getElementById('save-text').value;
+    // 아티팩트 화면에선 일반 다운로드 링크가 막혀 있어서 downloads 기능으로 저장
+    if (window.claude && typeof window.claude.use === 'function') {
+      try {
+        const dl = await window.claude.use('downloads');
+        if (dl) { await dl.save({ filename, data }); showToast('📄 저장 파일을 받았어요'); return; }
+      } catch (e) { showToast('파일 받기를 취소했거나 막혔어요. 복사하기를 써 주세요'); return; }
+    }
     try {
-      const blob = new Blob([document.getElementById('save-text').value], { type: 'application/json' });
+      const blob = new Blob([data], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `포근한섬-${state.day}일차.json`;
+      a.download = filename;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     } catch (e) { showToast('파일로 받을 수 없는 화면이에요. 복사하기를 써 주세요'); }
