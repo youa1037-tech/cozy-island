@@ -10816,34 +10816,68 @@ function actorStand(p) {
 }
 
 // 매 프레임: 상태 → 목표 포즈 계산 → 부드럽게 따라가며 뼈에 적용
+//
+//  [방향 약속] 스크린샷·뼈 좌표로 확인한 값 (두 모델 공통)
+//   - 팔·다리 x: 음수 = 앞으로 듦 (−1.57 수평 앞, −2.9 머리 위) / 양수 = 뒤로
+//   - 머리 x: 양수 = 고개 숙임, 음수 = 젖힘 / 머리 y: 양수 = 캐릭터 기준 +x 쪽(armR 쪽)을 봄
+//   - 팔 z: armR은 +가 바깥으로 벌림, armL은 −가 바깥으로 벌림 (안쪽은 반대)
+//  아래 도우미(fw·outR·outL·spread)로만 적어서 부호 실수를 막음
+function rigLocalSide(p, q) { // q가 p의 어느 쪽에 있는지: +1이면 armR 쪽, −1이면 armL 쪽
+  const dx = q.x - p.x, dz = q.z - p.z;
+  return dx * Math.cos(p.rotY) - dz * Math.sin(p.rotY) >= 0 ? 1 : -1;
+}
+function rigLookYaw(p, q) { // 머리를 q 쪽으로 (몸 기준 각도)
+  let d = Math.atan2(q.x - p.x, q.z - p.z) - p.rotY;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
 function animatePlayer(p, moving, dt, elapsed) {
   const rig = p.actorRig;
   if (!rig) return;
   const T = rig.target;
   RIG_JOINT_KEYS.forEach((k) => { T[k].x = 0; T[k].y = 0; T[k].z = 0; });
   let bob = 0, snap = false;
+  const fw = (j, v) => { T[j].x = -v; };            // 팔·다리를 앞으로 v만큼
+  const outR = (v) => { T.armR.z = v; };            // armR 바깥으로
+  const outL = (v) => { T.armL.z = -v; };           // armL 바깥으로
+  const spread = (v) => { outR(v); outL(v); };      // 두 팔 벌리기 (음수면 모으기)
+  const ph = elapsed + p.id * 1.37;
+  const mate = players.find((o) => o !== p && o.visible && o.group && o.group.visible);
+  const mateD = mate ? Math.hypot(mate.x - p.x, mate.z - p.z) : 99;
 
   if (p.sit && p.sit.lie) {
-    // 눕기: 다리는 곧게, 팔은 몸 옆, 꼬리만 살랑
-    T.armL.z = 0.15; T.armR.z = -0.15;
+    // 눕기: 다리는 곧게, 팔은 몸 옆, 꼬리만 살랑 · 가끔 뒤척
+    spread(0.15);
     T.tail.y = Math.sin(elapsed * 1.2 + p.id) * 0.12;
+    T.head.y = Math.sin(ph * 0.21) > 0.85 ? 0.35 : 0;
   } else if (p.sit) {
-    // 앉기: 다리를 앞으로, 손은 무릎 위에
-    T.legL.x = T.legR.x = -1.5;
-    T.armL.x = T.armR.x = -0.55;
-    T.head.x = 0.06;
+    // 앉기: 다리를 앞으로, 손은 무릎 위 · 숨쉬기 · 발 까딱
+    fw('legL', 1.5); fw('legR', 1.5);
+    T.legL.x += Math.max(0, Math.sin(ph * 1.6)) * 0.12;
+    fw('armL', 0.55); fw('armR', 0.55);
+    spread(-0.06);
+    T.head.x = 0.06 + Math.sin(ph * 1.1) * 0.02;
     T.tail.y = Math.sin(elapsed * 2 + p.id) * 0.25;
+    bob = Math.sin(ph * 1.8) * 0.006;
+    // 나란히 앉아 있으면 가끔 상대를 힐끗 보고 끄덕
+    if (mate && mate.sit && !mate.sit.lie && mateD < 3) {
+      const c = (ph * 0.13) % 1;
+      if (c < 0.16) { const k = Math.sin((c / 0.16) * Math.PI); T.head.y = Math.max(-0.8, Math.min(0.8, rigLookYaw(p, mate))) * k; T.head.x += Math.max(0, Math.sin((c / 0.16) * Math.PI * 3)) * 0.12 * k; }
+    }
   } else if (moving) {
     const run = !!p.running;
     p.walkTime += dt * (run ? 17 : 11);
     const s = Math.sin(p.walkTime);
-    const leg = run ? 0.9 : 0.58, arm = run ? 0.8 : 0.45;
-    T.legL.x = s * leg; T.legR.x = -s * leg;
-    T.armL.x = -s * arm; T.armR.x = s * arm;
-    if (run) { T.armL.z = 0.25; T.armR.z = -0.25; T.head.x = 0.12; } // 팔을 살짝 벌리고 앞으로 숙임
-    T.tail.y = Math.sin(p.walkTime * 1.4) * (run ? 0.55 : 0.35);
-    T.head.z = Math.sin(p.walkTime * 0.5) * 0.05;
-    bob = Math.abs(Math.cos(p.walkTime)) * (run ? 0.14 : 0.08);
+    const leg = run ? 0.95 : 0.6, arm = run ? 0.95 : 0.5;
+    fw('legL', -s * leg); fw('legR', s * leg);           // 다리는 서로 반대로
+    fw('armL', s * arm); fw('armR', -s * arm);           // 팔은 같은 쪽 다리와 반대로
+    spread(run ? 0.3 : 0.1);
+    T.head.x = run ? 0.14 : 0.04;
+    T.head.z = Math.sin(p.walkTime * 0.5) * (run ? 0.04 : 0.06);
+    T.tail.y = Math.sin(p.walkTime * 1.4) * (run ? 0.6 : 0.35);
+    T.tail.x = run ? 0.3 : 0.1;
+    bob = Math.abs(Math.cos(p.walkTime)) * (run ? 0.15 : 0.08);
     p.stepAccum += dt;
     if (p.stepAccum > (run ? 0.18 : 0.28)) {
       p.stepAccum = 0; SFX.step();
@@ -10854,32 +10888,55 @@ function animatePlayer(p, moving, dt, elapsed) {
       }
     }
   } else {
-    T.tail.y = Math.sin(elapsed * 2.5 + p.id) * 0.16;
-    T.head.z = Math.sin(elapsed * 1.3 + p.id) * 0.03;
-    bob = Math.sin(elapsed * 2.2 + p.id) * 0.006;
+    // 서 있기: 숨쉬기 · 팔 살랑 · 가끔 두리번 / 친구가 가까우면 쳐다봄
+    T.tail.y = Math.sin(elapsed * 2.5 + p.id) * 0.18;
+    T.head.z = Math.sin(ph * 1.3) * 0.03;
+    spread(0.07 + Math.sin(ph * 1.9) * 0.025);
+    fw('armL', Math.sin(ph * 1.9) * 0.04); fw('armR', -Math.sin(ph * 1.9) * 0.04);
+    bob = Math.sin(ph * 2.2) * 0.008;
+    if (mate && mateD < 3.4 && !p.fishing) {
+      T.head.y = Math.max(-0.85, Math.min(0.85, rigLookYaw(p, mate)));
+      T.head.x = -0.05;
+    } else {
+      const c = (ph * 0.11) % 1; // 9초쯤마다 한 번 두리번
+      if (c < 0.22) T.head.y = Math.sin((c / 0.22) * Math.PI * 2) * 0.45;
+    }
+  }
+
+  // 낚시: 두 손으로 낚싯대를 앞으로 · 입질이면 움찔
+  if (p.fishing && !p.sit) {
+    const F = p.fishing;
+    fw('armR', 0.95); fw('armL', 0.8); outR(-0.25); outL(-0.25);
+    T.head.x = 0.12;
+    if (F.state === 'bite') { fw('armR', 1.35 + Math.sin(elapsed * 30) * 0.08); fw('armL', 1.2); bob = 0.02; }
+    else if (F.state === 'nibble') T.armR.x -= Math.sin(elapsed * 20) * 0.05;
   }
 
   // 집중 모드: 앉아서 타이핑·필기·독서, 쉬는 시간엔 기지개·차 (systems/focus.js)
   if (p.sit && !p.sit.lie && p.focusPose) applyFocusPose(T, p, elapsed);
 
-  // 손잡기·업기
-  if (p.link && p.link.type === 'hand' && !p.sit) {
-    const innerR = (p === players[0] ? p.link.side : -p.link.side) > 0;
-    const inner = innerR ? T.armR : T.armL;
-    inner.z = innerR ? -0.55 : 0.55; inner.x = 0.15;
+  // 손잡기: 상대 쪽 팔을 내밀어 잡음 · 업기
+  if (p.link && p.link.type === 'hand' && !p.sit && mate) {
+    if (rigLocalSide(p, mate) > 0) { outR(0.5); fw('armR', 0.15); } else { outL(0.5); fw('armL', 0.15); }
   }
   if (p.link && p.link.type === 'carry') {
-    if (p.link.role === 'carried') { T.legL.x = T.legR.x = -1.3; T.armL.x = T.armR.x = -1.4; }
-    else { T.armL.x = T.armR.x = 0.7; }
+    if (p.link.role === 'carried') { fw('legL', 1.3); fw('legR', 1.3); fw('armL', 1.4); fw('armR', 1.4); spread(-0.3); }
+    else { fw('armL', -0.7); fw('armR', -0.7); spread(0.15); T.head.x = 0.12; } // 뒤로 팔을 돌려 받침
   }
 
   // 잠자리채를 들고 있으면 오른손을 살짝 앞으로 (systems/bugnet.js)
-  if (!p.sit && !p.link && typeof holdsNet === 'function' && holdsNet(p)) { T.armR.x = 0.35; T.armR.z = 0; } // 앞쪽으로 살짝 (이 뼈대는 +가 앞)
+  if (!p.sit && !p.link && !p.fishing && typeof holdsNet === 'function' && holdsNet(p)) { fw('armR', 0.45); outR(0.05); }
 
-  // interact: 도구 휘두르기
+  // 도구 휘두르기: 머리 위로 들었다가 앞으로 내려침 (괭이·도끼·물뿌리개·씨앗 등)
   if (p.swingTimer > 0) {
+    if (!p.swingDur || p.swingTimer > p.swingDur) p.swingDur = p.swingTimer;
     p.swingTimer = Math.max(0, p.swingTimer - dt);
-    T.armR.x = -1.25 * Math.sin((p.swingTimer / 0.28) * Math.PI);
+    const u = 1 - p.swingTimer / p.swingDur;
+    const lift = u < 0.4 ? 0.4 + 2.1 * (u / 0.4) : u < 0.65 ? 2.5 - 1.9 * ((u - 0.4) / 0.25) : 0.6 - 0.3 * ((u - 0.65) / 0.35);
+    fw('armR', lift); fw('armL', lift * 0.7); outR(-0.15); outL(-0.15);
+    T.head.x = u > 0.4 && u < 0.8 ? 0.2 : -0.05;
+    bob = u > 0.4 && u < 0.7 ? -0.04 : 0;
+    if (p.swingTimer <= 0) p.swingDur = 0;
     snap = true;
   }
 
@@ -10887,43 +10944,45 @@ function animatePlayer(p, moving, dt, elapsed) {
   const an = p.anim;
   if (an) {
     const k = an.t / an.dur;
+    const env = (a, b) => Math.max(0, Math.min(1, k / a, (1 - k) / b)); // 들어가고 나오는 부드러운 세기
     snap = true;
-    // 치비 체형은 머리가 커서 팔을 위로만 들면 가려짐 → 옆으로 들어 흔듦
-    if (an.type === 'netswing') { // 머리 뒤로 들었다가 앞으로 내려치기
-      const a = -(k < 0.38 ? -0.35 - 2.15 * (k / 0.38) : k < 0.62 ? -2.5 + 2.75 * ((k - 0.38) / 0.24) : 0.25 - 0.6 * ((k - 0.62) / 0.38)); // 뒤로 들었다가 앞으로 (+가 앞)
-      T.armR.x = a; T.armR.z = 0; T.head.x = k > 0.4 && k < 0.8 ? 0.15 : 0;
+    if (an.type === 'netswing') { // 머리 위로 크게 들었다가 앞으로 쓸어내림
+      const a = k < 0.38 ? 0.45 + 2.45 * (k / 0.38) : k < 0.62 ? 2.9 - 2.3 * ((k - 0.38) / 0.24) : 0.6 - 0.15 * ((k - 0.62) / 0.38);
+      fw('armR', a); outR(k < 0.38 ? 0.15 : -0.1);
+      T.head.x = k > 0.4 && k < 0.8 ? 0.18 : -0.08;
+      bob = k > 0.42 && k < 0.65 ? -0.05 : 0;
     }
-    if (an.type === 'bonk' && an.t > (an.wait || 0)) { // 맞고 움찔: 고개 숙이고 팔 번쩍
+    if (an.type === 'bonk' && an.t > (an.wait || 0)) { // 맞고 움찔: 고개 숙이고 두 팔 번쩍
       const kk = (an.t - (an.wait || 0)) / (an.dur - (an.wait || 0));
       const s = Math.max(0, 1 - kk * 1.4);
       T.head.x = 0.45 * s; T.head.z = Math.sin(an.t * 22) * 0.12 * s;
-      T.armL.z = 1.1 * s; T.armR.z = -1.1 * s; T.armL.x = T.armR.x = -0.4 * s;
+      spread(1.15 * s); fw('armL', 0.3 * s); fw('armR', 0.3 * s);
       bob = -0.09 * s;
     }
     if (an.type === 'shake') { // 물 맞고 부르르
       const s2 = Math.max(0, 1 - k);
-      T.head.z = Math.sin(an.t * 40) * 0.25 * s2; T.armL.z = 0.6 * s2; T.armR.z = -0.6 * s2; bob = Math.abs(Math.sin(an.t * 30)) * 0.05 * s2;
+      T.head.z = Math.sin(an.t * 40) * 0.28 * s2; spread(0.7 * s2); bob = Math.abs(Math.sin(an.t * 30)) * 0.05 * s2;
+      T.tail.y = Math.sin(an.t * 45) * 0.6 * s2;
     }
-    if (an.type === 'warm') { const s = Math.min(1, k * 5, (1 - k) * 5); T.armL.x = T.armR.x = 1.15 * s; T.armL.z = 0.32 * s; T.armR.z = -0.32 * s; T.armL.y = T.armR.y = 0; bob = Math.sin(an.t * 2.2) * 0.02; T.head.x = 0.12 * s; } // 불 쬐기: 두 손을 불 쪽으로
-    if (an.type === 'drink') { const s = Math.min(1, k * 4, (1 - k) * 5); const sip = k > 0.3 && k < 0.75 ? 1 : 0.6; T.armR.x = 1.9 * s * sip + 0.6 * s * (1 - sip); T.armR.z = 0.45 * s; T.head.x = -0.22 * s * (sip === 1 ? 1 : 0); } // 커피 홀짝
-    if (an.type === 'blow') { const s = Math.min(1, k * 5, (1 - k) * 4); T.armR.x = 1.0 * s; T.armR.z = 0.3 * s; T.head.x = 0.25 * s; bob = -0.05 * s; } // 민들레 후~
-    if (an.type === 'poke') { T.armR.x = 1.4 * Math.sin(Math.min(1, k * 2) * Math.PI); T.armR.z = 0; } // 콕 찌르기 (+가 앞)
-    if (an.type === 'flinch') { const s3 = Math.max(0, 1 - k * 1.3); bob = 0.12 * Math.sin(Math.min(1, k * 3) * Math.PI) ; T.armL.z = 0.9 * s3; T.armR.z = -0.9 * s3; T.head.x = -0.2 * s3; }
-    if (an.type === 'wave') { T.armR.x = -0.3; T.armR.z = 1.7 + Math.sin(an.t * 16) * 0.4; }
-    if (an.type === 'smile') bob = Math.abs(Math.sin(an.t * 10)) * 0.18;
-    if (an.type === 'heart') { T.armL.x = T.armR.x = -2.2; T.armL.z = 0.5; T.armR.z = -0.5; }
-    if (an.type === 'highfive') T.armR.x = -2.9 + (k > 0.45 && k < 0.6 ? 0.3 : 0);
-    if (an.type === 'hug') { T.armL.x = T.armR.x = -1.35; T.armL.z = -0.35; T.armR.z = 0.35; T.head.z = Math.sin(an.t * 3) * 0.12; }
-    if (an.type === 'pose') {
-      const innerR = an.side > 0;
-      const inner = innerR ? T.armR : T.armL, outer = innerR ? T.armL : T.armR;
-      inner.x = -2.8; inner.z = innerR ? -0.6 : 0.6; outer.x = -0.4;
+    if (an.type === 'flinch') { const s3 = Math.max(0, 1 - k * 1.3); bob = 0.12 * Math.sin(Math.min(1, k * 3) * Math.PI); spread(0.95 * s3); fw('armL', 0.3 * s3); fw('armR', 0.3 * s3); T.head.x = -0.22 * s3; T.tail.x = 0.6 * s3; }
+    if (an.type === 'poke') { const j = Math.sin(Math.min(1, k * 2) * Math.PI); fw('armR', 0.3 + 1.25 * j); outR(-0.15 * j); T.head.x = 0.08 * j; }
+    if (an.type === 'warm') { const s = env(0.2, 0.2); fw('armL', 1.15 * s); fw('armR', 1.15 * s); spread(-0.28 * s + Math.sin(an.t * 7) * 0.05 * s); T.head.x = 0.1 * s; bob = Math.sin(an.t * 2.2) * 0.02; T.tail.y = Math.sin(an.t * 3) * 0.4; } // 불 쬐기: 두 손을 불 쪽으로 비비며
+    if (an.type === 'drink') { const s = env(0.25, 0.2); const sip = k > 0.32 && k < 0.72 ? 1 : 0; fw('armR', (sip ? 2.05 : 1.25) * s); outR(-0.45 * s); fw('armL', 0.5 * s); outL(-0.2 * s); T.head.x = (sip ? -0.22 : 0.05) * s; } // 커피 홀짝
+    if (an.type === 'blow') { const s = env(0.2, 0.25); const puff = k > 0.35 && k < 0.6; fw('armR', 1.15 * s); outR(-0.3 * s); T.head.x = (puff ? 0.28 : 0.1) * s; bob = (puff ? -0.06 : 0) * s; } // 민들레 후~
+    if (an.type === 'wave') { fw('armR', 0.55); outR(1.35 + Math.sin(an.t * 16) * 0.32); T.head.z = -0.1; bob = Math.abs(Math.sin(an.t * 8)) * 0.03; }
+    if (an.type === 'smile') { bob = Math.abs(Math.sin(an.t * 10)) * 0.18; spread(0.35); T.head.z = Math.sin(an.t * 5) * 0.12; T.tail.y = Math.sin(an.t * 14) * 0.6; }
+    if (an.type === 'heart') { const s = env(0.15, 0.15); fw('armL', 1.75 * s); fw('armR', 1.75 * s); spread(-0.75 * s); /* 가슴 앞에서 두 손으로 하트 */ bob = Math.abs(Math.sin(an.t * 6)) * 0.04; T.head.z = Math.sin(an.t * 4) * 0.08; }
+    if (an.type === 'highfive') { const slap = k > 0.45 && k < 0.6; fw('armR', slap ? 1.75 : 1.55); outR(slap ? 0.45 : 0.95); T.head.x = -0.1; bob = slap ? 0.06 : 0; }
+    if (an.type === 'hug') { fw('armL', 1.35); fw('armR', 1.35); spread(-0.3); T.head.z = Math.sin(an.t * 3) * 0.12; T.head.x = 0.1; T.tail.y = Math.sin(an.t * 10) * 0.5; }
+    if (an.type === 'pose') { // 커플 포즈: 상대 쪽 팔은 높이, 바깥 팔은 허리
+      const toR = an.side > 0;
+      if (toR) { fw('armR', 2.7); outR(-0.3); fw('armL', 0.2); outL(0.45); } else { fw('armL', 2.7); outL(-0.3); fw('armR', 0.2); outR(0.45); }
       bob = Math.abs(Math.sin(an.t * 4)) * 0.06;
     }
   }
 
   // 부드럽게 따라가기 (휘두르기·감정표현은 빠르게)
-  const kf = Math.min(1, dt * (snap ? 22 : 14));
+  const kf = Math.min(1, dt * (snap ? 22 : 12));
   RIG_JOINT_KEYS.forEach((k) => {
     const P = rig.pose[k], t = T[k];
     P.x += (t.x - P.x) * kf; P.y += (t.y - P.y) * kf; P.z += (t.z - P.z) * kf;
@@ -13706,14 +13765,14 @@ function applyFocusPose(T, p, elapsed) {
   const ph = elapsed + p.id * 1.7;
   if (fp === 'type') {
     T.armL.x = -1.1 + Math.sin(ph * 21) * 0.07; T.armR.x = -1.1 + Math.sin(ph * 23 + 1.3) * 0.07;
-    T.armL.z = -0.18; T.armR.z = 0.18; T.head.x = 0.2;
+    T.armL.z = 0.12; T.armR.z = -0.12; T.head.x = 0.2; T.head.z = Math.sin(ph * 0.4) * 0.04; // 손을 키보드 쪽으로 모음
   } else if (fp === 'write') {
     const scribble = Math.sin(ph * 0.7) > -0.4 ? 1 : 0; // 가끔 펜을 멈춤
     T.armR.x = -0.95 + Math.sin(ph * 9) * 0.05 * scribble; T.armR.z = 0.12 + Math.sin(ph * 13) * 0.06 * scribble;
     T.armL.x = -0.75; T.armL.z = -0.3; T.head.x = 0.3; T.head.z = Math.sin(ph * 0.5) * 0.06;
   } else if (fp === 'read') {
     const flip = (ph % 7) < 0.5;
-    T.armL.x = -1.45; T.armR.x = -1.45; T.armL.z = -0.32; T.armR.z = flip ? -0.1 : 0.32; T.head.x = 0.22;
+    T.armL.x = -1.45; T.armR.x = flip ? -1.7 : -1.45; T.armL.z = 0.28; T.armR.z = flip ? -0.5 : -0.28; T.head.x = 0.22; T.head.y = flip ? 0.1 : 0; // 책을 두 손으로 모아 듦
   } else if (fp === 'rest') {
     const c = ph % 11;
     if (c < 3.5) { // 기지개
@@ -13722,7 +13781,7 @@ function applyFocusPose(T, p, elapsed) {
       T.head.x = -0.22 * k; T.head.z = Math.sin(c * 2) * 0.08;
     } else { // 차 마시기 (3초마다 한 모금)
       const sip = (c % 3) < 0.9;
-      T.armR.x = sip ? -2.05 : -1.25; T.armR.z = sip ? 0.35 : 0.1;
+      T.armR.x = sip ? -2.05 : -1.25; T.armR.z = sip ? -0.4 : -0.12; // 컵을 입 쪽(안쪽)으로
       T.armL.x = -0.5; T.armL.z = -0.15; T.head.x = sip ? -0.12 : 0.05;
     }
   }
@@ -17805,11 +17864,7 @@ function netArmInfo(p) {
     }
   });
   const ws = body.getWorldScale(new THREE.Vector3()).x / Math.max(1e-6, p.group.getWorldScale(new THREE.Vector3()).x);
-  let H = far ? far.sub(P) : new THREE.Vector3(0, -0.42 / ws, 0);
-  // 지금 팔이 돌아가 있으면 기본 자세 기준으로 되돌림
-  const pr = rig.pose.armR;
-  H.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(pr.x, pr.y, pr.z)).invert());
-  if (H.length() * ws > 1.2 || H.length() * ws < 0.12) H = new THREE.Vector3(0, -0.42 / ws, 0);
+  const H = new THREE.Vector3(0, -0.36 / ws, 0.03 / ws); // 손 위치: 어깨에서 팔 길이만큼 아래 (두 모델 똑같이)
   return { P, H, ws };
 }
 function updateNetProp(p) {
@@ -17819,9 +17874,10 @@ function updateNetProp(p) {
   if (!N) {
     const info = netArmInfo(p);
     if (!info) return;
-    const arm = new THREE.Group(); arm.position.copy(info.P);
-    const hand = new THREE.Group(); hand.position.copy(info.H);
-    const rodG = new THREE.Group(); rodG.rotation.x = -(Math.PI / 2 + 0.95); // 막대(-y)를 몸 앞쪽(+z) 위로 눕힘 (손 좌표로 확인함)
+    // 스크린샷으로 확인: 이 모델들은 armR 뼈를 돌리면 화면상 캐릭터의 오른손(몸 기준 −x 쪽)이 움직임 → 그쪽에 붙이고 좌우 회전은 거울로
+    const arm = new THREE.Group(); arm.position.set(-Math.abs(info.P.x), info.P.y, info.P.z);
+    const hand = new THREE.Group(); hand.position.set(-info.H.x, info.H.y, info.H.z);
+    const rodG = new THREE.Group(); rodG.rotation.set(-2.0, 0, -0.45); rodG.scale.setScalar(1 / info.ws); // 막대(-y)를 몸 앞쪽(+z) 위로 눕힘 (손 좌표로 확인함)
     rodG.add(buildNetProp());
     hand.add(rodG); arm.add(hand);
     p.actorRig.body.add(arm);
@@ -17829,7 +17885,7 @@ function updateNetProp(p) {
   }
   N.arm.visible = true;
   const pr = p.actorRig.pose.armR;
-  N.arm.rotation.set(pr.x, pr.y, pr.z);
+  N.arm.rotation.set(pr.x, -pr.y, -pr.z);
 }
 
 // ---- src/systems/bugs.js ----
