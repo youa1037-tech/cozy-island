@@ -126,6 +126,9 @@ function animatePlayer(p, moving, dt, elapsed) {
     else { T.armL.x = T.armR.x = 0.7; }
   }
 
+  // 잠자리채를 들고 있으면 오른손을 살짝 앞으로 (systems/bugnet.js)
+  if (!p.sit && !p.link && typeof holdsNet === 'function' && holdsNet(p)) { T.armR.x = -0.35; T.armR.z = 0; }
+
   // interact: 도구 휘두르기
   if (p.swingTimer > 0) {
     p.swingTimer = Math.max(0, p.swingTimer - dt);
@@ -139,6 +142,17 @@ function animatePlayer(p, moving, dt, elapsed) {
     const k = an.t / an.dur;
     snap = true;
     // 치비 체형은 머리가 커서 팔을 위로만 들면 가려짐 → 옆으로 들어 흔듦
+    if (an.type === 'netswing') { // 머리 뒤로 들었다가 앞으로 내려치기
+      const a = k < 0.38 ? -0.35 - 2.15 * (k / 0.38) : k < 0.62 ? -2.5 + 2.75 * ((k - 0.38) / 0.24) : 0.25 - 0.6 * ((k - 0.62) / 0.38);
+      T.armR.x = a; T.armR.z = 0; T.head.x = k > 0.4 && k < 0.8 ? 0.15 : 0;
+    }
+    if (an.type === 'bonk' && an.t > (an.wait || 0)) { // 맞고 움찔: 고개 숙이고 팔 번쩍
+      const kk = (an.t - (an.wait || 0)) / (an.dur - (an.wait || 0));
+      const s = Math.max(0, 1 - kk * 1.4);
+      T.head.x = 0.45 * s; T.head.z = Math.sin(an.t * 22) * 0.12 * s;
+      T.armL.z = 1.1 * s; T.armR.z = -1.1 * s; T.armL.x = T.armR.x = -0.4 * s;
+      bob = -0.09 * s;
+    }
     if (an.type === 'wave') { T.armR.x = -0.3; T.armR.z = 1.7 + Math.sin(an.t * 16) * 0.4; }
     if (an.type === 'smile') bob = Math.abs(Math.sin(an.t * 10)) * 0.18;
     if (an.type === 'heart') { T.armL.x = T.armR.x = -2.2; T.armL.z = 0.5; T.armR.z = -0.5; }

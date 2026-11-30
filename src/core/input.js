@@ -49,13 +49,14 @@ function bindControls() {
     if (k === '.' && state.coop && !isOnline()) { e.preventDefault(); openBagModal('normal', 2); return; }
     keys[k] = true;
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-    if (['1', '2', '3', '4', '5', '6', 'q', 'r'].includes(k)) ACTIVE_PID = LP;
+    if (['1', '2', '3', '4', '5', '6', '7', 'q', 'r'].includes(k)) ACTIVE_PID = LP;
     if (k === '1') selectTool('hoe');
     if (k === '2') selectTool('seed');
     if (k === '3') selectTool('water');
     if (k === '4') selectTool('fish');
     if (k === '5') selectTool('decor');
     if (k === '6') selectTool('axe');
+    if (k === '7') selectTool('net');
     if (k === 'q') selectTool('none');
     if (k === 'b' || k === 'i') { openBagModal('normal', LP); return; }
     if (k === 'k') { openDexModal(); return; }

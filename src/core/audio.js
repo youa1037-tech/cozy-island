@@ -50,7 +50,9 @@ const SFX = (() => {
     mail() { tone(660, 0.07, 'triangle', 0.09, 880); setTimeout(() => tone(990, 0.12, 'sine', 0.09), 90); },
     bell() { [1046, 1318, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'sine', 0.09), i * 140)); },
     nibble() { tone(1250, 0.03, 'sine', 0.05, 950); },
-    pluck() { tone(700, 0.05, 'sine', 0.08, 1100); }
+    pluck() { tone(700, 0.05, 'sine', 0.08, 1100); },
+    whoosh() { tone(420, 0.12, 'triangle', 0.05, 160); },
+    bonk() { setTimeout(() => { tone(620, 0.07, 'square', 0.09, 300); tone(1240, 0.18, 'sine', 0.07, 700); setTimeout(() => tone(880, 0.12, 'sine', 0.06, 1320), 90); }, 160); }
   };
 })();
 

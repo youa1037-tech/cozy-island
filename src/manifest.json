@@ -35,6 +35,7 @@
   "systems/daily.js",
   "systems/bench.js",
   "systems/desk.js",
+  "systems/bugnet.js",
   "systems/mail.js",
   "systems/board.js",
   "systems/farming.js",

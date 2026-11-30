@@ -106,6 +106,7 @@ function tick(now) {
   }
   updateSocialLayer(dt, modalOpen);
   tickFocus(dt, elapsed);
+  tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
   tickWatch(dt); // TV·빔프로젝터 같이 보기
   tickNight(dt, elapsed); // 밤하늘·반딧불이·불꽃
