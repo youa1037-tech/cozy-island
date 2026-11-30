@@ -4329,6 +4329,14 @@
 }
 
   /* 물고기 도감 */
+  .board-log { margin: 10px 0; background: #fffaf0; border: 2px dashed #e8d8b8; border-radius: 12px; padding: 8px 10px; }
+  .log-row { font-size: 13px; color: #5a3d2b; padding: 3px 0; border-bottom: 1px dotted #eadcc2; }
+  .log-row:last-child { border-bottom: 0; }
+  .log-row span { display: inline-block; min-width: 52px; color: #a08a6e; font-size: 11px; font-weight: 700; }
+  .log-title { font-weight: 800; color: #5a3d2b; font-size: 14px; margin-bottom: 4px; }
+  .log-title small { font-size: 11px; color: #a08a6e; font-weight: 700; }
+  .log-empty { font-size: 12px; color: #a08a6e; }
+  .tag-line { font-size: 10.5px; color: #8a7358; margin-top: 3px; font-weight: 700; }
   .cat-set-head { display: flex; justify-content: space-between; align-items: baseline; margin: 12px 2px 6px; color: #5a3d2b; font-size: 14px; }
   .cat-set-head span { font-size: 12px; color: #8a7358; font-weight: 700; }
   .cat-set-head.done b { color: #3f8a3a; }
@@ -11440,6 +11448,7 @@ function renderMuseumModal() {
         <div class="shop-icon">${item.icon}</div>
         <div>
           <div class="shop-name">${item.name} ${isDonated ? '<span style="color:#2d8a4e;font-size:12px;">✅ 전시 중</span>' : ''}</div>
+          ${isDonated && state.museumTags && state.museumTags[item.key] ? `<div class="tag-line">🏷️ ${tagText(state.museumTags[item.key])}에 기증</div>` : ''}
           <div class="shop-desc">${item.cat === 'fish' ? '수족관 전시' : item.cat === 'fossil' ? '화석관 전시' : '자연관 전시'} · 보유 ${hasCount}개</div>
         </div>
       </div>
@@ -11457,6 +11466,9 @@ function donateMuseum(key) {
       if (!item || isDonated || !inv || inv.count <= 0) return;
       inv.count -= 1;
       state.museumDonations[item.key] = true;
+      if (!state.museumTags || typeof state.museumTags !== 'object') state.museumTags = {};
+      state.museumTags[item.key] = tagNow(); // 누가 · 언제 · 날씨 (systems/together.js)
+      islandLog(`🏛️ ${tgWho()}P가 ${item.icon} ${item.name}을(를) 기증`);
       state.bells += 100;
       const newCount = Object.keys(state.museumDonations).length;
       if (newCount === MUSEUM_CATALOG.length) {
@@ -11803,6 +11815,9 @@ function buildSavePayload() {
       catalog: state.catalog || {},
       catalogSets: state.catalogSets || {},
       toys: state.toys || {},
+      together: state.together || {},
+      islandLog: state.islandLog || [],
+      museumTags: state.museumTags || {},
       focusStats: state.focusStats || {},
       desks: state.desks || {},
       deskPrize: state.deskPrize || {},
@@ -11892,7 +11907,8 @@ function applySaveData(data) {
     if (data.museumDonations) state.museumDonations = data.museumDonations;
     if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
     state.bugs = data.bugs && typeof data.bugs === 'object' ? data.bugs : {};
-    ['catalog', 'catalogSets', 'toys'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
+    state.islandLog = Array.isArray(data.islandLog) ? data.islandLog.slice(-30) : [];
+    ['catalog', 'catalogSets', 'toys', 'together', 'museumTags'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.watchKit) state.watchKit = 1;
     state.desks = data.desks && typeof data.desks === 'object' ? data.desks : {};
@@ -12009,7 +12025,7 @@ function sanitizeSave(d) {
   if (isObj(d.houses)) ['1P', '2P'].forEach((k) => { if (isObj(d.houses[k])) d.houses[k].furniture = furnList(d.houses[k].furniture, k + ' 집 가구'); });
   if (d.plots !== undefined && !Array.isArray(d.plots)) { d.plots = []; fix('밭'); }
   if (Array.isArray(d.plots)) d.plots = d.plots.filter((pl) => isObj(pl) && Number.isInteger(pl.gx) && Number.isInteger(pl.gz));
-  ['desks', 'deskPrize', 'yard', 'fortune', 'focusStats', 'fishDex', 'bugs', 'catalog', 'catalogSets', 'toys', 'stats', 'goals'].forEach((k) => { if (d[k] !== undefined && !isObj(d[k])) { d[k] = {}; fix(k); } });
+  ['desks', 'deskPrize', 'yard', 'fortune', 'focusStats', 'fishDex', 'bugs', 'catalog', 'catalogSets', 'toys', 'together', 'islandLog', 'museumTags', 'stats', 'goals'].forEach((k) => { if (d[k] !== undefined && !isObj(d[k])) { d[k] = {}; fix(k); } });
   if (isObj(d.desks)) Object.keys(d.desks).forEach((k) => { const v = d.desks[k]; if (!isObj(v) || !Array.isArray(v.s)) { delete d.desks[k]; fix('책상'); } });
   if (!Array.isArray(d.boardNotes)) { if (d.boardNotes !== undefined) fix('게시판'); d.boardNotes = []; }
   d.boardNotes = d.boardNotes.filter((n) => isObj(n) && typeof n.t === 'string').slice(-8);
@@ -12290,6 +12306,7 @@ function tickGoals(dt) {
       SFX.harvest();
       players.forEach((p) => { if (p.visible) spawnHeartBurst(p, 6); });
       showToast(`🎯 섬 목표 달성! ${g.icon} ${g.t} → ${got}`);
+      islandLog(`🎯 섬 목표 달성: ${g.icon} ${g.t}`);
       updateHUD(); renderSubBar(); renderGoalsUI();
     }, i * 1400));
   }
@@ -12715,6 +12732,7 @@ function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
   { const fg = forestGatePrompt(p); if (fg) return fg; } // 관문 ↔ 숲길 (world/forest.js)
   { const yp = yardPrompt(p); if (yp) return yp; } // 우물·이정표·턴테이블·어항 등 (systems/yard-deco.js)
+  { const tg0 = togetherPrompt(p); if (tg0) return tg0; } // 커피·응원 (systems/together.js)
   { const tp0 = toyPrompt(p); if (tp0) return tp0; } // 민들레 · 불 쬐기 (systems/toys.js)
   { const np = netPrompt(p); if (np) return np; }
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
@@ -12814,6 +12832,7 @@ function performAction(p) {
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (tryYardAction(p)) return; // 소품 상호작용 (systems/yard-deco.js)
+  if (tryTogetherAction(p)) return; // 커피·응원 (systems/together.js)
   if (tryToyAction(p)) return; // 민들레 · 불 쬐기 (systems/toys.js)
   if (trySwingNet(p)) return; // 잠자리채: 친구 퐁 · 반딧불이 (systems/bugnet.js)
   if (!p.fishing && tryDeskPlaceAction(p)) return; // 책상 소품 올리기 · 몰래 두기 (systems/desk.js)
@@ -13397,6 +13416,7 @@ function landFish(p, f) {
   const cm = Math.round((sp.cm[0] + (sp.cm[1] - sp.cm[0]) * t) * 10) / 10;
   const dex = state.fishDex[sp.id] || (state.fishDex[sp.id] = { n: 0, best: 0, day: state.day });
   const first = dex.n === 0, record = !first && cm > dex.best;
+  if (first) { dex.tag = tagNow(); islandLog(`🎣 ${tgWho()}P가 ${sp.icon} ${sp.name}을(를) 처음 낚았어요`); }
   dex.n += 1;
   statInc('fish');
   if (cm > dex.best) dex.best = cm;
@@ -13484,6 +13504,7 @@ function openDexModal() {
     info.textContent = d && d.n ? `최고 ${d.best}cm · ${d.n}마리 · ${s.price.toLocaleString()}벨` : shadow;
     const hint = document.createElement('div'); hint.className = 'dex-hint'; hint.textContent = where;
     card.append(ico, nm, info, hint);
+    if (d && d.tag) { const tg = document.createElement('div'); tg.className = 'tag-line'; tg.textContent = '🏷️ ' + tagText(d.tag); card.appendChild(tg); }
     grid.appendChild(card);
   });
   body.appendChild(grid);
@@ -13691,8 +13712,10 @@ function applyFocusReward(pid, minutes, session) {
   const full = Math.max(0, Math.min(minutes, FOCUS_FULL_MIN_PER_DAY - prevToday));
   const dn = typeof deskItemCount === 'function' ? deskItemCount(pid) : 0; // 책상 소품 하나당 +10%
   const bells = Math.round((full * FOCUS_BELLS_PER_MIN + (minutes - full) * FOCUS_BELLS_TIRED) * (1 + dn * 0.1));
-  state.bells += bells;
-  const got = [`💰${bells.toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`];
+  const tgb = tgFocusBonus(pid, minutes, bells); // 같이 집중 · 커피 (systems/together.js)
+  state.bells += bells + tgb.extra;
+  const got = [`💰${(bells + tgb.extra).toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`].concat(tgb.notes);
+  if (session || minutes >= 10) islandLog(`🍅 ${pid}P ${minutes}분 집중${tgb.co ? ' (둘이 같이)' : ''}`);
   if (session) {
     st.sessions += 1; st.today += 1;
     // 4회마다 한정 가구 확정, 그 밖엔 15%
@@ -16060,7 +16083,8 @@ function tick(now) {
   tickGoals(dt); // 섬 목표·별점 확인 (방장)
   tickPlaza(dt, elapsed); // 분수 물 · 게시판 앞면
   tickYard(dt, elapsed); // 풍차·냉장고 문·어항·턴테이블 음악
-  tickToys(dt, elapsed); // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
+  tickToys(dt, elapsed);
+  tickTogether(dt, elapsed); // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
@@ -18073,6 +18097,7 @@ function tryCatchBug(p) {
   if (isHost()) netFx({ k: 'bugGone', id: t.id, caught: 1 });
   const dex = S.dex[b.id] || (S.dex[b.id] = { n: 0, day: state.day });
   const first = dex.n === 0;
+  if (first) { dex.tag = tagNow(p.id); islandLog(`🦋 ${p.id}P가 ${b.icon} ${b.name}을(를) 처음 잡았어요`); }
   dex.n += 1;
   statInc('bugs');
   addHarvestItem('bug_' + b.id, b.name, b.icon, b.price);
@@ -18117,6 +18142,7 @@ function renderBugDex(body) {
     const hint = document.createElement('div'); hint.className = 'dex-hint';
     hint.textContent = `${kindName[b.kind]} · ${b.se ? b.se.map((s) => seName[s]).join('·') : '사계절'} · ${b.tm.map((t) => tmName[t]).join('·')}${b.rainy === true ? ' · 비 오는 날' : ''}`;
     card.append(ico, nm, info, hint);
+    if (has && d.tag) { const tg = document.createElement('div'); tg.className = 'tag-line'; tg.textContent = '🏷️ ' + tagText(d.tag); card.appendChild(tg); }
     grid.appendChild(card);
   });
   body.appendChild(grid);
@@ -18191,6 +18217,7 @@ function tickToys(dt, elapsed) {
     const got = giveBoth({ b: set.b });
     statInc('sets');
     toastBoth(`${set.icon} ${set.name} 완성! 카탈로그 보상: ${got}`);
+    islandLog(`🪑 ${set.icon} ${set.name} 완성!`);
     sfxBoth('catchFish');
     players.forEach((p) => { if (p.visible) spawnBurst(p.x, groundHeightAt(p.x, p.z) + 2, p.z, 0xffd86b, 14); });
     updateHUD(); saveGame();
@@ -18445,6 +18472,212 @@ function toyFx(f) {
   if (f.k === 'fw') fireworkFx(f.x, f.z, f.c);
   else if (f.k === 'seeds') { toysObj().blown[f.i] = state.day; seedPuffFx(f.x, f.y, f.z); }
   else if (f.k === 'cup') showCupProp(f.pid, f.dur);
+}
+
+// ---- src/systems/together.js ----
+// ============================================================================
+// [함께 있는 순간] 둘이라서 생기는 작은 연출과 보너스
+//
+//  1) 나란히 앉기: 둘이 가까이 앉아 있으면 머리 위로 ♪·♥가 가끔 피어오름 (각 기기에서만 그림)
+//  2) 커피 놓아주기 · 응원: 집중 중인 상대 곁에서 E → 상대 앞에 김 나는 머그컵
+//     → 상대의 다음 집중 보상 +20%. 이미 놓았으면 ✨ 응원 (반짝임 + 사이 점수)
+//  3) 같이 집중: 둘이 동시에 집중하면 그 시간만큼 벨 최대 +20%, 반딧불이가 곁을 맴돌고,
+//     같이 집중한 시간이 쌓이면 물 준 작물이 하루치 더 자람
+//  4) 섬 일지: 집중·기증·첫 채집·세트·목표 같은 일이 게시판에 한 줄씩 자동으로 쌓임
+//  5) 이름표: 박물관 기증·도감 첫 채집에 "누가 · 언제 · 어떤 날씨"를 남김
+//  저장·온라인: state.together = { cup: {pid: {from, day}}, grow, cheerAt }, state.islandLog, state.museumTags
+// ============================================================================
+const TG = { co: { 1: 0, 2: 0 }, coOn: false, aura: 0, fx: [], flies: [], cupMesh: {}, cheerCd: 0 };
+
+function tgObj() { if (!state.together || typeof state.together !== 'object') state.together = {}; const T = state.together; if (!T.cup) T.cup = {}; if (typeof T.grow !== 'number') T.grow = 0; return T; }
+function tgWho() { return (typeof ACTIVE_PID !== 'undefined' && ACTIVE_PID) || 1; }
+function tgMate(p) { return players.find((o) => o !== p && o.visible); }
+
+// ---------------------------------------------------------------- 이름표 (누가 · 언제 · 날씨)
+function tagNow(pid) { return { p: pid || tgWho(), d: state.day, w: weatherOf(state.day), t: state.timeIndex }; }
+function tagText(tg) {
+  if (!tg || !tg.d) return '';
+  const tm = ['낮', '노을', '밤'][tg.t] || '';
+  const W = WEATHER_INFO[tg.w];
+  return `${tg.p}P · ${SEASONS[seasonOf(tg.d)].icon}${seasonDay(tg.d)}일 ${W ? W.icon : ''}${tm}`;
+}
+
+// ---------------------------------------------------------------- 섬 일지
+function islandLog(text) {
+  if (typeof isGuest === 'function' && isGuest()) return; // 방장이 적고 스냅샷으로 나눔
+  if (!Array.isArray(state.islandLog)) state.islandLog = [];
+  state.islandLog.push({ d: state.day, t: state.timeIndex, s: String(text).slice(0, 48) });
+  if (state.islandLog.length > 30) state.islandLog.splice(0, state.islandLog.length - 30);
+}
+function islandLogHtml(n) {
+  const L = Array.isArray(state.islandLog) ? state.islandLog.slice(-(n || 8)).reverse() : [];
+  if (!L.length) return '<div class="log-empty">아직 기록이 없어요. 집중하거나 기증하면 여기 남아요</div>';
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  return L.map((e) => `<div class="log-row"><span>${seasonDay(e.d)}일 ${['☀️', '🌇', '🌙'][e.t] || ''}</span>${esc(e.s)}</div>`).join('');
+}
+
+// ---------------------------------------------------------------- 같이 집중
+function bothFocusing() {
+  const a = focusStatusOf(1), b = focusStatusOf(2);
+  const on = (s) => s && (s.mode === 'focus' || s.mode === 'watch') && !s.paused;
+  return on(a) && on(b);
+}
+function tgFocusBonus(pid, minutes, bells) {
+  // 방장(또는 혼자/한 화면)에서 보상을 줄 때 부름 → 더해 줄 벨과 설명
+  const T = tgObj(), out = { extra: 0, notes: [], co: false };
+  const coMin = Math.min(minutes, (TG.co[pid] || 0) / 60);
+  TG.co[pid] = 0;
+  if (coMin >= 1) {
+    const r = 0.2 * Math.min(1, coMin / minutes);
+    out.extra += Math.round(bells * r); out.co = true;
+    out.notes.push(`💞 같이 집중 +${Math.round(r * 100)}%`);
+    T.grow += coMin / 120;
+    if (T.grow >= 1) { T.grow -= 1; out.notes.push(tgGrowCrops()); }
+  }
+  const cup = T.cup[pid];
+  if (cup) {
+    out.extra += Math.round(bells * 0.2);
+    out.notes.push(`☕ ${cup.from}P의 커피 +20%`);
+    delete T.cup[pid];
+  }
+  return out;
+}
+function tgGrowCrops() {
+  let n = 0;
+  state.plots.forEach((pl) => {
+    if (pl.cropId && !pl.dead && pl.watered && pl.stage < cropDays(pl)) { pl.stage += 1; n++; createOrUpdatePlot(pl.gx, pl.gz, pl.cropId, pl.stage, pl.watered); }
+  });
+  if (n) islandLog(`🌱 같이 집중한 덕에 작물 ${n}칸이 하루치 자랐어요`);
+  return n ? `🌱 작물 ${n}칸 쑥` : '🌱 (자랄 작물이 없었어요)';
+}
+
+// ---------------------------------------------------------------- 커피 · 응원
+function tgTarget(p) {
+  if (p.sit || p.fishing || p.link) return null;
+  const q = tgMate(p);
+  if (!q || !q.sit || q.sit.lie) return null;
+  if (Math.hypot(q.x - p.x, q.z - p.z) > 2.4) return null;
+  const st = focusStatusOf(q.id);
+  if (!st || st.mode === 'off') return null;
+  return q;
+}
+function togetherPrompt(p) {
+  const q = tgTarget(p);
+  if (!q) return '';
+  return tgObj().cup[q.id] ? `✨ ${q.id}P 응원하기` : `☕ ${q.id}P 책상에 커피 놓아주기`;
+}
+function tryTogetherAction(p) {
+  const q = tgTarget(p);
+  if (!q) return false;
+  const T = tgObj();
+  p.rotY = Math.atan2(q.x - p.x, q.z - p.z);
+  if (!T.cup[q.id]) {
+    T.cup[q.id] = { from: p.id, day: state.day };
+    playAnim(p, 'poke', 0.5);
+    SFX.plant();
+    showToast(`☕ ${p.id}P가 ${q.id}P 곁에 커피를 놓았어요 · 다음 집중 보상 +20%`);
+    islandLog(`☕ ${p.id}P가 ${q.id}P에게 커피를 타 줬어요`);
+    addBond('play', 1, 6);
+    saveGame();
+    return true;
+  }
+  if (performance.now() < TG.cheerCd) { showToast('✨ 방금 응원했어요. 조금 뒤에 또!'); return true; }
+  TG.cheerCd = performance.now() + 15000;
+  playAnim(p, 'smile', 1);
+  spawnBurst(q.x, groundHeightAt(q.x, q.z) + 1.9, q.z, 0xfff0a0, 14);
+  if (typeof spawnHeartBurst === 'function') spawnHeartBurst(q, 4);
+  SFX.ui();
+  addBond('play', 1, 6);
+  showToast(`✨ ${p.id}P가 ${q.id}P를 응원해요!`);
+  return true;
+}
+function cupMeshNew() {
+  const g = new THREE.Group();
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.15, 12), makeMat(0xfff7ea));
+  const coffee = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), makeMat(0x6b4226)); coffee.rotation.x = -Math.PI / 2; coffee.position.y = 0.071;
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.013, 5, 10), makeMat(0xfff7ea)); handle.position.x = 0.085; handle.rotation.y = Math.PI / 2;
+  g.add(cup, coffee, handle);
+  const steam = [];
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 })); g.add(s); steam.push(s); }
+  g.userData.steam = steam;
+  return g;
+}
+function cupSpot(q) {
+  // 책상 앞이면 책상 위, 아니면 앉은 자리 옆 바닥
+  const fx = Math.sin(q.rotY), fz = Math.cos(q.rotY);
+  const desk = typeof DESK_TOP !== 'undefined' && q.focusPose && q.sit && q.sit.y > 0.3;
+  const base = groundHeightAt(q.x, q.z);
+  if (desk && state.insideHouse) return [q.x + fx * 0.5 - fz * 0.35, q.sit.y - DESK_SEAT_Y + DESK_TOP + 0.08, q.z + fz * 0.5 + fx * 0.35];
+  return [q.x + fz * 0.55, base + 0.08, q.z - fx * 0.55];
+}
+
+// ---------------------------------------------------------------- 매 프레임
+function tickTogether(dt, elapsed) {
+  const T = tgObj();
+  // 같이 집중 시간 쌓기 (보상 주는 쪽에서만)
+  const both = bothFocusing();
+  if (both && !(typeof isGuest === 'function' && isGuest())) { TG.co[1] += dt; TG.co[2] += dt; }
+  if (both && !TG.coOn) showToast('💞 둘이 같이 집중 중! 벨 +20% · 반딧불이가 모여요');
+  TG.coOn = both;
+  tickCoFlies(both, dt, elapsed);
+  // 커피잔
+  [1, 2].forEach((pid) => {
+    const q = players.find((o) => o.id === pid);
+    const want = T.cup[pid] && q && q.visible && q.sit;
+    let m = TG.cupMesh[pid];
+    if (want && !m) { m = TG.cupMesh[pid] = cupMeshNew(); scene.add(m); }
+    if (!want && m) { scene.remove(m); TG.cupMesh[pid] = null; return; }
+    if (m) {
+      const [x, y, z] = cupSpot(q); m.position.set(x, y, z);
+      m.userData.steam.forEach((s, i) => { const k = ((elapsed * 0.45 + i / 3) % 1); s.position.set(Math.sin(k * 6 + i) * 0.03, 0.1 + k * 0.35, 0); s.material.opacity = 0.45 * (1 - k); s.scale.setScalar(0.6 + k); });
+    }
+  });
+  // 나란히 앉으면 ♪·♥
+  const a = players[0], b = players[1];
+  if (a && b && a.visible && b.visible && a.sit && b.sit && Math.hypot(a.x - b.x, a.z - b.z) < 2.8) {
+    TG.aura -= dt;
+    if (TG.aura <= 0) {
+      TG.aura = 2.4 + Math.random() * 1.6;
+      const who = Math.random() < 0.5 ? a : b;
+      const icon = state.together && (focusStatusOf(1) || focusStatusOf(2)) ? ['♪', '✏️', '💭'][Math.floor(Math.random() * 3)] : ['♪', '♥', '♫', '✨'][Math.floor(Math.random() * 4)];
+      floatGlyph(who.x, groundHeightAt(who.x, who.z) + 1.95, who.z, icon);
+    }
+  }
+  for (let i = TG.fx.length - 1; i >= 0; i--) {
+    const f = TG.fx[i]; f.life -= dt;
+    f.s.position.y += dt * 0.45; f.s.position.x += Math.sin(f.life * 4) * dt * 0.15;
+    f.s.material.opacity = Math.min(1, f.life);
+    if (f.life <= 0) { scene.remove(f.s); f.s.material.map.dispose(); f.s.material.dispose(); TG.fx.splice(i, 1); }
+  }
+}
+function floatGlyph(x, y, z, ch) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'); g.font = '44px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = ch === '♥' ? '#ff7fa8' : '#7a5ccf'; g.fillText(ch, 32, 34);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  s.scale.set(0.42, 0.42, 1); s.position.set(x, y, z);
+  scene.add(s);
+  TG.fx.push({ s, life: 2.2 });
+}
+function tickCoFlies(on, dt, elapsed) {
+  const me = players.find((p) => p.id === (isOnline() ? LOCAL_PID : 1));
+  if (on && me && !TG.flies.length) {
+    for (let i = 0; i < 7; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: 0xe8ff7a, transparent: true }));
+      scene.add(m); TG.flies.push({ m, a: i * 0.9, r: 1.2 + (i % 3) * 0.45, h: 0.8 + (i % 4) * 0.35 });
+    }
+  }
+  if (!on && TG.flies.length) { TG.flies.forEach((f) => scene.remove(f.m)); TG.flies = []; }
+  if (!TG.flies.length || !me) return;
+  const cx = (players[0].x + players[1].x) / 2, cz = (players[0].z + players[1].z) / 2;
+  const near = Math.hypot(players[0].x - players[1].x, players[0].z - players[1].z) < 8;
+  const ox = near ? cx : me.x, oz = near ? cz : me.z;
+  const gy = groundHeightAt(ox, oz);
+  TG.flies.forEach((f, i) => {
+    f.a += dt * (0.35 + (i % 3) * 0.1);
+    f.m.position.set(ox + Math.cos(f.a) * f.r, gy + f.h + Math.sin(elapsed * 1.7 + i) * 0.15, oz + Math.sin(f.a) * f.r);
+    f.m.material.opacity = 0.55 + 0.45 * Math.max(0, Math.sin(elapsed * 3 + i * 1.3));
+  });
 }
 
 // ---- src/systems/yard-deco.js ----
@@ -19332,6 +19565,7 @@ function openBoardModal() {
     <div class="fc-row">${day(d, '오늘')}${day(d + 1, '내일')}${day(d + 2, '모레')}</div>
     <div class="board-tip">💡 내일: ${weatherTip(d + 1)}</div>
     <div class="board-news">${islandNews().map((t) => `<div>${t}</div>`).join('')}</div>
+    <div class="board-log"><div class="log-title">📜 섬 일지 <small>자동 기록</small></div>${islandLogHtml(8)}</div>
     <div class="board-notes-wrap"><div class="board-notes-title">📌 쪽지</div><div id="board-notes"></div>
       <textarea id="board-input" maxlength="40" rows="2" placeholder="친구에게 남길 말 (40자)"></textarea>
       <div class="board-post-row" id="board-post-row"></div></div>`;
@@ -20762,6 +20996,7 @@ function netSections() {
     dex: state.fishDex,
     bugs: state.bugs || {},
     cat: { c: state.catalog || {}, s: state.catalogSets || {}, t: state.toys || {} },
+    tg: { t: state.together || {}, l: state.islandLog || [], m: state.museumTags || {} },
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
     mail: state.mail,
@@ -20825,6 +21060,7 @@ function netApplySnapshot(sn) {
     if (sn.school) fishNetApply(sn.school);
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.bugs) state.bugs = sn.bugs;
+    if (sn.tg) { state.together = sn.tg.t || {}; state.islandLog = sn.tg.l || []; state.museumTags = sn.tg.m || {}; }
     if (sn.cat) { state.catalog = sn.cat.c || {}; state.catalogSets = sn.cat.s || {}; state.toys = sn.cat.t || {}; }
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;
