@@ -667,6 +667,11 @@ function setupTitle(loaded) {
   if (shared && seat !== 1) title.links.push({ id: 'online', label: '🔢 방 번호로 들어가기' });
   if (loaded && seat === 1) title.links.push({ id: 'new', label: '🗑️ 섬 새로 시작' });
   if (shared) title.links.push({ id: 'island', label: '🏝️ 다른 섬' });
+  // 깃허브 페이지판: 공유 저장을 아직 안 켬 → 이 기기 섬 그대로 + 켜기·코드로 들어가기
+  if (!shared && typeof CLOUD !== 'undefined' && CLOUD.sb) {
+    title.links.push({ id: 'mkcloud', label: '☁️ 공유 저장 켜기' });
+    title.links.push({ id: 'island', label: '🔑 섬 코드로 들어가기' });
+  }
   const sv = document.getElementById('title-save');
   if (loaded) {
     const meSeat = seat === 2 ? 2 : 1;
@@ -723,15 +728,16 @@ function islandPanel(show, keepStatus) {
   const cur = typeof CLOUD !== 'undefined' && CLOUD.code;
   document.getElementById('ti-desc').innerHTML = cur
     ? `지금 섬 코드는 <b>${cur}</b>예요. 다른 섬으로 가도<br>이 코드만 있으면 언제든 다시 돌아올 수 있어요.`
-    : '새 섬을 만들면 섬 코드가 생겨요.<br>친구는 그 코드로 들어와 2P가 돼요.';
+    : (CLOUD.sb ? '섬 코드를 넣으면 그 섬으로 가요.<br>다른 기기에서 쓰던 내 섬도 코드로 이어 해요.' : '새 섬을 만들면 섬 코드가 생겨요.<br>친구는 그 코드로 들어와 2P가 돼요.');
   setTimeout(() => { try { document.getElementById('ti-code').focus(); } catch (e) {} }, 30);
 }
 async function islandJoinFromPanel() {
   const st = document.getElementById('ti-status');
   const code = normIslandCode(document.getElementById('ti-code').value);
-  if (code.length < 5) { st.textContent = '섬 코드 5자리를 입력해 주세요'; return; }
+  if (code.length < 5) { st.textContent = '섬 코드를 입력해 주세요'; return; }
   if (code === CLOUD.code) { islandPanel(false); return; }
   st.textContent = `${code} 섬을 찾는 중…`;
+  if (CLOUD.sb) { sbJoinChoices(code); return; }
   try {
     const r = await cloudJoinIsland(code);
     if (r === 'none') { st.textContent = '그런 섬이 없어요. 코드를 다시 확인해 주세요'; return; }
@@ -739,6 +745,35 @@ async function islandJoinFromPanel() {
     st.textContent = '섬으로 가는 중…';
     reloadIntoIsland();
   } catch (e) { st.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요'; }
+}
+// 깃허브 페이지판: 자리를 고름 (빈 자리 = 친구로 들어가기, 찬 자리 = 다른 기기에서 쓰던 내 자리 이어 하기)
+async function sbJoinChoices(code) {
+  const st = document.getElementById('ti-status');
+  let seats = null;
+  try { seats = await sbSeatsOf(code); } catch (e) { st.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요'; return; }
+  if (!seats) { st.textContent = '그런 섬이 없어요. 코드를 다시 확인해 주세요'; return; }
+  st.textContent = '';
+  const box = document.createElement('div');
+  box.className = 'ti-seats';
+  const msg = document.createElement('div');
+  msg.textContent = `${code} 섬을 찾았어요! 어느 자리로 들어갈까요?`;
+  box.appendChild(msg);
+  [1, 2].forEach((n) => {
+    const taken = !!seats['s' + n], mine = seats['s' + n] === CLOUD.uid;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'title-btn';
+    b.textContent = mine ? `${n}P 자리 (이 기기)` : taken ? `${n}P 자리 이어 하기` : `${n}P 자리로 들어가기`;
+    const sm = document.createElement('small');
+    sm.textContent = mine ? '지금 이 기기 자리예요' : taken ? '다른 기기에서 쓰던 내 자리일 때만' : '빈 자리예요';
+    b.appendChild(sm);
+    b.addEventListener('click', async () => {
+      if (taken && !mine && !confirm(`${n}P 자리를 이 기기로 옮길까요?\n원래 기기에서는 이 섬에 ${n}P로 못 들어가요.`)) return;
+      st.textContent = '섬으로 가는 중…';
+      try { await sbTakeSeat(code, n); reloadIntoIsland(); } catch (e) { st.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요'; }
+    });
+    box.appendChild(b);
+  });
+  st.appendChild(box);
 }
 function updateIslandButton() {
   const b = document.getElementById('btn-island');
@@ -774,6 +809,14 @@ function titleChoose(id) {
   if (id === 'help') { document.getElementById('help-modal').classList.add('show'); return; }
   if (id === 'new') { document.getElementById('title-confirm').classList.add('show'); return; }
   if (id === 'island') { islandPanel(true); return; }
+  if (id === 'mkcloud') {
+    if (setupTitle.pending) return;
+    setupTitle.pending = true;
+    islandPanel(true, true);
+    document.getElementById('ti-status').textContent = '지금 섬을 공유 저장으로 올리는 중…';
+    sbShareCurrentIsland().then(() => reloadIntoIsland()).catch(() => { setupTitle.pending = false; document.getElementById('ti-status').textContent = '올리지 못했어요. 잠시 뒤 다시 해 주세요'; });
+    return;
+  }
   if (id === 'mkisland') {
     if (setupTitle.pending) return;
     setupTitle.pending = true;

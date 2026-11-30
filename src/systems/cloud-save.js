@@ -1,5 +1,11 @@
 // ============================================================================
-// [공유 섬] 두 사람이 같이 쓰는 섬 저장 (아티팩트 db)
+// [공유 섬] 두 사람이 같이 쓰는 섬 저장 (아티팩트 db · 깃허브 페이지판은 Supabase)
+//
+//  저장소는 두 가지, 쓰는 법은 같음 (doc(경로).get/set/delete/acquire):
+//   - 아티팩트: window.claude.use('db')
+//   - 깃허브 페이지판: Supabase 표 cozy_docs + 함수 cozy_get/set/del/acquire (docs/supabase-cozy-docs.sql)
+//     사용자 계정이 없어서 기기마다 기기 번호(cozy-device-id)를 만들어 자리 주인으로 씀
+//     → 다른 기기로 이어 할 땐 섬 코드를 넣고 '1P 자리 이어 하기'를 고름
 //
 //  island/main   섬 전체 저장 데이터 (saveGame 형식 그대로)
 //  island/seats  자리 배정 { s1: 사용자 id, s2: 사용자 id } — 처음 온 사람이 1P, 두 번째가 2P
@@ -33,7 +39,7 @@ const CODE_KEY = 'cozy-island-code';
 // ⚠ 아티팩트 db의 문서 경로는 칸 수가 짝수여야 함 (홀수는 컬렉션) → islands/<코드>/parts/<이름> (4칸)
 function ipath(name) { return CLOUD.code === LEGACY_CODE ? `island/${name}` : `islands/${CLOUD.code}/parts/${name}`; }
 function normIslandCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
-function newIslandCode() { let s = ''; for (let i = 0; i < 5; i++) s += ISLAND_CODE_CHARS[Math.floor(Math.random() * ISLAND_CODE_CHARS.length)]; return s; }
+function newIslandCode() { let s = ''; for (let i = 0; i < (CLOUD.sb ? 6 : 5); i++) s += ISLAND_CODE_CHARS[Math.floor(Math.random() * ISLAND_CODE_CHARS.length)]; return s; }
 
 async function readPointer() {
   let code = null;
@@ -55,7 +61,7 @@ async function writePointer(code) {
 }
 // 섬을 바꿀 땐 이 브라우저의 예전 진행이 새 섬에 섞이지 않게 지우고 새로 불러옴
 function reloadIntoIsland() {
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  try { const old = localStorage.getItem(SAVE_KEY); if (old) localStorage.setItem(SAVE_KEY + '-before-island', old); localStorage.removeItem(SAVE_KEY); } catch (e) {}
   location.reload();
 }
 async function islandExists(code) {
@@ -93,7 +99,7 @@ async function cloudLeaveIsland() { await writePointer(null); }
 
 // 타이틀이 뜨기 전에 호출: 내 섬을 불러오고 내 자리를 정함
 async function cloudInit(setStatus) {
-  if (!window.claude || typeof window.claude.use !== 'function') return { ok: false };
+  if (!window.claude || typeof window.claude.use !== 'function') return sbCloudInit();
   try {
     setStatus && setStatus('섬에 연결하는 중…');
     const [db, user] = await withTimeout(Promise.all([window.claude.use('db'), window.claude.use('user')]), 10000) || [];
@@ -104,32 +110,35 @@ async function cloudInit(setStatus) {
     CLOUD.code = await readPointer();
     CLOUD.ok = true;
     if (!CLOUD.code) return { ok: true, loaded: false, hadCloud: false, noIsland: true };
-
-    // 1) 섬 데이터
-    const snap = await withTimeout(db.doc(ipath('main')).get(), 10000);
-    let loaded = false;
-    if (snap && snap.exists) {
-      const data = snap.data();
-      loaded = applySaveData(JSON.parse(JSON.stringify(data)));
-      CLOUD.savedAt = data.savedAt || 0;
-      afterCloudApply();
-    }
-    CLOUD.ok = !!snap;
-
-    // 2) 자리 배정
-    if (CLOUD.uid) await claimSeat();
-
-    // 3) 지금 섬에 누가 있는지
-    const live = await withTimeout(db.doc(ipath('live')).get(), 6000);
-    if (live && live.exists) {
-      const L = live.data();
-      if (L && L.tab !== CLOUD.tab && Date.now() - (L.at || 0) < 45000) CLOUD.live = { seat: L.seat, room: L.room || null, at: L.at };
-    }
-    return { ok: CLOUD.ok, loaded, hadCloud: !!(snap && snap.exists) };
+    return await cloudLoadIsland();
   } catch (e) {
     console.warn('[cloud] 초기화 실패', e);
     return { ok: false };
   }
+}
+// 섬 코드가 정해진 뒤: 섬 데이터 · 자리 · 지금 있는 사람
+async function cloudLoadIsland() {
+  // 1) 섬 데이터
+  const snap = await withTimeout(CLOUD.db.doc(ipath('main')).get(), 10000);
+  let loaded = false;
+  if (snap && snap.exists) {
+    const data = snap.data();
+    loaded = applySaveData(JSON.parse(JSON.stringify(data)));
+    CLOUD.savedAt = data.savedAt || 0;
+    afterCloudApply();
+  }
+  CLOUD.ok = !!snap;
+
+  // 2) 자리 배정
+  if (CLOUD.uid) await claimSeat();
+
+  // 3) 지금 섬에 누가 있는지
+  const live = await withTimeout(CLOUD.db.doc(ipath('live')).get(), 6000);
+  if (live && live.exists) {
+    const L = live.data();
+    if (L && L.tab !== CLOUD.tab && Date.now() - (L.at || 0) < 45000) CLOUD.live = { seat: L.seat, room: L.room || null, at: L.at };
+  }
+  return { ok: CLOUD.ok, loaded, hadCloud: !!(snap && snap.exists) };
 }
 async function claimSeat() {
   const ref = CLOUD.db.doc(ipath('seats'));
