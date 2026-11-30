@@ -9899,6 +9899,7 @@ function buildSavePayload() {
       trees: state.trees,
       fishDex: state.fishDex,
       focusStats: state.focusStats || {},
+      watchKit: state.watchKit || 0,
       mail: state.mail,
       houses: {
         '1P': {
@@ -9977,6 +9978,7 @@ function applySaveData(data) {
     if (data.museumDonations) state.museumDonations = data.museumDonations;
     if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
+    if (data.watchKit) state.watchKit = 1;
     if (data.mail && typeof data.mail === 'object') state.mail = { 1: Array.isArray(data.mail[1]) ? data.mail[1] : [], 2: Array.isArray(data.mail[2]) ? data.mail[2] : [] };
     if (Array.isArray(data.drops)) {
       state.droppedItems.forEach((d) => { scene.remove(d.mesh); disposeGeometries(d.mesh); });
@@ -11987,6 +11989,19 @@ function renderWatchModal() {
   body.appendChild(form);
   if (WATCH_CAN_EMBED) p('둘 다 같은 장면을 봐요. 유튜브 화면 속 버튼으로 멈추거나 건너뛰어도 같이 맞춰져요. 화면에서 멀어지면 소리가 작아져요.');
   else p('이 페이지(claude.ai 아티팩트)에서는 유튜브 화면을 섬 안에 넣을 수 없어요. 대신 TV 위에 뜨는 링크를 누르면 둘 다 같은 시점의 유튜브가 열려요. 깃허브 페이지판에서 열면 TV 화면에 바로 나와요.');
+}
+
+// 테스트 선물: 같이 보기를 바로 해 볼 수 있게 1P·2P 주머니에 TV와 빔프로젝터를 한 번 넣어 줌
+function grantWatchTestKit() {
+  if (state.watchKit || (typeof isGuest === 'function' && isGuest())) return;
+  state.watchKit = 1;
+  [1, 2].forEach((pid) => withPid(pid, () => {
+    const F = state.inventory.furniture;
+    F.tv = (F.tv || 0) + 1;
+    F.projector = (F.projector || 0) + 1;
+  }));
+  showToast('🎁 테스트 선물! 레트로 TV와 야외 빔프로젝터를 주머니에 넣어 뒀어요. 꺼내서 놓고 앞에서 E를 눌러 보세요');
+  renderSubBar(); saveGame();
 }
 
 function bindWatchUI() {
@@ -16477,6 +16492,7 @@ window.onload = async () => {
     setupTitle.pending = true;
     const cloud = await cloudInit();
     setupTitle.pending = false;
+    grantWatchTestKit();
     setupTitle(loaded || !!(cloud && cloud.hadCloud));
     document.getElementById('tc-no').addEventListener('click', () => document.getElementById('title-confirm').classList.remove('show'));
     document.getElementById('to-host').addEventListener('click', netHostStart);
