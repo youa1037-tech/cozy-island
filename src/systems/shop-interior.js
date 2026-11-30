@@ -285,7 +285,7 @@ function enterShop() {
   if (players[1]) { players[1].x = SHOP_ORIGIN.x + 0.9; players[1].z = SHOP_ORIGIN.z + SHOP_HALF_D - 2.0; players[1].rotY = Math.PI; }
   document.getElementById('shop-bar').classList.add('show');
   document.getElementById('minimap-card').classList.add('collapsed');
-  document.getElementById('acre-display').textContent = '너굴 상점';
+  document.getElementById('acre-display').textContent = '상점';
   _lastAcreText = '';
   SFX.ui();
   showToast('🛍️ 어서 오세요! 진열대 앞에서 E로 바로 구매, 계산대에서 카탈로그·판매를 할 수 있어요.');

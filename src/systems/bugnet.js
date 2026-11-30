@@ -223,7 +223,7 @@ function buildNetProp() {
   hoop.position.y = -1.265; // 고리 면이 막대와 나란함 (라켓처럼)
   // 망: 고리 아래로 늘어진 반투명 주머니
   const bag = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.42, 12, 1, true), makeMat(0xfdfbf3, { transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-  bag.position.set(0, -1.265, -0.21); bag.rotation.x = -Math.PI / 2;
+  bag.position.set(0, -1.265, 0.21); bag.rotation.x = Math.PI / 2; // 망 끝(뾰족한 쪽)이 반대쪽으로
   g.add(rod, hoop, bag);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;

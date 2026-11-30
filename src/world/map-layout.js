@@ -152,7 +152,7 @@ const circleColliders = [];
 const LANDMARKS = {
   house1P: { x: -24.5, z: -14, doorX: -24.5, doorZ: -9.4, label: '1P 집' },
   house2P: { x: 25.5, z: 5, doorX: 25.5, doorZ: 9.6, label: '2P 집' },
-  shop: { x: -24, z: 12, doorX: -24, doorZ: 16.6, label: '너굴 스타일 상점' },
+  shop: { x: -24, z: 12, doorX: -24, doorZ: 16.6, label: '상점' },
   museum: { x: 22.5, z: -22, doorX: 22.5, doorZ: -16.6, label: '마을 박물관' },
   plaza: { x: 3, z: -8 },
   gate: { x: 0, z: -36.5 }

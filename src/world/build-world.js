@@ -416,7 +416,7 @@ function buildWorld() {
     scene.add(st);
   });
 
-  // 11. Upgraded Detailed Buildings (1P House, 2P House, Nook-style Shop) — ZERO NPC Villagers
+  // 11. Upgraded Detailed Buildings (1P House, 2P House, Shop) — ZERO NPC Villagers
   houseExteriorRefs['1P'] = buildHouse(LANDMARKS.house1P.x, LANDMARKS.house1P.z, ROOF_STYLES[0].color, 0xfff3dc);
   boxColliders.push({ x: LANDMARKS.house1P.x, z: LANDMARKS.house1P.z, hw: 3.2, hd: 2.8 });
 
