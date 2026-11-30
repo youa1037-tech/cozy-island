@@ -297,6 +297,7 @@ function landFish(p, f) {
   dex.n += 1;
   if (cm > dex.best) dex.best = cm;
   addHarvestItem('fish_' + sp.id, sp.name, sp.icon, sp.price);
+  if (first) deskDexPrize(); // 도감 8종 → 책상 소품 피규어 (systems/desk.js)
   f.mode = 'gone'; f.lure = 0; f.respawn = 8 + Math.random() * 10;
   endFishing(p);
   bondTogether(p);

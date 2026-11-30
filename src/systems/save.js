@@ -38,6 +38,8 @@ function buildSavePayload() {
       trees: state.trees,
       fishDex: state.fishDex,
       focusStats: state.focusStats || {},
+      desks: state.desks || {},
+      deskPrize: state.deskPrize || {},
       watchKit: state.watchKit || 0,
       mail: state.mail,
       houses: {
@@ -118,6 +120,8 @@ function applySaveData(data) {
     if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.watchKit) state.watchKit = 1;
+    state.desks = data.desks && typeof data.desks === 'object' ? data.desks : {};
+    state.deskPrize = data.deskPrize && typeof data.deskPrize === 'object' ? data.deskPrize : {};
     if (data.mail && typeof data.mail === 'object') state.mail = { 1: Array.isArray(data.mail[1]) ? data.mail[1] : [], 2: Array.isArray(data.mail[2]) ? data.mail[2] : [] };
     if (Array.isArray(data.drops)) {
       state.droppedItems.forEach((d) => { scene.remove(d.mesh); disposeGeometries(d.mesh); });

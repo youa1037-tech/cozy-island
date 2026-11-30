@@ -43,7 +43,8 @@ const FURNITURE_CATALOG = {
   sofa: { id: 'sofa', name: '포근한 소파', icon: '🛋️', price: 280, desc: '집 안 거실을 아늑하게 만드는 2인용 패브릭 소파' },
   rug: { id: 'rug', name: '체크 러그', icon: '🧶', price: 140, desc: '바닥에 깔아 포인트를 주는 따뜻한 러그' },
   bookshelf: { id: 'bookshelf', name: '원목 책장', icon: '📚', price: 220, desc: '알록달록한 책이 가득 꽂힌 원목 책장' },
-  desk: { id: 'desk', name: '원목 책상', icon: '🖥️', price: 200, desc: '미니 스탠드와 노트가 놓인 아담한 책상' },
+  desk: { id: 'desk', name: '원목 작업 책상', icon: '🖥️', price: 300, desc: '의자 세트 · 앉으면 책상 시점, 위에 소품 칸 4개 · 탁상시계에 집중 타이머' },
+  desk2: { id: 'desk2', name: '나란히 2인 책상', icon: '👫', price: 800, desc: '둘이 나란히 앉는 긴 책상 · 자리마다 소품 칸 4개' },
   plant: { id: 'plant', name: '실내 몬스테라', icon: '🌿', price: 130, desc: '집 안에 생기를 더하는 도자기 화분' },
   standlamp: { id: 'standlamp', name: '무드 스탠드', icon: '💡', price: 160, desc: '실내를 은은하게 비추는 원목 플로어 램프' },
   table_round: { id: 'table_round', name: '원목 티테이블', icon: '☕', price: 180, desc: '찻잔이 놓인 아담한 거실 원형 테이블' },
@@ -57,12 +58,20 @@ const FURNITURE_CATALOG = {
   star_lantern: { id: 'star_lantern', name: '별빛 랜턴', icon: '🌟', price: 450, desc: '저녁이 되면 따뜻하게 켜지는 캠핑 랜턴' },
   picnic_mat: { id: 'picnic_mat', name: '별자리 돗자리', icon: '🧺', price: 350, desc: '둘이 나란히 누워 밤하늘을 봐요' },
   moon_chair: { id: 'moon_chair', name: '초승달 의자', icon: '🌙', price: 600, needs: { res_star: 1 }, desc: '밤이면 은은하게 빛나는 달 모양 의자 · 별의 조각 1개 필요' },
-  star_lamp: { id: 'star_lamp', name: '별 무드등', icon: '⭐', price: 400, needs: { res_star: 2 }, desc: '어두우면 반짝 빛나는 별 모양 조명 · 별의 조각 2개 필요' },
-  firefly_jar: { id: 'firefly_jar', name: '반딧불이 병', icon: '🫙', price: 400, limited: true, desc: '잡은 반딧불이를 담은 병 조명' },
+  star_lamp: { id: 'star_lamp', name: '별 무드등', icon: '⭐', price: 400, needs: { res_star: 2 }, desk: 'lamp', desc: '어두우면 반짝 빛나는 별 모양 조명 · 별의 조각 2개 필요 · 책상 조명 칸에도 OK' },
+  firefly_jar: { id: 'firefly_jar', name: '반딧불이 병', icon: '🫙', price: 400, limited: true, desk: 'lamp', desc: '잡은 반딧불이를 담은 병 조명 · 책상 조명 칸에도 OK' },
+  // [책상 소품] 작업 책상의 소품 칸에 올려요 (바닥에 놓아도 돼요)
+  desk_mug: { id: 'desk_mug', name: '머그컵', icon: '☕', price: 90, desk: 1, desc: '책상 소품 · 김이 모락모락 나는 줄무늬 머그' },
+  desk_plant: { id: 'desk_plant', name: '책상 다육이', icon: '🌵', price: 160, desk: 1, desc: '책상 소품 · 꽃봉오리가 달린 작은 다육 화분' },
+  desk_books: { id: 'desk_books', name: '책 더미', icon: '📚', price: 120, desk: 1, desc: '책상 소품 · 알록달록 쌓아 둔 책 세 권' },
+  desk_lamp: { id: 'desk_lamp', name: '탁상 램프', icon: '💡', price: 240, desk: 'lamp', desc: '책상 조명 · 밤이면 은은하게 빛나요' },
+  mini_tank: { id: 'mini_tank', name: '미니 어항', icon: '🐠', price: 500, limited: true, desk: 1, desc: '책상 소품 · 주머니에서 물고기 1마리로 만들어요' },
+  shell_weight: { id: 'shell_weight', name: '조개 문진', icon: '🐚', price: 300, limited: true, desk: 1, desc: '책상 소품 · 주머니에서 조개나 소라로 만들어요' },
+  fish_figure: { id: 'fish_figure', name: '물고기 피규어', icon: '🏆', price: 1500, limited: true, desk: 1, desc: '책상 소품 · 물고기 도감 8종 달성 보상' },
   // [집중 보상] 상점에서 안 팔고 집중으로만 얻음
-  tomato_timer: { id: 'tomato_timer', name: '토마토 타이머', icon: '🍅', price: 600, limited: true, desc: '집중 보상 한정 · 책상 위 귀여운 토마토 타이머' },
-  focus_lamp: { id: 'focus_lamp', name: '집중 스탠드', icon: '🪔', price: 600, limited: true, desc: '집중 보상 한정 · 따뜻한 불빛의 책상 스탠드' },
-  study_globe: { id: 'study_globe', name: '공부 지구본', icon: '🌐', price: 600, limited: true, desc: '집중 보상 한정 · 빙글 도는 원목 지구본' },
+  tomato_timer: { id: 'tomato_timer', desk: 1, name: '토마토 타이머', icon: '🍅', price: 600, limited: true, desc: '집중 보상 한정 · 책상 위 귀여운 토마토 타이머' },
+  focus_lamp: { id: 'focus_lamp', desk: 'lamp', name: '집중 스탠드', icon: '🪔', price: 600, limited: true, desc: '집중 보상 한정 · 따뜻한 불빛의 책상 스탠드' },
+  study_globe: { id: 'study_globe', desk: 1, name: '공부 지구본', icon: '🌐', price: 600, limited: true, desc: '집중 보상 한정 · 빙글 도는 원목 지구본' },
   // [가공] 밖에 놓고 작물을 넣으면 며칠 뒤 비싼 물건이 됨
   jar: { id: 'jar', name: '잼 병', icon: '🫙', price: 300, proc: { days: 2 }, desc: '과일은 잼, 채소는 피클로 (2일). 밖에 놓고 써요' },
   keg: { id: 'keg', name: '주스 통', icon: '🛢️', price: 500, proc: { days: 3 }, desc: '작물을 넣으면 주스가 돼요 (3일). 밖에 놓고 써요' }
@@ -186,6 +195,8 @@ const state = {
   },
   plots: new Map(),
   placedFurniture: [],
+  desks: {},          // 작업 책상 소품 칸 (systems/desk.js)
+  deskPrize: {},
   droppedItems: [], // { id, category: 'furniture'|'seed'|'harvest', itemId, label, x, z, mesh, phase }
   shells: [],
   fishEntities: [],

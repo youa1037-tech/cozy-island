@@ -50,6 +50,7 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
 
 function buildFurnitureMesh(type) {
   if (FURNITURE_CATALOG[type] && FURNITURE_CATALOG[type].proc) return buildMachineMesh(type);
+  { const dm = typeof deskBuildMesh === 'function' ? deskBuildMesh(type) : null; if (dm) return dm; } // 작업 책상 · 책상 소품 (systems/desk.js)
   const g = new THREE.Group();
   if (type === 'bench') {
     const wood = makeMat(0xb67b45);
@@ -157,22 +158,6 @@ function buildFurnitureMesh(type) {
         g.add(bk);
       }
     });
-  } else if (type === 'desk') {
-    const wood = makeMat(0xc58d53);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 0.95), wood);
-    top.position.y = 0.85; top.castShadow = true;
-    [[-0.75, -0.36], [0.75, -0.36], [-0.75, 0.36], [0.75, 0.36]].forEach(([lx, lz]) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), wood);
-      leg.position.set(lx, 0.425, lz);
-      g.add(leg);
-    });
-    const note = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.32), makeMat(0xfffdf2));
-    note.position.set(-0.25, 0.94, 0.08);
-    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.35, 8), makeMat(0x5ec2a6));
-    lampBase.position.set(0.5, 1.08, -0.15);
-    const lampTop = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.24, 8), makeMat(0xfff1b8));
-    lampTop.position.set(0.5, 1.32, -0.15);
-    g.add(top, note, lampBase, lampTop);
   } else if (type === 'plant') {
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.26, 0.5, 10), makeMat(0xf2efe6));
     pot.position.y = 0.25; pot.castShadow = true;

@@ -170,6 +170,8 @@ function focusAdopt(t, r) {
 function focusSitDown(p) {
   if (!p || p.sit || p.fishing || p.link) return;
   if (state.insideShop || state.insideMuseum) return;
+  // 바로 옆에 빈 작업 책상이 있으면 그 의자에 앉음 (systems/desk.js)
+  { const dk = deskSeatTarget(p); if (dk && dist2D(p.x, p.z, dk.w.x, dk.w.z) < 1.3) { deskSit(p, dk); return; } }
   actorSit(p, p.x, p.z, p.rotY, groundHeightAt(p.x, p.z) + 0.24);
   p.sit.cushion = true; // 바닥 방석 (일어나면 사라짐)
 }
@@ -186,9 +188,10 @@ function applyFocusReward(pid, minutes, session) {
   const st = state.focusStats[pid] || (state.focusStats[pid] = { sessions: 0, minutes: 0, day: state.day, today: 0 });
   if (st.day !== state.day) { st.day = state.day; st.today = 0; }
   st.minutes += minutes;
-  const bells = minutes * FOCUS_BELLS_PER_MIN;
+  const dn = typeof deskItemCount === 'function' ? deskItemCount(pid) : 0; // 책상 소품 하나당 +10%
+  const bells = Math.round(minutes * FOCUS_BELLS_PER_MIN * (1 + dn * 0.1));
   state.bells += bells;
-  const got = [`💰${bells.toLocaleString()}벨`];
+  const got = [`💰${bells.toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`];
   if (session) {
     st.sessions += 1; st.today += 1;
     // 4회마다 한정 가구 확정, 그 밖엔 15%
@@ -346,8 +349,9 @@ function updateFocusProps(p, elapsed) {
   P.g.position.set(p.x, gy, p.z);
   P.g.rotation.y = p.rotY;
   P.floor.visible = onFloor;
-  const deskY = onFloor ? 0.45 : SIT_HIP_HEIGHT + 0.12; // 바닥이면 좌식 책상 위, 의자면 무릎 위
-  const deskZ = onFloor ? 0.6 : 0.36;
+  const atDesk = !onFloor && !!p.sit.desk; // 작업 책상: 책상 위에 (systems/desk.js)
+  const deskY = onFloor ? 0.45 : atDesk ? DESK_TOP + 0.005 : SIT_HIP_HEIGHT + 0.12; // 바닥이면 좌식 책상 위, 의자면 무릎 위
+  const deskZ = onFloor ? 0.6 : atDesk ? 0.64 : 0.36;
   P.laptop.visible = pose === 'type';
   P.laptop.position.set(0, deskY, deskZ);
   P.notebook.visible = pose === 'write';

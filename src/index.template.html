@@ -261,6 +261,17 @@
     <div id="fm-todos"></div>
     <div class="fm-reacts" id="fm-reacts"></div>
   </div>
+  <!-- 작업 책상 -->
+  <div id="desk-chip" style="display:none"><button type="button" id="dc-edit">🖊️ 책상 꾸미기 (G)</button><button type="button" id="dc-cam">🎥 시점 끄기</button></div>
+  <div class="modal-backdrop" id="desk-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🖊️ 내 책상</h2>
+        <button class="close-btn" id="btn-close-desk" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="desk-body"></div>
+    </div>
+  </div>
   <div class="modal-backdrop" id="focus-modal">
     <div class="modal">
       <div class="modal-header">
@@ -334,6 +345,7 @@
         • <strong>빠른 도구</strong>: <span class="kbd">1</span> 괭이 · <span class="kbd">2</span> 씨앗 · <span class="kbd">3</span> 물뿌리개 · <span class="kbd">4</span> 낚싯대 · <span class="kbd">5</span> 가구 · <span class="kbd">Q</span> 집어넣기(빈손), 가구 회전 <span class="kbd">R</span><br>
         • <strong>밤하늘</strong>: 밤에 밖에서 <span class="kbd">V</span>(또는 🌌)로 하늘 보기 · 별똥별이 떨어지면 <span class="kbd">E</span>로 소원 → 다음 날 해변에 별의 조각<br>
         • <strong>집중 타이머</strong>: 위쪽 <strong>⏱️</strong> 또는 <span class="kbd">P</span> · 미니 뷰 끄기 <span class="kbd">M</span><br>
+        • <strong>작업 책상</strong>: 앉으면 책상 시점 · 꾸미기 <span class="kbd">G</span> · 소품을 들고 책상 앞에서 <span class="kbd">E</span>로 올려두기 (친구가 앉아 있으면 몰래 두기)<br>
         • <strong>달리기</strong>: <span class="kbd">Shift</span>를 누른 채 이동 (한 화면 2인은 1P 왼쪽 <span class="kbd">Shift</span> · 2P 오른쪽 <span class="kbd">Shift</span>, 터치 패드는 🚶 걷기 버튼)<br>
         • <strong>2인용 로컬 협동</strong>: 메뉴의 <strong>1인용 모드</strong> 클릭 → 2P는 <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 이동, <span class="kbd">Enter</span> 실행, <span class="kbd">/</span> 소셜, <span class="kbd">.</span> 주머니</p>
         <p><strong>💞 둘이서 (호감도)</strong><br>

@@ -130,6 +130,7 @@ function netSections() {
     daily: state.daily,
     trees: state.trees,
     focusStats: state.focusStats || {},
+    desks: { d: state.desks || {}, pz: state.deskPrize || {} },
     watch: watchState(),
     school: fishNetPayload(),
     dex: state.fishDex,
@@ -196,6 +197,7 @@ function netApplySnapshot(sn) {
     if (sn.school) fishNetApply(sn.school);
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.focusStats) state.focusStats = sn.focusStats;
+    if (sn.desks) { state.desks = sn.desks.d || {}; state.deskPrize = sn.desks.pz || {}; renderDeskUI(); }
     if (sn.watch) watchOnSnapshot(sn.watch);
     if (NET.dayChanged) { NET.dayChanged = false; refreshDayWorld(); players.forEach((p) => { if (p.sit && p.sit.lie) actorStand(p); }); } // 날짜로 정해지는 조개·웅덩이·날씨 (조개 주운 표시는 아래 shells가 덮어씀)
     if (sn.mail) { state.mail = sn.mail; updateMailboxes(); if (mailUI.view !== 'write') renderMail(); }
@@ -358,6 +360,8 @@ function hostRunRpc(m) {
       case 'watch': watchApply(String(a[0] || ''), a[1] || {}); break;
       case 'wish': { const now = Date.now(); if (now - (NET.lastWish || 0) > 1500) { NET.lastWish = now; makeWish(2); } break; }
       case 'jar': jarFirefly(); break;
+      case 'desk': deskOp(2, String(a[0]), String(a[1]), a[2] | 0, a[3] | 0, a[4] ? String(a[4]) : null); break;
+      case 'deskCraft': deskCraft(String(a[0]), String(a[1])); break;
       case 'focusReward': { // 손님 집중 보상: 너무 자주 오는 요청은 무시
         const min = Math.max(0, Math.min(120, a[0] | 0)), now = Date.now();
         if (min && now - (NET.lastFocusReward || 0) > Math.min(min, 25) * 60000 * 0.8) { NET.lastFocusReward = now; applyFocusReward(2, min, !!a[1]); }

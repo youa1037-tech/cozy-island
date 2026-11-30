@@ -3,6 +3,7 @@ function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
+  { const dp = deskPlacePrompt(p); if (dp) return dp; } // 소품을 들고 책상 앞 (systems/desk.js)
   { const sp = seatPrompt(p); if (sp) return sp; }
   { const mp = mailboxPrompt(p); if (mp) return mp; }
   { const wp = watchPrompt(p); if (wp) return wp; }
@@ -90,6 +91,7 @@ function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
+  if (!p.fishing && tryDeskPlaceAction(p)) return; // 책상 소품 올리기 · 몰래 두기 (systems/desk.js)
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   if (!p.fishing && tryMailboxAction(p)) return; // 우편함
   if (!p.fishing && tryWatchAction(p)) return; // TV·빔프로젝터 리모컨 (systems/watch.js)
@@ -143,6 +145,7 @@ function performAction(p) {
       const lz = Math.round((p.z + fz * 1.6) - INTERIOR_ORIGIN.z);
       const h = state.houses[state.insideHouse];
       const idx = h.furniture.findIndex((f) => dist2D(lx, lz, f.x, f.z) < 1.25);
+      if (idx >= 0 && deskBlockRemove(h.furniture[idx], state.insideHouse)) return;
       if (idx >= 0) {
         const removed = h.furniture.splice(idx, 1)[0];
         if (removed.mesh) { scene.remove(removed.mesh); disposeGeometries(removed.mesh); }
@@ -317,6 +320,7 @@ function performAction(p) {
   if (state.tool === 'decor') {
     const idx = state.placedFurniture.findIndex((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
     if (idx >= 0 && state.placedFurniture[idx].proc) { showToast('안에 든 게 완성될 때까지 치울 수 없어요'); return; }
+    if (idx >= 0 && deskBlockRemove(state.placedFurniture[idx], 'o')) return;
     if (idx >= 0) {
       const removed = state.placedFurniture.splice(idx, 1)[0];
       standFromFurniture(removed);

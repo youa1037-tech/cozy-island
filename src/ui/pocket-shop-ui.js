@@ -138,6 +138,10 @@ function pocketActions(e) {
     } });
     acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else {
+    // 책상 소품 만들기: 물고기 → 미니 어항, 조개 → 문진 (systems/desk.js)
+    Object.keys(DESK_CRAFTS).forEach((kind) => {
+      if (e.category === 'harvest' && DESK_CRAFTS[kind].test(e.itemId)) acts.push({ label: DESK_CRAFTS[kind].label, run: () => { deskCraft(kind, e.itemId); closeBagModal(); } });
+    });
     acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   }
   acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });

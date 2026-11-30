@@ -51,6 +51,7 @@ window.onload = async () => {
 
     bindControls();
     bindFocusUI();
+    bindDeskUI();
     bindWatchUI();
     bindNightUI();
     updateHUD();
@@ -68,6 +69,7 @@ window.onload = async () => {
     const cloud = await cloudInit();
     setupTitle.pending = false;
     grantWatchTestKit();
+    grantDeskTestKit();
     setupTitle(loaded || !!(cloud && cloud.hadCloud));
     document.getElementById('tc-no').addEventListener('click', () => document.getElementById('title-confirm').classList.remove('show'));
     document.getElementById('to-host').addEventListener('click', netHostStart);

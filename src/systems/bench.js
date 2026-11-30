@@ -22,6 +22,7 @@ function bedSpot() {
 function findSeatTarget(p) {
   if (state.insideHouse) {
     if (p.sit) return { stand: true };
+    { const dk = deskSeatTarget(p); if (dk) return dk; } // 작업 책상 (systems/desk.js)
     const b = bedSpot();
     if (dist2D(p.x, p.z, b.x, b.z) > 2.15) return null;
     let pick = null, pd = Infinity;
@@ -37,6 +38,7 @@ function findSeatTarget(p) {
   if (p.sit) return { stand: true };
   if (state.tool === 'decor') return null; // 가구를 든 상태에선 배치·회수가 먼저
   if (state.droppedItems.some((d) => dist2D(p.x, p.z, d.x, d.z) < 1.3)) return null; // 바로 옆 물건 줍기가 먼저
+  { const dk = deskSeatTarget(p); if (dk) return dk; }
   let best = null, bd = 1.7;
   allSeats().forEach((f) => {
     const T = SEAT_TYPES[f.type];
@@ -61,6 +63,7 @@ function seatPrompt(p) {
   const t = findSeatTarget(p);
   if (!t) return '';
   if (t.stand) return p.sit && p.sit.lie ? '일어나기' : '일어나기';
+  if (t.desk) return `${seatName(t.f)}에 앉기`;
   if (t.bed) return bothActive() ? '침대에 눕기 (둘 다 누우면 다음 날)' : '침대에서 자기 (다음 날)';
   return SEAT_TYPES[t.f.type] && SEAT_TYPES[t.f.type].lie ? `${seatName(t.f)}에 눕기 (밤하늘 보기)` : `${seatName(t.f)}에 앉기`;
 }
@@ -70,6 +73,7 @@ function trySitAction(p) {
   const t = findSeatTarget(p);
   if (!t) return false;
   if (t.stand) { actorStand(p); SFX.step(); return true; }
+  if (t.desk) { deskSit(p, t); return true; }
   if (t.bed) {
     actorSit(p, t.w.x, t.w.z, 0, t.y);
     p.sit.lie = true; p.sit.slot = t.slot; p.sit.furn = null;
@@ -105,11 +109,11 @@ function applyRemoteSit(p, s) {
   if (p.sit && Math.abs(p.sit.x - s.x) < 0.01 && Math.abs(p.sit.z - s.z) < 0.01) return;
   const f = allSeats().find((q) => dist2D(q.x, q.z, s.fx, s.fz) < 0.05) || null;
   actorSit(p, s.x, s.z, s.r, s.y);
-  p.sit.furn = f; p.sit.slot = s.slot; p.sit.lie = !!s.lie; p.sit.cushion = !!s.c;
+  p.sit.furn = f; p.sit.slot = s.slot; p.sit.lie = !!s.lie; p.sit.cushion = !!s.c; p.sit.desk = s.dk || null;
 }
 function sitPayload(p) {
   if (!p.sit) return null;
-  return { x: p.sit.x, z: p.sit.z, r: p.sit.rotY, y: p.sit.y, slot: p.sit.slot, lie: p.sit.lie ? 1 : 0, c: p.sit.cushion ? 1 : 0, fx: p.sit.furn ? p.sit.furn.x : 0, fz: p.sit.furn ? p.sit.furn.z : 0 };
+  return { x: p.sit.x, z: p.sit.z, r: p.sit.rotY, y: p.sit.y, slot: p.sit.slot, lie: p.sit.lie ? 1 : 0, c: p.sit.cushion ? 1 : 0, fx: p.sit.furn ? p.sit.furn.x : 0, fz: p.sit.furn ? p.sit.furn.z : 0, dk: p.sit.desk || 0 };
 }
 
 // 잠자기: 섬에 있는 사람이 모두 침대에 누우면 잠깐 뒤 다음 날 (온라인 손님은 방장이 판단)

@@ -34,6 +34,7 @@
   "systems/shop-interior.js",
   "systems/daily.js",
   "systems/bench.js",
+  "systems/desk.js",
   "systems/mail.js",
   "systems/board.js",
   "systems/farming.js",

@@ -31,7 +31,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -60,6 +60,7 @@ function bindControls() {
     if (k === 'b' || k === 'i') { openBagModal('normal', LP); return; }
     if (k === 'k') { openDexModal(); return; }
     if (k === 'p') { openFocusModal(); return; }
+    if (k === 'g' && players[LP - 1] && players[LP - 1].sit && players[LP - 1].sit.desk) { openDeskModal(); return; }
     if (k === 'm' && state.miniView) { setMiniView(false); return; }
     if (k === 'r') {
       state.decorRotation = (state.decorRotation + Math.PI / 2) % (Math.PI * 2);
