@@ -186,9 +186,7 @@ function buildFurnitureMesh(type) {
     pole.position.y = 0.92; pole.castShadow = true;
     const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 0.44, 10), makeMat(0xfff3c4));
     shade.position.y = 1.85;
-    const pt = new THREE.PointLight(0xffd888, 0.75, 8);
-    pt.position.y = 1.8;
-    g.add(base, pole, shade, pt);
+    g.add(base, pole, shade); // 빛은 실내 조명이 맡음 (render/indoor-light.js)
   } else if (type === 'table_round') {
     const wood = makeMat(0xb67b45);
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 14), wood);
@@ -229,9 +227,7 @@ function buildFurnitureMesh(type) {
     opening.position.set(0, 0.42, 0.38);
     const flame = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.52, 6), new THREE.MeshBasicMaterial({ color: 0xff8a2b }));
     flame.position.set(0, 0.36, 0.42);
-    const fireLight = new THREE.PointLight(0xff943b, 0.9, 7);
-    fireLight.position.set(0, 0.65, 0.7);
-    g.add(hearth, mantle, opening, flame, fireLight);
+    g.add(hearth, mantle, opening, flame); // 빛은 실내 조명이 맡음 (render/indoor-light.js)
   } else if (type === 'clock') {
     const wood = makeMat(0x7c4a26);
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.68, 2.25, 0.48), wood);

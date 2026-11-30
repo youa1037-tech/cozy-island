@@ -51,5 +51,6 @@ function applyTimeMode() {
   updateNightPool(true);
   document.getElementById('time-display').textContent = `${tm.name} ${WEATHER_INFO[wx].icon}`;
   document.getElementById('btn-time').textContent = `${tm.icon} ${tm.name}`;
+  if (typeof applyIndoorLight === 'function') applyIndoorLight(); // 집 안이면 실내 조명으로 덮어씀 (render/indoor-light.js)
 }
 

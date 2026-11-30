@@ -242,6 +242,7 @@ function switchMuseumRoom(rm) {
   indoorCamX = 0;
   state.museumRoom = rm || 'lobby';
   buildMuseumInterior();
+  applyTimeMode(); // 방마다 조명 (물고기 전시실은 어둡게, render/indoor-light.js)
   if (players[0]) { players[0].x = MUSEUM_ORIGIN.x; players[0].z = MUSEUM_ORIGIN.z + 3.6; players[0].rotY = Math.PI; }
   if (players[1]) { players[1].x = MUSEUM_ORIGIN.x + 1.5; players[1].z = MUSEUM_ORIGIN.z + 3.6; players[1].rotY = Math.PI; }
   SFX.ui();

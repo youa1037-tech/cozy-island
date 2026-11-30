@@ -33,6 +33,7 @@
   "systems/focus.js",
   "systems/watch.js",
   "world/time-season.js",
+  "render/indoor-light.js",
   "world/weather.js",
   "ui/pocket-shop-ui.js",
   "ui/settings.js",

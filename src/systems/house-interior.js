@@ -114,18 +114,18 @@ function buildInteriorRoom(size) {
   interiorGroup = new THREE.Group();
   interiorGroup.position.set(INTERIOR_ORIGIN.x, 0, INTERIOR_ORIGIN.z);
 
-  const floorGeo = new THREE.PlaneGeometry(S, S);
+  const floorGeo = new THREE.PlaneGeometry(S, S, Math.round(S * 2), Math.round(S * 2)); // 잘게 나눠야 조명 가구의 빛 웅덩이가 바닥에 보임
   floorGeo.rotateX(-Math.PI / 2);
   interiorFloorMesh = new THREE.Mesh(floorGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }));
   interiorFloorMesh.receiveShadow = true;
   interiorGroup.add(interiorFloorMesh);
 
   const wallMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(S + 0.4, 4.5, 0.35), wallMat);
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(S + 0.4, 4.5, 0.35, Math.round(S * 1.5), 9, 1), wallMat);
   backWall.position.set(0, 2.25, -half);
-  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.5, S + 0.2), wallMat);
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.5, S + 0.2, 1, 9, Math.round(S * 1.5)), wallMat);
   leftWall.position.set(-half, 2.25, 0);
-  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.5, S + 0.2), wallMat);
+  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.5, S + 0.2, 1, 9, Math.round(S * 1.5)), wallMat);
   rightWall.position.set(half, 2.25, 0);
   interiorWallMeshes = [backWall, leftWall, rightWall];
   interiorGroup.add(backWall, leftWall, rightWall);
@@ -142,6 +142,7 @@ function buildInteriorRoom(size) {
   const winFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.5, 0.12), trimMat);
   winFrame.position.set(1.3, 2.55, -half + 0.2);
   const winGlass = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 0.14), new THREE.MeshBasicMaterial({ color: 0xcbeeff }));
+  interiorWindowGlass = winGlass; // 시간대에 맞춰 창밖 색 (render/indoor-light.js)
   winGlass.position.set(1.3, 2.55, -half + 0.22);
   interiorGroup.add(winFrame, winGlass);
 
@@ -163,7 +164,8 @@ function buildInteriorRoom(size) {
 
   addFocusPoster(interiorGroup, half); // 내 그림을 거는 액자 (systems/focus.js)
 
-  const roomLight = new THREE.PointLight(0xfff2d6, 1.1, S * 2.2);
+  const roomLight = new THREE.PointLight(0xfff2d6, 1.1, S * 3, 0.5);
+  interiorRoomLight = roomLight; // 실내 조명 (render/indoor-light.js)
   roomLight.position.set(0, 4.4, 0.5);
   interiorGroup.add(roomLight);
 
