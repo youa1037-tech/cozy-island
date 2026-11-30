@@ -222,6 +222,10 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       if (!p.visible) return;
       if (isOnline() && p.id !== LOCAL_PID) { netFollow(p, dt); return; }
       let [dx, dz] = inputs[p.id];
+      if (p.sit) {
+        if (dx || dz) actorStand(p); // 움직이면 일어남
+        else { p.x = p.sit.x; p.z = p.sit.z; p.rotY = p.sit.rotY; return; }
+      }
       if (dx || dz) {
         const len = Math.hypot(dx, dz);
         dx /= len; dz /= len;
@@ -240,6 +244,7 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
     const carried = p.link && p.link.type === 'carry' && p.link.role === 'carried';
     let gy = groundHeightAt(p.x, p.z);
     if (carried) { const c = pl(otherPid(p.id)); gy = groundHeightAt(c.x, c.z) + 0.62; }
+    if (p.sit) gy = p.sit.y - SIT_HIP_HEIGHT;
     p.group.position.set(p.x, gy, p.z);
     p.group.rotation.y = p.rotY;
     animatePlayer(p, p.wasMoving, dt, elapsed);
@@ -267,68 +272,7 @@ function updateFishing(p, elapsed, dt) {
   }
 }
 
-// 감정표현·스킨십 포즈 (팔·다리 피벗을 걷기 애니메이션 위에 덮어씀)
-function animateSocialPose(p, dt, elapsed) {
-  if (p.rig) {
-    // 포즈는 내장 애니메이션이 맡고, 위치 이동·타이머만 처리
-    if (p.anim) {
-      const an = p.anim;
-      an.t += dt;
-      if (an.moveTo) { p.x += (an.moveTo[0] - p.x) * Math.min(1, dt * 8); p.z += (an.moveTo[1] - p.z) * Math.min(1, dt * 8); }
-      if (an.t >= an.dur) p.anim = null;
-    }
-    return;
-  }
-  const pv = p.pivots;
-  const armL = pv['Arm pivot | L'], armR = pv['Arm pivot | R'];
-  const legL = pv['Leg pivot | L'], legR = pv['Leg pivot | R'];
-  const head = pv['Head | pivot'];
-  if (armL) armL.rotation.z *= 0.8;
-  if (armR) armR.rotation.z *= 0.8;
-  if (p.link && p.link.type === 'hand') {
-    // 안쪽 팔을 상대 쪽으로 살짝 벌림
-    const inner = (p === players[0] ? p.link.side : -p.link.side) > 0 ? armR : armL;
-    if (inner) { inner.rotation.z = (inner === armR ? -0.55 : 0.55); inner.rotation.x = 0.15; }
-  }
-  if (p.link && p.link.type === 'carry') {
-    if (p.link.role === 'carried') {
-      if (legL) legL.rotation.x = -1.3; if (legR) legR.rotation.x = -1.3;
-      if (armL) armL.rotation.x = -1.4; if (armR) armR.rotation.x = -1.4;
-    } else {
-      if (armL) armL.rotation.x = 0.7; if (armR) armR.rotation.x = 0.7;
-    }
-  }
-  if (!p.anim) return;
-  const an = p.anim;
-  an.t += dt;
-  const k = an.t / an.dur;
-  if (an.type === 'wave' && armR) { armR.rotation.x = -2.6; armR.rotation.z = -0.3 + Math.sin(an.t * 18) * 0.35; }
-  if (an.type === 'smile') p.group.children[0].position.y = Math.abs(Math.sin(an.t * 10)) * 0.18;
-  if (an.type === 'heart' && armL && armR) { armL.rotation.x = -2.2; armR.rotation.x = -2.2; armL.rotation.z = 0.5; armR.rotation.z = -0.5; }
-  if (an.type === 'highfive' && armR) { armR.rotation.x = -2.9 + (k > 0.45 && k < 0.6 ? 0.3 : 0); }
-  if (an.type === 'hug' && armL && armR) {
-    armL.rotation.x = -1.35; armR.rotation.x = -1.35; armL.rotation.z = -0.35; armR.rotation.z = 0.35;
-    if (head) head.rotation.z = Math.sin(an.t * 3) * 0.12;
-  }
-  if (an.type === 'pose' && armL && armR) {
-    const inner = an.side > 0 ? armR : armL, outer = inner === armR ? armL : armR;
-    inner.rotation.x = -2.8; inner.rotation.z = (inner === armR ? -0.6 : 0.6);
-    outer.rotation.x = -0.4;
-    p.group.children[0].position.y = Math.abs(Math.sin(an.t * 4)) * 0.06;
-  }
-  if (an.moveTo) {
-    p.x += (an.moveTo[0] - p.x) * Math.min(1, dt * 8);
-    p.z += (an.moveTo[1] - p.z) * Math.min(1, dt * 8);
-  }
-  if (an.t >= an.dur) {
-    p.anim = null;
-    if (armL) armL.rotation.z = 0; if (armR) armR.rotation.z = 0;
-  }
-}
-function playAnim(p, type, dur, extra) {
-  p.anim = Object.assign({ type, t: 0, dur, lock: false }, extra || {});
-  if (p.rig) rigPlayOnce(p, type, dur);
-}
+// 감정표현·스킨십 포즈와 playAnim은 src/actors/actor-rig.js 로 옮김
 function faceEachOther() {
   const a = players[0], b = players[1];
   a.rotY = Math.atan2(b.x - a.x, b.z - a.z);
@@ -602,7 +546,7 @@ function unlink() {
       const x = carrier.x + rx * ox - Math.sin(carrier.rotY) * oz, z = carrier.z + rz * ox - Math.cos(carrier.rotY) * oz;
       if (!isBlocked(x, z, 0.5)) { carried.x = x; carried.z = z; break; }
     }
-    ['Leg pivot | L', 'Leg pivot | R', 'Arm pivot | L', 'Arm pivot | R'].forEach((k) => { if (carried.pivots[k]) carried.pivots[k].rotation.x = 0; if (carrier.pivots[k]) carrier.pivots[k].rotation.x = 0; });
+    // 업기 자세는 actor-rig.js가 link 상태를 보고 자연스럽게 되돌림
   }
   a.link = null; b.link = null;
   SFX.ui();
@@ -675,7 +619,7 @@ function attachCoupleRings() {
     const arm = p.pivots['Arm pivot | L'] || p.pivots['Paw.L'] || p.pivots['PawL'];
     if (!arm) return;
     const r = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 4, 8), new THREE.MeshBasicMaterial({ color: 0xffd34d }));
-    if (p.rig) { r.scale.setScalar(1.6); r.position.set(0, 0.12, 0.02); } else r.position.set(0, -0.32, 0.05);
+    if (p.actorRig && p.actorRig.kind === 'noir') { r.scale.setScalar(1.6); r.position.set(0, 0.12, 0.02); } else r.position.set(0, -0.32, 0.05);
     arm.add(r);
     p.ringMesh = r;
   });

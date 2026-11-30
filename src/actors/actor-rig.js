@@ -1,0 +1,160 @@
+// ============================================================================
+// [캐릭터 리그] 1P·2P를 같은 명령으로 움직이는 공통 뼈대
+//
+//  모델마다 뼈 이름과 뼈의 기본 방향이 다르다. 여기서는
+//   1) 뼈 이름을 공통 관절 이름(armL·armR·legL·legR·head·tail)으로 묶고
+//   2) 포즈를 '캐릭터 기준 축'의 회전(x = 앞뒤로 흔들기, z = 옆으로 벌리기)으로 적어
+//   3) 각 뼈의 기본 자세(rest)를 기준으로 그 회전을 얹는다.
+//  그래서 같은 포즈 숫자가 어느 모델에서나 같은 동작이 된다.
+//
+//  공통 상태(state): idle · walk · sit  (+ interact: 도구 휘두르기, + 감정표현 p.anim)
+//    actorState(p)                 → 지금 상태
+//    actorSit(p, x, z, rotY, seatY) / actorStand(p)
+// ============================================================================
+const RIG_JOINTS = {
+  chestnut: { armL: 'Arm pivot | L', armR: 'Arm pivot | R', legL: 'Leg pivot | L', legR: 'Leg pivot | R', head: 'Head | pivot', tail: 'Tail | pivot' },
+  // GLTFLoader가 이름의 '.'을 지움: UpperArm.L → UpperArmL
+  noir: { armL: 'UpperArmL', armR: 'UpperArmR', legL: 'ThighL', legR: 'ThighR', head: 'Head', tail: 'Tail01' }
+};
+const RIG_JOINT_KEYS = ['armL', 'armR', 'legL', 'legR', 'head', 'tail'];
+const SIT_HIP_HEIGHT = 0.62; // 앉았을 때 발바닥에서 엉덩이까지 (캐릭터 키 1.85 기준)
+
+function buildActorRig(charRoot, pivots) {
+  const kind = pivots['Arm pivot | L'] ? 'chestnut' : 'noir';
+  const names = RIG_JOINTS[kind];
+  charRoot.updateMatrixWorld(true);
+  const rootQ = new THREE.Quaternion();
+  charRoot.getWorldQuaternion(rootQ);
+  const rootInv = rootQ.clone().invert();
+  const joints = {};
+  RIG_JOINT_KEYS.forEach((k) => {
+    const obj = pivots[names[k]];
+    if (!obj) return;
+    const parentQ = new THREE.Quaternion();
+    if (obj.parent) obj.parent.getWorldQuaternion(parentQ);
+    const A = rootInv.clone().multiply(parentQ); // 부모 뼈의 방향 (캐릭터 기준)
+    joints[k] = { obj, rest: obj.quaternion.clone(), A, Ainv: A.clone().invert() };
+  });
+  const zero = () => ({ x: 0, y: 0, z: 0 });
+  const pose = {}, target = {};
+  RIG_JOINT_KEYS.forEach((k) => { pose[k] = zero(); target[k] = zero(); });
+  return { kind, joints, pose, target, bob: 0, body: charRoot };
+}
+
+const _rigE = new THREE.Euler();
+const _rigQ = new THREE.Quaternion();
+function applyActorRig(rig) {
+  for (const k in rig.joints) {
+    const j = rig.joints[k], v = rig.pose[k];
+    _rigQ.setFromEuler(_rigE.set(v.x, v.y, v.z));
+    // 뼈의 로컬 회전 = A⁻¹ · (캐릭터 기준 회전) · A · 기본자세
+    j.obj.quaternion.copy(j.Ainv).multiply(_rigQ).multiply(j.A).multiply(j.rest);
+  }
+  rig.body.position.y = rig.bob;
+}
+
+function actorState(p) {
+  if (p.sit) return 'sit';
+  return p.wasMoving ? 'walk' : 'idle';
+}
+function actorSit(p, x, z, rotY, seatY) {
+  p.sit = { x, z, rotY, y: seatY };
+  p.x = x; p.z = z; p.rotY = rotY;
+  p.anim = null;
+}
+function actorStand(p) {
+  if (!p.sit) return;
+  p.sit = null;
+}
+
+// 매 프레임: 상태 → 목표 포즈 계산 → 부드럽게 따라가며 뼈에 적용
+function animatePlayer(p, moving, dt, elapsed) {
+  const rig = p.actorRig;
+  if (!rig) return;
+  const T = rig.target;
+  RIG_JOINT_KEYS.forEach((k) => { T[k].x = 0; T[k].y = 0; T[k].z = 0; });
+  let bob = 0, snap = false;
+
+  if (p.sit) {
+    // 앉기: 다리를 앞으로, 손은 무릎 위에
+    T.legL.x = T.legR.x = -1.5;
+    T.armL.x = T.armR.x = -0.55;
+    T.head.x = 0.06;
+    T.tail.y = Math.sin(elapsed * 2 + p.id) * 0.25;
+  } else if (moving) {
+    p.walkTime += dt * 11;
+    const s = Math.sin(p.walkTime);
+    T.legL.x = s * 0.58; T.legR.x = -s * 0.58;
+    T.armL.x = -s * 0.45; T.armR.x = s * 0.45;
+    T.tail.y = Math.sin(p.walkTime * 1.4) * 0.35;
+    T.head.z = Math.sin(p.walkTime * 0.5) * 0.05;
+    bob = Math.abs(Math.cos(p.walkTime)) * 0.08;
+    p.stepAccum += dt;
+    if (p.stepAccum > 0.28) { p.stepAccum = 0; SFX.step(); }
+  } else {
+    T.tail.y = Math.sin(elapsed * 2.5 + p.id) * 0.16;
+    T.head.z = Math.sin(elapsed * 1.3 + p.id) * 0.03;
+    bob = Math.sin(elapsed * 2.2 + p.id) * 0.006;
+  }
+
+  // 손잡기·업기
+  if (p.link && p.link.type === 'hand' && !p.sit) {
+    const innerR = (p === players[0] ? p.link.side : -p.link.side) > 0;
+    const inner = innerR ? T.armR : T.armL;
+    inner.z = innerR ? -0.55 : 0.55; inner.x = 0.15;
+  }
+  if (p.link && p.link.type === 'carry') {
+    if (p.link.role === 'carried') { T.legL.x = T.legR.x = -1.3; T.armL.x = T.armR.x = -1.4; }
+    else { T.armL.x = T.armR.x = 0.7; }
+  }
+
+  // interact: 도구 휘두르기
+  if (p.swingTimer > 0) {
+    p.swingTimer = Math.max(0, p.swingTimer - dt);
+    T.armR.x = -1.25 * Math.sin((p.swingTimer / 0.28) * Math.PI);
+    snap = true;
+  }
+
+  // 감정표현 (p.anim)
+  const an = p.anim;
+  if (an) {
+    const k = an.t / an.dur;
+    snap = true;
+    // 치비 체형은 머리가 커서 팔을 위로만 들면 가려짐 → 옆으로 들어 흔듦
+    if (an.type === 'wave') { T.armR.x = -0.3; T.armR.z = 1.7 + Math.sin(an.t * 16) * 0.4; }
+    if (an.type === 'smile') bob = Math.abs(Math.sin(an.t * 10)) * 0.18;
+    if (an.type === 'heart') { T.armL.x = T.armR.x = -2.2; T.armL.z = 0.5; T.armR.z = -0.5; }
+    if (an.type === 'highfive') T.armR.x = -2.9 + (k > 0.45 && k < 0.6 ? 0.3 : 0);
+    if (an.type === 'hug') { T.armL.x = T.armR.x = -1.35; T.armL.z = -0.35; T.armR.z = 0.35; T.head.z = Math.sin(an.t * 3) * 0.12; }
+    if (an.type === 'pose') {
+      const innerR = an.side > 0;
+      const inner = innerR ? T.armR : T.armL, outer = innerR ? T.armL : T.armR;
+      inner.x = -2.8; inner.z = innerR ? -0.6 : 0.6; outer.x = -0.4;
+      bob = Math.abs(Math.sin(an.t * 4)) * 0.06;
+    }
+  }
+
+  // 부드럽게 따라가기 (휘두르기·감정표현은 빠르게)
+  const kf = Math.min(1, dt * (snap ? 22 : 14));
+  RIG_JOINT_KEYS.forEach((k) => {
+    const P = rig.pose[k], t = T[k];
+    P.x += (t.x - P.x) * kf; P.y += (t.y - P.y) * kf; P.z += (t.z - P.z) * kf;
+  });
+  rig.bob += (bob - rig.bob) * Math.min(1, dt * 18);
+  applyActorRig(rig);
+}
+
+// 감정표현 타이머와 위치 이동 (포즈 자체는 animatePlayer가 그림)
+function animateSocialPose(p, dt) {
+  const an = p.anim;
+  if (!an) return;
+  an.t += dt;
+  if (an.moveTo) {
+    p.x += (an.moveTo[0] - p.x) * Math.min(1, dt * 8);
+    p.z += (an.moveTo[1] - p.z) * Math.min(1, dt * 8);
+  }
+  if (an.t >= an.dur) p.anim = null;
+}
+function playAnim(p, type, dur, extra) {
+  p.anim = Object.assign({ type, t: 0, dur, lock: false }, extra || {});
+}

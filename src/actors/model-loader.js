@@ -107,9 +107,8 @@ async function loadEmbeddedChestnutGLB() {
 }
 
 // ============================================================================
-// [2P] 느와르 고양이 모델 (스키닝 + 내장 애니메이션: Breathe·Trot·Wave·Hop·Curious·Waltz)
+// [2P] 느와르 고양이 모델 (스키닝. 뼈는 actor-rig.js가 코드로 움직임)
 // ============================================================================
-const NOIR_CLIP_FOR = { idle: 'Breathe', walk: 'Trot', wave: 'Wave', smile: 'Hop', highfive: 'Hop', heart: 'Curious', hug: 'Waltz', pose: 'Waltz' };
 async function loadNoirGLB() {
   const el = document.getElementById('noir-glb-b64');
   const b64 = el ? el.textContent.trim() : '';
@@ -142,54 +141,9 @@ async function loadNoirGLB() {
     root.scale.setScalar(scale);
     root.position.y = -box.min.y * scale;
     wrapper.add(root);
-    const mixer = new THREE.AnimationMixer(root);
-    const actions = {};
-    gltf.animations.forEach((clip) => { actions[clip.name] = mixer.clipAction(clip); });
-    const rootBone = pivots['Root'];
-    const rest = rootBone ? rootBone.position.clone() : null;
-    return { root: wrapper, pivots, rig: { mixer, actions, base: null, oneShot: null, rootBone, rest } };
+    // 내장 애니메이션은 쓰지 않음: 1P와 같이 코드로 뼈를 움직임 (src/actors/actor-rig.js)
+    return { root: wrapper, pivots };
   };
-}
-
-// 스킨 모델 애니메이션: 걷기/가만히 기본 동작 + 감정표현 한 번 재생
-function rigSetBase(rig, name, fade) {
-  if (rig.base === name) return;
-  const next = rig.actions[name];
-  if (!next) return;
-  const prev = rig.base ? rig.actions[rig.base] : null;
-  next.reset().setEffectiveWeight(1).play();
-  if (prev) prev.crossFadeTo(next, fade || 0.25, false);
-  rig.base = name;
-}
-function rigPlayOnce(p, type, dur) {
-  const rig = p.rig;
-  if (!rig) return;
-  const clipName = NOIR_CLIP_FOR[type];
-  const act = clipName && rig.actions[clipName];
-  if (!act) return;
-  if (rig.oneShot && rig.oneShot !== act) rig.oneShot.fadeOut(0.15);
-  act.reset();
-  act.setLoop(THREE.LoopRepeat, Infinity);
-  // 감정표현 길이(dur)에 맞춰 재생 속도를 살짝 조절
-  act.timeScale = Math.max(0.8, Math.min(1.8, act.getClip().duration / Math.max(0.6, dur) * 0.6));
-  act.setEffectiveWeight(1).fadeIn(0.15).play();
-  if (rig.base) rig.actions[rig.base].fadeOut(0.15);
-  rig.oneShot = act;
-}
-function updateRig(p, moving, dt) {
-  const rig = p.rig;
-  if (!rig) return;
-  const carried = p.link && p.link.type === 'carry' && p.link.role === 'carried';
-  if (moving && p.anim && !p.anim.lock) p.anim = null; // 걷기 시작하면 감정표현은 멈춤
-  if (rig.oneShot && !p.anim) {
-    rig.oneShot.fadeOut(0.2);
-    rig.oneShot = null;
-    const b = rig.base; rig.base = null; rigSetBase(rig, b || 'Breathe', 0.2);
-  }
-  if (!rig.oneShot) rigSetBase(rig, moving && !carried ? 'Trot' : 'Breathe');
-  rig.mixer.update(dt);
-  // 애니메이션이 캐릭터를 옆으로 끌고 가지 않도록 루트 뼈의 수평 위치 고정
-  if (rig.rootBone && rig.rest) { rig.rootBone.position.x = rig.rest.x; rig.rootBone.position.z = rig.rest.z; }
 }
 
 function buildFallbackCharacter() {
