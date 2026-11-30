@@ -36,6 +36,8 @@ function bindControls() {
       }
       return;
     }
+    if (skyViewKey(k)) { e.preventDefault(); return; } // 망원경 보는 중
+    if (k === 'v') { setSkyView(SKYN.view === 'look' ? null : 'look'); return; }
     // [2인] 소셜 메뉴가 열려 있으면 그 플레이어의 키는 메뉴 조작에 씀
     if (k === 'enter' || k === ' ') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
     if (k === 'escape') { [1, 2].forEach((pid) => { if (social.menu[pid]) { social.menu[pid] = null; renderSocialMenu(pid); } }); }

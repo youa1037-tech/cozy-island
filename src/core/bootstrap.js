@@ -52,6 +52,7 @@ window.onload = async () => {
     bindControls();
     bindFocusUI();
     bindWatchUI();
+    bindNightUI();
     updateHUD();
     renderSubBar();
     applySeasonAndGrass();

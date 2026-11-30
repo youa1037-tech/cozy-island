@@ -12,6 +12,7 @@
   "world/nature.js",
   "world/areas.js",
   "world/trees.js",
+  "world/night.js",
   "systems/dropped-items.js",
   "world/farm-furniture.js",
   "actors/actor-rig.js",

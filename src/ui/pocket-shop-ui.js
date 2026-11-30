@@ -21,6 +21,7 @@ function toggleLeafFurnitureMode() {
 const POCKET_SLOTS = 40;
 let POCKET_COLS = 10; // 좁은 화면에선 8열 (renderBag에서 갱신)
 const TOOL_ITEMS = [
+  { id: 'none', name: '빈손', icon: '✋', desc: '아무것도 들지 않아요 (Q)' },
   { id: 'hoe', name: '괭이', icon: '⛏️', desc: '밭을 갈아요' },
   { id: 'water', name: '물뿌리개', icon: '💧', desc: '작물에 물을 줘요' },
   { id: 'fish', name: '낚싯대', icon: '🎣', desc: '강·연못·바다에서 낚시' },
@@ -103,7 +104,9 @@ function pocketActions(e) {
   if (e.category !== 'tool' && e.itemId !== 'ring' && typeof CLOUD !== 'undefined' && CLOUD.ok && !bothActive() && !isGuest()) {
     acts.push({ label: '🎁 친구에게 선물로 두고 가기', run: () => { if (leaveGiftFor(e)) closeBagModal(); else { pocketUI.menuOpen = false; renderBag(); } } });
   }
-  if (e.category === 'tool') {
+  if (e.category === 'tool' && e.itemId === 'none') {
+    acts.push({ label: '✋ 빈손으로 다니기', run: () => { selectTool('none'); closeBagModal(); showToast('✋ 아무것도 안 들었어요'); } });
+  } else if (e.category === 'tool') {
     if (isEquipped(e)) acts.push({ label: '집어넣기', run: () => { selectTool('none'); closeBagModal(); } });
     else acts.push({ label: '손에 들기', run: () => { selectTool(e.itemId); closeBagModal(); } });
   } else if (e.category === 'seed') {
@@ -119,6 +122,9 @@ function pocketActions(e) {
       showToast(`🪑 ${e.name}: 놓을 곳 앞에서 E · R로 회전`);
     } });
     acts.push({ label: state.leafFurnitureMode ? '나뭇잎으로 내려놓기' : '바닥에 내려놓기', run: () => dropPocketItem(e) });
+  } else if (e.itemId === 'res_firefly') {
+    acts.push({ label: '🫙 병에 담아 조명 만들기', run: () => { jarFirefly(); closeBagModal(); } });
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else if (SAPLINGS[e.itemId]) {
     acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (심기)', run: () => {
       if (isEquipped(e)) selectTool('none'); else { state.selectedSapling = e.itemId; selectTool('sapling'); }
@@ -425,6 +431,11 @@ function shopBuy(kind, id) {
   if (kind === 'seed' && !inSeason(id, state.day)) { showToast(`${CROPS[id].name} 씨앗은 ${seasonsText(CROPS[id])}에 팔아요`); return; }
   const price = kind === 'seed' ? CROPS[id].seedPrice : FURNITURE_CATALOG[id].price;
   if (state.bells < price) { showToast('벨이 부족해요!'); return; }
+  const needs = kind === 'furniture' && FURNITURE_CATALOG[id].needs;
+  if (needs) {
+    for (const k in needs) { const it = state.inventory.harvest[k]; if (!it || it.count < needs[k]) { showToast('⭐ 별의 조각이 모자라요! 별똥별에 소원을 빌어 모아 봐요'); return; } }
+    for (const k in needs) state.inventory.harvest[k].count -= needs[k];
+  }
   state.bells -= price;
   const bag = kind === 'seed' ? state.inventory.seeds : state.inventory.furniture;
   bag[id] = (bag[id] || 0) + 1;
@@ -524,7 +535,7 @@ function renderShop() {
             <div class="shop-desc">${f.desc}</div>
           </div>
         </div>
-        <button class="shop-btn" type="button" ${state.bells < f.price ? 'disabled' : ''}>${f.price}벨 구매</button>
+        <button class="shop-btn" type="button" ${state.bells < f.price || (f.needs && Object.keys(f.needs).some((k) => !state.inventory.harvest[k] || state.inventory.harvest[k].count < f.needs[k])) ? 'disabled' : ''}>${f.price}벨 구매</button>
       `;
       row.querySelector('button').addEventListener('click', () => shopBuy('furniture', f.id));
       body.appendChild(row);

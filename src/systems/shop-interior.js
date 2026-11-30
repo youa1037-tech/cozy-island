@@ -11,7 +11,7 @@ const shopDisplays = []; // { kind:'seed'|'furniture'|'counter'|'sellbox'|'exit'
 let shopColliders = [];
 
 function getTodayFurniture() {
-  const ids = Object.keys(FURNITURE_CATALOG).filter((id) => !FURNITURE_CATALOG[id].limited); // 한정 가구는 안 팖
+  const ids = Object.keys(FURNITURE_CATALOG).filter((id) => !FURNITURE_CATALOG[id].limited && !FURNITURE_CATALOG[id].needs); // 한정·재료가 필요한 가구는 상점 모달에서만
   let seed = (state.day * 7919 + 17) % 2147483647;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const pool = ids.slice();

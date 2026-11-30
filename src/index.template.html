@@ -35,6 +35,7 @@
       <span><span id="day-display">1일차</span> · <span id="time-display">낮</span></span>
       <span class="hud-sep"></span>
       <span id="acre-display">B2 마을</span>
+      <button class="hud-icon-btn" id="btn-sky" type="button" title="하늘 보기 (V)" aria-label="하늘 보기" style="display:none">🌌</button>
       <button class="hud-icon-btn" id="btn-focus" type="button" title="집중 타이머 (P)" aria-label="집중 타이머">⏱️</button>
       <button class="hud-icon-btn" id="btn-menu" type="button" title="메뉴 열기/닫기" aria-label="메뉴">☰</button>
     </div>
@@ -235,6 +236,10 @@
     </div>
   </div>
 
+  <!-- 밤하늘: 하늘 보기 안내 · 소원 빌기 -->
+  <div id="sky-panel" style="display:none"></div>
+  <button id="sky-hint" type="button" style="display:none">🌠 별똥별! E로 소원 빌기</button>
+
   <!-- 같이 보기: 유튜브 플레이어를 TV·스크린 위치에 겹쳐 띄움 (아티팩트에선 링크) -->
   <div id="watch-overlay"><div id="yt-player"></div><a id="watch-card" target="_blank" rel="noopener" href="#"></a></div>
   <div class="modal-backdrop" id="watch-modal">
@@ -327,6 +332,7 @@
         <p><strong>🎮 조작 방법</strong><br>
         • <strong>1P 이동 / 실행</strong>: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> + <span class="kbd">E</span>(또는 <span class="kbd">Space</span>)<br>
         • <strong>빠른 도구</strong>: <span class="kbd">1</span> 괭이 · <span class="kbd">2</span> 씨앗 · <span class="kbd">3</span> 물뿌리개 · <span class="kbd">4</span> 낚싯대 · <span class="kbd">5</span> 가구 · <span class="kbd">Q</span> 집어넣기(빈손), 가구 회전 <span class="kbd">R</span><br>
+        • <strong>밤하늘</strong>: 밤에 밖에서 <span class="kbd">V</span>(또는 🌌)로 하늘 보기 · 별똥별이 떨어지면 <span class="kbd">E</span>로 소원 → 다음 날 해변에 별의 조각<br>
         • <strong>집중 타이머</strong>: 위쪽 <strong>⏱️</strong> 또는 <span class="kbd">P</span> · 미니 뷰 끄기 <span class="kbd">M</span><br>
         • <strong>달리기</strong>: <span class="kbd">Shift</span>를 누른 채 이동 (한 화면 2인은 1P 왼쪽 <span class="kbd">Shift</span> · 2P 오른쪽 <span class="kbd">Shift</span>, 터치 패드는 🚶 걷기 버튼)<br>
         • <strong>2인용 로컬 협동</strong>: 메뉴의 <strong>1인용 모드</strong> 클릭 → 2P는 <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 이동, <span class="kbd">Enter</span> 실행, <span class="kbd">/</span> 소셜, <span class="kbd">.</span> 주머니</p>

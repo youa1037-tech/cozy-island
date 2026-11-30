@@ -72,6 +72,7 @@ function tick(now) {
   }
 
   miniViewCamera(dt); // 미니 뷰: 캐릭터를 가까이 (systems/focus.js)
+  skyViewCamera(dt); // 하늘 보기·망원경·돗자리 (world/night.js)
 
   // 타일 미리보기 커서 (플레이어마다)
   players.forEach((p, i) => {
@@ -105,6 +106,7 @@ function tick(now) {
   updateSocialLayer(dt, modalOpen);
   tickFocus(dt, elapsed); // 집중 타이머·자세·소품·머리 위 태그
   tickWatch(dt); // TV·빔프로젝터 같이 보기
+  tickNight(dt, elapsed); // 밤하늘·반딧불이·불꽃
   netTick(dt);
 
   // Animate Dropped Leaves (gentle bob + spin)

@@ -1,10 +1,12 @@
 
 function getContextPrompt(p) {
+  if (canWish()) return '🌠 별똥별! 소원 빌기';
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
   { const sp = seatPrompt(p); if (sp) return sp; }
   { const mp = mailboxPrompt(p); if (mp) return mp; }
   { const wp = watchPrompt(p); if (wp) return wp; }
+  { const tp = telescopePrompt(p); if (tp) return tp; }
   { const bp = boardPrompt(p); if (bp) return bp; }
   { const mp2 = machinePrompt(p); if (mp2) return mp2; }
   if (state.insideMuseum) {
@@ -66,7 +68,7 @@ function getContextPrompt(p) {
 
   if (isRipe(plot)) return `${CROPS[plot.cropId].name} 수확하기`;
   if (plot && plot.dead) return '시든 작물 치우기';
-  if (state.tool === 'hoe') return '밭 갈기';
+  if (state.tool === 'hoe') return plot && !plot.cropId ? '밭 덮기 (되돌리기)' : plot ? '작물이 있는 밭이에요' : '밭 갈기';
   if (state.tool === 'seed') return inSeason(state.selectedSeed, state.day) ? `${CROPS[state.selectedSeed].name} 씨앗 심기` : `${CROPS[state.selectedSeed].name}: ${seasonsText(CROPS[state.selectedSeed])}에 심어요`;
   if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) return `${FERTILIZERS[state.selectedFert].name} 뿌리기`;
   if (state.tool === 'water') return '작물에 물 주기';
@@ -86,10 +88,12 @@ function addHarvestItem(id, name, icon, price) {
 
 function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
+  if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   if (!p.fishing && tryMailboxAction(p)) return; // 우편함
   if (!p.fishing && tryWatchAction(p)) return; // TV·빔프로젝터 리모컨 (systems/watch.js)
+  if (!p.fishing && tryTelescopeAction(p)) return; // 망원경 (world/night.js)
   if (!p.fishing && tryBoardAction(p)) return; // 게시판 (날씨 예보)
   if (!p.fishing && tryMachineAction(p)) return; // 잼 병 · 주스 통
   // 1. Fishing reel-in
@@ -257,7 +261,16 @@ function performAction(p) {
 
   // 7. Tools
   if (state.tool === 'hoe') {
-    if (plot) { showToast('이미 갈아놓은 밭입니다.'); return; }
+    if (plot) {
+      // 아무것도 안 심은 밭은 괭이로 다시 덮어 잔디로 되돌림
+      if (plot.cropId) { showToast('작물이 자라는 밭은 덮을 수 없어요. 먼저 수확하거나 치워 주세요'); return; }
+      removePlot(gx, gz);
+      p.swingTimer = 0.28; SFX.till();
+      spawnBurst(gx * TILE_SIZE, 0.2, gz * TILE_SIZE, 0x6aa95a, 8);
+      showToast('🌱 밭을 다시 덮었어요');
+      saveGame();
+      return;
+    }
     if (!canFarmAt(gx, gz)) { showToast('이곳은 밭을 갈 수 없는 구역입니다.'); return; }
     createOrUpdatePlot(gx, gz, null, 0, false);
     p.swingTimer = 0.28; SFX.till();

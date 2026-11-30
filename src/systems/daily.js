@@ -11,6 +11,9 @@ const RES = {
   coconut: { id: 'res_coconut', name: '코코넛', icon: '🥥', price: 250, color: 0x7a4b2a },
   branch: { id: 'res_branch', name: '나뭇가지', icon: '🪵', price: 5, color: 0x8a5a33 },
   wood: { id: 'res_wood', name: '목재', icon: '🪵', price: 60, color: 0xb07a45 },
+  star: { id: 'res_star', name: '별의 조각', icon: '⭐', price: 500, color: 0xffd84a },
+  glowshell: { id: 'res_glowshell', name: '야광 조개', icon: '🐚', price: 400, color: 0x8ff3ff },
+  firefly: { id: 'res_firefly', name: '반딧불이', icon: '✨', price: 300, color: 0xfff27a },
   stone: { id: 'res_stone', name: '돌', icon: '🪨', price: 75, color: 0xa4a8ad },
   clay: { id: 'res_clay', name: '점토', icon: '🧱', price: 100, color: 0xc4774c },
   iron: { id: 'res_iron', name: '철광석', icon: '🔩', price: 375, color: 0x6f7b86 },
@@ -77,6 +80,10 @@ function ensureDailyShape() {
   if (!Array.isArray(d.weeds)) d.weeds = [];
   if (!Array.isArray(d.flowers)) d.flowers = [];
   if (!Array.isArray(d.mush)) d.mush = [];
+  if (!Array.isArray(d.stars)) d.stars = [];
+  if (!Array.isArray(d.glow)) d.glow = [];
+  if (!Array.isArray(d.flies)) d.flies = [];
+  if (typeof d.wishes !== 'number') d.wishes = 0;
 }
 
 // 비 갠 날: 숲 나무 밑에 버섯
@@ -118,6 +125,7 @@ function dailyNewDay() {
   const fresh = typeof isAfterRain === 'function' && isAfterRain(state.day);
   spreadFlowers(Math.min(6, 3 * days) + (fresh ? 5 : 0), state.day);
   if (fresh) sproutMushrooms(state.day); else d.mush = [];
+  nightNewDay(d); // 별의 조각 · 야광 조개 · 반딧불이 (world/night.js)
   rebuildDailyVisuals();
   saveGame();
 }
@@ -201,12 +209,14 @@ function rebuildDailyVisuals() {
   batchGroupLocal(g, new Set());
   dailyGroup = g;
   scene.add(g);
+  rebuildNightCollectibles(); // 빛나는 별의 조각·야광 조개는 따로 (world/night.js)
 }
 
 // 플레이어 근처에서 할 수 있는 하루 일과 찾기
 function getDailyTarget(p) {
   const d = state.daily;
   if (!d || state.insideHouse || state.insideMuseum || state.insideShop) return null;
+  { const nt = nightTarget(p); if (nt) return nt; } // 별의 조각 · 야광 조개 · 반딧불이
   // 잡초 · 꽃 (손으로)
   let best = null, bd = 1.25;
   d.weeds.forEach((w, i) => { const dd = dist2D(p.x, p.z, w.x, w.z); if (dd < bd) { bd = dd; best = { kind: 'weed', i, label: '잡초 뽑기' }; } });
@@ -265,6 +275,7 @@ function findDropSpot(cx, cz, rnd, minR, maxR) {
 
 function performDaily(p, t) {
   const d = state.daily;
+  if (t.kind === 'star' || t.kind === 'glow' || t.kind === 'fly') { performNight(p, t); return; }
   if (['weed', 'flower', 'rock', 'tree', 'mush'].includes(t.kind)) bondTogether(p);
   if (t.kind === 'mush') {
     const m = d.mush.splice(t.i, 1)[0];

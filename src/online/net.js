@@ -356,6 +356,8 @@ function hostRunRpc(m) {
       case 'unlink': unlink(); break;
       case 'advanceDay': advanceDay(); break;
       case 'watch': watchApply(String(a[0] || ''), a[1] || {}); break;
+      case 'wish': { const now = Date.now(); if (now - (NET.lastWish || 0) > 1500) { NET.lastWish = now; makeWish(2); } break; }
+      case 'jar': jarFirefly(); break;
       case 'focusReward': { // 손님 집중 보상: 너무 자주 오는 요청은 무시
         const min = Math.max(0, Math.min(120, a[0] | 0)), now = Date.now();
         if (min && now - (NET.lastFocusReward || 0) > Math.min(min, 25) * 60000 * 0.8) { NET.lastFocusReward = now; applyFocusReward(2, min, !!a[1]); }
@@ -396,9 +398,11 @@ function netInstallGuestHooks() {
   const fwd = (name, fn) => { O[name] = window[name]; window[name] = function (...args) { if (NET.applying) return O[name].apply(this, args); return fn(...args); }; };
   fwd('performAction', (p) => {
     if (!p || p.id !== 2) return;
+    if (tryWishAction(p)) return; // 소원은 내 화면의 별똥별로 판단, 횟수는 방장에게
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
     if (!p.fishing && tryWatchAction(p)) return; // 리모컨 창도 내 기기에서 (명령은 방장에게)
+    if (!p.fishing && tryTelescopeAction(p)) return; // 망원경 보기는 내 화면에서만
     if (!p.fishing && tryBoardAction(p)) return;
     if (!p.fishing && tryMachineAction(p)) return; // 기계: 고르는 창은 내 기기, 넣기·꺼내기는 방장에게
     netRpc('act');

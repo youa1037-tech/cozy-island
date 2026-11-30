@@ -1,6 +1,14 @@
 // ============================================================================
 // 8. FARMING & FURNITURE 3D BUILDERS
 // ============================================================================
+// 밭 없애기 (괭이로 되돌리기)
+function removePlot(gx, gz) {
+  const key = `${gx},${gz}`;
+  const pl = state.plots.get(key);
+  if (!pl) return;
+  if (pl.group) { scene.remove(pl.group); disposeGeometries(pl.group); }
+  state.plots.delete(key);
+}
 function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
   const key = `${gx},${gz}`;
   let plot = state.plots.get(key);
@@ -272,6 +280,84 @@ function buildFurnitureMesh(type) {
     beam.rotation.x = 2.26; beam.position.set(0, 1.3, -0.03);
     beam.userData.beam = true; beam.visible = false;
     g.add(frame, scr, stool, box, lens, beam);
+  } else if (type === 'telescope') {
+    const metal = makeMat(0x4a4f5a);
+    [0, 2.09, 4.19].forEach((a) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.3, 6), metal);
+      leg.position.set(Math.sin(a) * 0.28, 0.6, Math.cos(a) * 0.28); leg.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
+      g.add(leg);
+    });
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.2, 12), makeMat(0xf2efe6));
+    tube.position.set(0, 1.4, -0.15); tube.rotation.x = -1.0; tube.castShadow = true;
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12), makeMat(0x3b5b8c));
+    ring.position.set(0, 1.62, -0.48); ring.rotation.x = -1.0;
+    const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 8), metal);
+    eye.position.set(0, 1.12, 0.26); eye.rotation.x = -1.0;
+    g.add(tube, ring, eye);
+  } else if (type === 'campfire') {
+    const stone = makeMat(0x8f8a84);
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2;
+      const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), stone);
+      s.position.set(Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.55); s.scale.y = 0.7; g.add(s);
+    }
+    [0, 1.05, 2.1].forEach((a) => {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.8, 7), makeMat(0x7a4e2e));
+      log.rotation.z = Math.PI / 2 - 0.35; log.rotation.y = a; log.position.y = 0.14; log.castShadow = true; g.add(log);
+    });
+    const fire = new THREE.Group(); fire.userData.flame = true;
+    [[0, 0.42, 0.24, 0.8, 0xff7a1f], [0.08, 0.36, 0.16, 0.6, 0xffb02e], [-0.07, 0.34, 0.14, 0.5, 0xffe07a]].forEach(([x, y, r, h, c]) => {
+      const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9 }));
+      f.position.set(x, y, 0); fire.add(f);
+    });
+    const pt = new THREE.PointLight(0xff9a3c, 0, 10); pt.position.y = 0.9; state.nightLights.push(pt); fire.add(pt);
+    g.add(fire);
+  } else if (type === 'star_lantern') {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.5, 6), makeMat(0x3d3a36));
+    pole.position.y = 0.75;
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.02, 4, 10, Math.PI), makeMat(0x3d3a36));
+    hook.position.set(0.12, 1.5, 0);
+    const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.3, 6, 1, true), makeMat(0x3d3a36, { side: THREE.DoubleSide, transparent: true, opacity: 0.5 }));
+    cage.position.set(0.24, 1.26, 0);
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd36b }));
+    flame.position.set(0.24, 1.24, 0); flame.userData.flame = true;
+    const pt = new THREE.PointLight(0xffd275, 0, 8); pt.position.set(0.24, 1.25, 0); state.nightLights.push(pt);
+    g.add(pole, hook, cage, flame, pt);
+  } else if (type === 'picnic_mat') {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#3b5b8c' : '#f3efe2'; x.fillRect(i * 8, j * 8, 8, 8); }
+    const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter;
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.04, 2.3), applyCurveShader(new THREE.MeshLambertMaterial({ map: tex })));
+    mat.position.y = 0.02; mat.receiveShadow = true;
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.3), makeMat(0xc49a5e));
+    basket.position.set(0.85, 0.16, 1.0);
+    g.add(mat, basket);
+  } else if (type === 'moon_chair') {
+    const moon = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.22, 10, 20, Math.PI * 1.15), glowMat(0xfff1b8));
+    moon.rotation.z = Math.PI * 0.93; moon.position.y = 0.72; moon.castShadow = true;
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 16), makeMat(0x6b6fb8));
+    seat.position.set(0, 0.45, 0.05);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.4, 8), makeMat(0x8d7a5a));
+    leg.position.y = 0.2;
+    g.add(moon, seat, leg);
+  } else if (type === 'star_lamp') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.1, 10), makeMat(0x8d5b32));
+    base.position.y = 0.05;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 6), makeMat(0x8d5b32));
+    stem.position.y = 0.3;
+    const star = new THREE.Mesh(starGeometry(0.32, 0.14, 0.12), glowMat(0xffe27a));
+    star.position.y = 0.72;
+    g.add(base, stem, star);
+  } else if (type === 'firefly_jar') {
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 14), makeMat(0xcfe9e4, { transparent: true, opacity: 0.45 }));
+    jar.position.y = 0.21;
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 14), makeMat(0x8d5b32));
+    lid.position.y = 0.45;
+    g.add(jar, lid);
+    [[0.06, 0.16, 0.05], [-0.07, 0.28, -0.04], [0.02, 0.33, 0.08], [-0.05, 0.12, 0.06]].forEach(([x, y, z]) => {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), glowMat(0xfff27a)); f.position.set(x, y, z); g.add(f);
+    });
   } else if (type === 'tomato_timer') {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.12, 14), makeMat(0xb98a5a));
     base.position.y = 0.06;

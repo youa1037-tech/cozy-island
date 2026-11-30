@@ -51,6 +51,14 @@ const FURNITURE_CATALOG = {
   projector: { id: 'projector', name: '야외 빔프로젝터', icon: '📽️', price: 900, desc: '스크린과 세트 · 밖에 놓고 유튜브를 같이 봐요' },
   fireplace: { id: 'fireplace', name: '따뜻한 벽난로', icon: '🔥', price: 450, desc: '은은한 불빛이 감도는 클래식 벽돌 벽난로' },
   clock: { id: 'clock', name: '클래식 괘종시계', icon: '🕰️', price: 260, desc: '집 안의 품격을 높여주는 원목 괘종시계' },
+  // [밤] 천문·캠핑 가구 (별 가구는 별의 조각이 필요)
+  telescope: { id: 'telescope', name: '천체 망원경', icon: '🔭', price: 1200, desc: '밤에 앞에서 E · 별자리를 확대해서 봐요' },
+  campfire: { id: 'campfire', name: '모닥불', icon: '🔥', price: 500, desc: '낮엔 장작, 저녁부터 불이 타올라요' },
+  star_lantern: { id: 'star_lantern', name: '별빛 랜턴', icon: '🌟', price: 450, desc: '저녁이 되면 따뜻하게 켜지는 캠핑 랜턴' },
+  picnic_mat: { id: 'picnic_mat', name: '별자리 돗자리', icon: '🧺', price: 350, desc: '둘이 나란히 누워 밤하늘을 봐요' },
+  moon_chair: { id: 'moon_chair', name: '초승달 의자', icon: '🌙', price: 600, needs: { res_star: 1 }, desc: '밤이면 은은하게 빛나는 달 모양 의자 · 별의 조각 1개 필요' },
+  star_lamp: { id: 'star_lamp', name: '별 무드등', icon: '⭐', price: 400, needs: { res_star: 2 }, desc: '어두우면 반짝 빛나는 별 모양 조명 · 별의 조각 2개 필요' },
+  firefly_jar: { id: 'firefly_jar', name: '반딧불이 병', icon: '🫙', price: 400, limited: true, desc: '잡은 반딧불이를 담은 병 조명' },
   // [집중 보상] 상점에서 안 팔고 집중으로만 얻음
   tomato_timer: { id: 'tomato_timer', name: '토마토 타이머', icon: '🍅', price: 600, limited: true, desc: '집중 보상 한정 · 책상 위 귀여운 토마토 타이머' },
   focus_lamp: { id: 'focus_lamp', name: '집중 스탠드', icon: '🪔', price: 600, limited: true, desc: '집중 보상 한정 · 따뜻한 불빛의 책상 스탠드' },
@@ -114,6 +122,8 @@ const FISH_LIST = [
   { id: 'flounder', name: '넙치', icon: '🐟', price: 300, zones: ['ocean'], cls: 4, rare: 2, weight: 14, cm: [30, 72], color: 0x8a7a5e },
   { id: 'squid', name: '오징어', icon: '🦑', price: 400, zones: ['ocean'], cls: 3, rare: 2, weight: 12, cm: [20, 40], time: [1, 2], color: 0xf2c2b4 },
   { id: 'tuna', name: '참다랑어', icon: '🐟', price: 3000, zones: ['ocean'], cls: 6, rare: 3, weight: 3, cm: [120, 230], color: 0x2f4f78 },
+  { id: 'eel', name: '뱀장어', icon: '🐍', price: 900, zones: ['river', 'mouth'], cls: 4, rare: 2, weight: 14, cm: [40, 90], time: [2], color: 0x3e4a3a },
+  { id: 'oarfish', name: '산갈치', icon: '🎗️', price: 9000, zones: ['ocean'], cls: 6, rare: 3, weight: 2, cm: [300, 520], time: [2], color: 0xc9d3e6 },
   { id: 'shark', name: '상어', icon: '🦈', price: 4000, zones: ['ocean'], cls: 6, fin: true, rare: 3, weight: 2, cm: [200, 360], time: [2], color: 0x6f8798 }
 ];
 
@@ -138,6 +148,8 @@ const MUSEUM_CATALOG = [
   { key: 'fish_squid', cat: 'fish', name: '오징어', icon: '🦑', color: 0xf2c2b4 },
   { key: 'fish_tuna', cat: 'fish', name: '참다랑어', icon: '🐟', color: 0x2f4f78 },
   { key: 'fish_shark', cat: 'fish', name: '상어', icon: '🦈', color: 0x6f8798 },
+  { key: 'fish_eel', cat: 'fish', name: '뱀장어', icon: '🐍', color: 0x3e4a3a },
+  { key: 'fish_oarfish', cat: 'fish', name: '산갈치', icon: '🎗️', color: 0xc9d3e6 },
   { key: 'fish_golden', cat: 'fish', name: '황금잉어', icon: '✨', color: 0xf7c936 },
   { key: 'fossil_ammonite', cat: 'fossil', name: '암모나이트 화석', icon: '🐚', color: 0xd9c29c },
   { key: 'fossil_trex_skull', cat: 'fossil', name: '티라노 두개골', icon: '🦖', color: 0xece3d0 },

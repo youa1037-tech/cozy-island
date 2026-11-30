@@ -159,7 +159,7 @@ function turnToward(p, targetRot, k) {
   p.rotY += diff * Math.min(1, k);
 }
 function canControl(p, modalOpen) {
-  return !modalOpen && !p.fishing && !social.menu[p.id] && !(p.anim && p.anim.lock);
+  return !modalOpen && !p.fishing && !social.menu[p.id] && !(p.anim && p.anim.lock) && !(SKYN.view === 'scope' && p.id === (isOnline() ? LOCAL_PID : 1));
 }
 
 function updatePlayersMovement(dt, elapsed, modalOpen) {
