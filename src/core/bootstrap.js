@@ -35,6 +35,7 @@ window.onload = async () => {
     initDailyResources();
     initWeatherFx();
     buildMailboxes();
+    refreshMachineMarks();
     refreshDayWorld();
     const instantiateChar = await loadEmbeddedChestnutGLB();
 

@@ -118,19 +118,22 @@ function buildShopInterior() {
   add(box(1.4, 0.85, 5.6), makeMat(0xa8744a), tableX, 0.42, 0.2, true);
   add(box(1.5, 0.1, 5.7), makeMat(0xe7c88f), tableX, 0.88, 0.2);
   shopColliders.push({ x: tableX, z: 0.2, hw: 0.75, hd: 2.85 });
-  Object.values(CROPS).forEach((c, i) => {
-    const z = -1.6 + i * 1.8;
-    // 씨앗 봉투 3개 + 열매 모형
-    for (let k = -1; k <= 1; k++) {
-      const pouch = add(box(0.18, 0.62, 0.46), makeMat(0xf5e2b0), tableX - 0.25 + Math.abs(k) * 0.12, 1.25, z + k * 0.48, true);
+  // 제철 씨앗만 진열 (계절마다 바뀜)
+  const inSeasonCrops = Object.values(CROPS).filter((c) => c.seasons.includes(seasonOf(state.day)));
+  const gap = inSeasonCrops.length > 3 ? 1.15 : 1.8;
+  inSeasonCrops.forEach((c, i) => {
+    const z = 0.2 - (gap * (inSeasonCrops.length - 1)) / 2 + i * gap;
+    // 씨앗 봉투 2개 + 열매 모형
+    for (let k = -1; k <= 1; k += 2) {
+      const pouch = add(box(0.18, 0.62, 0.4), makeMat(0xf5e2b0), tableX - 0.25 + Math.abs(k) * 0.12, 1.25, z + k * 0.26, true);
       pouch.rotation.y = k * 0.18;
-      add(box(0.2, 0.22, 0.3), makeMat(c.leaf), tableX - 0.24 + Math.abs(k) * 0.12, 1.32, z + k * 0.48);
+      add(box(0.2, 0.22, 0.26), makeMat(c.leaf), tableX - 0.24 + Math.abs(k) * 0.12, 1.32, z + k * 0.26);
     }
     add(new THREE.DodecahedronGeometry(0.28), makeMat(c.color), tableX + 0.4, 1.2, z, true);
     const tag = makeTagSprite(`${c.icon} ${c.seedPrice}벨`, '#fffaf0', '#5a3d22', 84);
-    tag.scale.multiplyScalar(0.8);
+    tag.scale.multiplyScalar(gap > 1.5 ? 0.8 : 0.62);
     tag.position.set(tableX + 0.2, 1.95, z); g.add(tag);
-    shopDisplays.push({ kind: 'seed', cropId: c.id, x: tableX + 1.5, z, r: 0.95 });
+    shopDisplays.push({ kind: 'seed', cropId: c.id, x: tableX + 1.5, z, r: gap > 1.5 ? 0.95 : 0.6 });
   });
 
   // 오늘의 가구 (받침대 4개)

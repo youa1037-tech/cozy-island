@@ -31,9 +31,18 @@ function islandNews() {
   else if (shells) out.push(`🐚 해변에 조개가 ${shells}개 있어요`);
   const mush = (state.daily && state.daily.mush || []).length;
   if (mush) out.push(`🍄 숲에 버섯이 ${mush}개 돋았어요`);
-  const ripe = [...state.plots.values()].filter((pl) => pl.cropId && pl.stage >= CROPS[pl.cropId].days).length;
+  const plots = [...state.plots.values()];
+  const ripe = plots.filter((pl) => isRipe(pl)).length;
   if (ripe) out.push(`🌾 다 자란 작물이 ${ripe}칸 있어요`);
-  const dry = [...state.plots.values()].filter((pl) => pl.cropId && !pl.watered && pl.stage < CROPS[pl.cropId].days).length;
+  const dry = plots.filter((pl) => pl.cropId && !pl.dead && !pl.watered && !isRipe(pl)).length;
+  const dead = plots.filter((pl) => pl.dead).length;
+  if (dead) out.push(`🍂 시든 작물이 ${dead}칸 있어요`);
+  const machines = state.placedFurniture.filter((f) => f.proc && f.proc.ready <= state.day).length;
+  if (machines) out.push(`🍯 다 된 가공품이 ${machines}개 있어요`);
+  if (seasonDay(state.day) === SEASON_DAYS) {
+    const doomed = plots.filter((pl) => pl.cropId && !pl.dead && !CROPS[pl.cropId].seasons.includes(seasonOf(state.day + 1))).length;
+    if (doomed) out.push(`⚠️ 내일 계절이 바뀌면 작물 ${doomed}칸이 시들어요`);
+  }
   if (dry) out.push(`💧 물이 필요한 밭이 ${dry}칸 있어요`);
   [1, 2].forEach((s) => { const n = unreadCount(s); if (n) out.push(`📮 ${s}P 우편함에 안 읽은 편지 ${n}통`); });
   return out.length ? out : ['🌿 오늘도 평화로운 섬이에요'];

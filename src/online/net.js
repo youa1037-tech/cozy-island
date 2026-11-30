@@ -116,14 +116,14 @@ function netToastFor(pid, msg) {
 
 // ---------------------------------------------------------------- 방장: 상태 묶음
 function netSections() {
-  const plots = []; state.plots.forEach((pl) => plots.push([pl.gx, pl.gz, pl.cropId, pl.stage, pl.watered]));
+  const plots = []; state.plots.forEach((pl) => plots.push([pl.gx, pl.gz, pl.cropId, pl.stage, pl.watered, { fert: pl.fert || null, dead: !!pl.dead, care: pl.care || [], harvested: !!pl.harvested }]));
   const H = (k) => { const h = state.houses[k]; return { w: h.wallIdx, f: h.floorIdx, r: h.roofIdx || 0, l: h.level || 1, fu: h.furniture.map((f) => [f.type, f.x, f.z, f.rot || 0]) }; };
   return {
     core: { day: state.day, ti: state.timeIndex, se: state.seasonIdx, gr: state.grassPatternIdx, leaf: state.leafFurnitureMode },
     p1: { b: state.pdata[1].bells, inv: state.pdata[1].inventory },
     p2: { b: state.pdata[2].bells, inv: state.pdata[2].inventory },
     plots,
-    furn: state.placedFurniture.map((f) => [f.type, f.x, f.z, f.rot || 0]),
+    furn: state.placedFurniture.map((f) => [f.type, f.x, f.z, f.rot || 0, f.proc || null]),
     museum: state.museumDonations,
     houses: { '1P': H('1P'), '2P': H('2P') },
     shopToday: state.shopToday,
@@ -171,15 +171,16 @@ function netApplySnapshot(sn) {
     if (sn.plots) {
       state.plots.forEach((pl) => { scene.remove(pl.group); disposeGeometries(pl.group); });
       state.plots.clear();
-      sn.plots.forEach(([gx, gz, c, st, w]) => createOrUpdatePlot(gx, gz, c, st, w));
+      sn.plots.forEach(([gx, gz, c, st, w, ex]) => createOrUpdatePlot(gx, gz, c, st, w, ex || undefined));
     }
     if (sn.furn) {
       state.placedFurniture.forEach((f) => { scene.remove(f.mesh); disposeGeometries(f.mesh); });
-      state.placedFurniture = sn.furn.filter((f) => FURNITURE_CATALOG[f[0]]).map(([type, x, z, rot]) => {
+      state.placedFurniture = sn.furn.filter((f) => FURNITURE_CATALOG[f[0]]).map(([type, x, z, rot, proc]) => {
         const mesh = buildFurnitureMesh(type);
         mesh.position.set(x, groundHeightAt(x, z), z); mesh.rotation.y = rot; scene.add(mesh);
-        return { id: Math.random(), type, x, z, rot, mesh };
+        return { id: Math.random(), type, x, z, rot, mesh, proc: proc || null };
       });
+      refreshMachineMarks();
       // 앉아 있던 벤치 객체가 새로 만들어졌으니 위치로 다시 연결
       players.forEach((p) => { if (p.sit && p.sit.furn) p.sit.furn = allSeats().find((f) => dist2D(f.x, f.z, p.sit.furn.x, p.sit.furn.z) < 0.05) || null; });
     }
@@ -273,7 +274,7 @@ function netOnMessage(t, p) {
 function netPosePayload(both) {
   const pack = (pl) => ({ x: +pl.x.toFixed(3), z: +pl.z.toFixed(3), r: +pl.rotY.toFixed(3), mv: pl.wasMoving ? 1 : 0 });
   const me = players[LOCAL_PID - 1];
-  const sel = { tool: state.pdata[LOCAL_PID].tool, s: state.pdata[LOCAL_PID].selectedSeed, f: state.pdata[LOCAL_PID].selectedFurniture, rot: state.pdata[LOCAL_PID].decorRotation };
+  const sel = { tool: state.pdata[LOCAL_PID].tool, s: state.pdata[LOCAL_PID].selectedSeed, fe: state.pdata[LOCAL_PID].selectedFert, f: state.pdata[LOCAL_PID].selectedFurniture, rot: state.pdata[LOCAL_PID].decorRotation };
   const out = { pid: LOCAL_PID, w: whereKey(), me: pack(me), in: NET.localInput || [0, 0], sel, sit: sitPayload(me) };
   if (both && isHost()) out.p2 = pack(players[1]);
   return out;
@@ -283,7 +284,7 @@ function netOnPose(p) {
   const pl = players[other - 1];
   if (!pl) return;
   const sd = state.pdata[other];
-  sd.tool = p.sel.tool; sd.selectedSeed = p.sel.s; sd.selectedFurniture = p.sel.f; sd.decorRotation = p.sel.rot;
+  sd.tool = p.sel.tool; sd.selectedSeed = p.sel.s; if (p.sel.fe) sd.selectedFert = p.sel.fe; sd.selectedFurniture = p.sel.f; sd.decorRotation = p.sel.rot;
   if (p.w !== whereKey()) return; // 건물 드나드는 중엔 무시
   pl.netTarget = p.me;
   applyRemoteSit(pl, p.sit || null);
@@ -329,6 +330,7 @@ function hostRunRpc(m) {
       case 'gift': { const e = entryByKey(a[0]); if (e) wrapGift(2, e); break; }
       case 'shopBuy': shopBuy(a[0], a[1]); break;
       case 'buyRing': buyRing(); break;
+      case 'proc': if (a[0] === 'in') procInsert(a[1], a[2], a[3]); else procCollect(a[1], a[2]); break;
       case 'mail':
         if (a[0] === 'send') mailSend(2, 1, a[2], a[3]);
         else if (a[0] === 'take') mailTake(2, a[1]);
@@ -378,6 +380,7 @@ function netInstallGuestHooks() {
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
     if (!p.fishing && tryBoardAction(p)) return;
+    if (!p.fishing && tryMachineAction(p)) return; // 기계: 고르는 창은 내 기기, 넣기·꺼내기는 방장에게
     netRpc('act');
   });
   fwd('dropPocketItem', (sel) => { netRpc('drop', [sel.key]); pocketUI.menuOpen = false; closeBagModal(); });
@@ -385,6 +388,8 @@ function netInstallGuestHooks() {
   fwd('wrapGift', (from, e) => { if (social.gifts[1]) { showToast('1P가 아직 전에 준 선물을 안 열었어요!'); return false; } netRpc('gift', [e.key]); return true; });
   fwd('shopBuy', (kind, id) => netRpc('shopBuy', [kind, id]));
   fwd('buyRing', () => netRpc('buyRing'));
+  fwd('procInsert', (x, z, key) => netRpc('proc', ['in', x, z, key]));
+  fwd('procCollect', (x, z) => netRpc('proc', ['out', x, z]));
   fwd('mailSend', (from, to, text, key) => { netRpc('mail', ['send', to, text, key || null]); return true; });
   fwd('mailTake', (seat, id) => netRpc('mail', ['take', id]));
   fwd('mailMarkRead', (seat, id) => netRpc('mail', ['read', id]));
