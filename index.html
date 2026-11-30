@@ -4329,6 +4329,14 @@
 }
 
   /* 물고기 도감 */
+  .board-events { margin: 0 0 10px; background: #fff4e8; border: 2px solid #f0c9a0; border-radius: 12px; padding: 8px 10px; }
+  .ev-row { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; border-bottom: 1px dotted #eadcc2; color: #5a3d2b; font-size: 13px; }
+  .ev-row:last-child { border-bottom: 0; }
+  .ev-row:not(.on) { opacity: .8; }
+  .ev-ico { font-size: 22px; line-height: 1.1; }
+  .ev-note { font-size: 11.5px; color: #8a7358; }
+  .ev-tag { font-size: 10.5px; font-weight: 800; background: #ff8f8f; color: #fff; border-radius: 999px; padding: 1px 7px; }
+  .ev-tag.soon { background: #8fb8e6; }
   .board-log { margin: 10px 0; background: #fffaf0; border: 2px dashed #e8d8b8; border-radius: 12px; padding: 8px 10px; }
   .log-row { font-size: 13px; color: #5a3d2b; padding: 3px 0; border-bottom: 1px dotted #eadcc2; }
   .log-row:last-child { border-bottom: 0; }
@@ -12424,6 +12432,7 @@ function buildSavePayload() {
       together: state.together || {},
       islandLog: state.islandLog || [],
       museumTags: state.museumTags || {},
+      events: state.events || {},
       focusStats: state.focusStats || {},
       desks: state.desks || {},
       deskPrize: state.deskPrize || {},
@@ -12514,7 +12523,7 @@ function applySaveData(data) {
     if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
     state.bugs = data.bugs && typeof data.bugs === 'object' ? data.bugs : {};
     state.islandLog = Array.isArray(data.islandLog) ? data.islandLog.slice(-30) : [];
-    ['catalog', 'catalogSets', 'toys', 'together', 'museumTags'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
+    ['catalog', 'catalogSets', 'toys', 'together', 'museumTags', 'events'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.watchKit) state.watchKit = 1;
     state.desks = data.desks && typeof data.desks === 'object' ? data.desks : {};
@@ -12631,7 +12640,7 @@ function sanitizeSave(d) {
   if (isObj(d.houses)) ['1P', '2P'].forEach((k) => { if (isObj(d.houses[k])) d.houses[k].furniture = furnList(d.houses[k].furniture, k + ' 집 가구'); });
   if (d.plots !== undefined && !Array.isArray(d.plots)) { d.plots = []; fix('밭'); }
   if (Array.isArray(d.plots)) d.plots = d.plots.filter((pl) => isObj(pl) && Number.isInteger(pl.gx) && Number.isInteger(pl.gz));
-  ['desks', 'deskPrize', 'yard', 'fortune', 'focusStats', 'fishDex', 'bugs', 'catalog', 'catalogSets', 'toys', 'together', 'islandLog', 'museumTags', 'stats', 'goals'].forEach((k) => { if (d[k] !== undefined && !isObj(d[k])) { d[k] = {}; fix(k); } });
+  ['desks', 'deskPrize', 'yard', 'fortune', 'focusStats', 'fishDex', 'bugs', 'catalog', 'catalogSets', 'toys', 'together', 'islandLog', 'museumTags', 'events', 'stats', 'goals'].forEach((k) => { if (d[k] !== undefined && !isObj(d[k])) { d[k] = {}; fix(k); } });
   if (isObj(d.desks)) Object.keys(d.desks).forEach((k) => { const v = d.desks[k]; if (!isObj(v) || !Array.isArray(v.s)) { delete d.desks[k]; fix('책상'); } });
   if (!Array.isArray(d.boardNotes)) { if (d.boardNotes !== undefined) fix('게시판'); d.boardNotes = []; }
   d.boardNotes = d.boardNotes.filter((n) => isObj(n) && typeof n.t === 'string').slice(-8);
@@ -13339,6 +13348,7 @@ function getContextPrompt(p) {
   { const fg = forestGatePrompt(p); if (fg) return fg; } // 관문 ↔ 숲길 (world/forest.js)
   { const yp = yardPrompt(p); if (yp) return yp; } // 우물·이정표·턴테이블·어항 등 (systems/yard-deco.js)
   { const tg0 = togetherPrompt(p); if (tg0) return tg0; } // 커피·응원 (systems/together.js)
+  { const ev0 = eventPrompt(p); if (ev0) return ev0; } // 광장 행사 트리 (systems/events.js)
   { const xp0 = xmasPrompt(p); if (xp0) return xp0; } // 크리스마스 (systems/xmas-deco.js)
   { const sp0 = streetPrompt(p); if (sp0) return sp0; } // 자판기·축구공·수돗가 (systems/street-deco.js)
   { const tp0 = toyPrompt(p); if (tp0) return tp0; } // 민들레 · 불 쬐기 (systems/toys.js)
@@ -13443,6 +13453,7 @@ function performAction(p) {
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (tryYardAction(p)) return; // 소품 상호작용 (systems/yard-deco.js)
   if (tryTogetherAction(p)) return; // 커피·응원 (systems/together.js)
+  if (tryEventAction(p)) return; // 광장 행사 트리 (systems/events.js)
   if (tryXmasAction(p)) return; // 크리스마스 (systems/xmas-deco.js)
   if (tryStreetAction(p)) return; // 자판기·축구공·수돗가 (systems/street-deco.js)
   if (tryToyAction(p)) return; // 민들레 · 불 쬐기 (systems/toys.js)
@@ -14326,6 +14337,7 @@ function applyFocusReward(pid, minutes, session) {
   const dn = typeof deskItemCount === 'function' ? deskItemCount(pid) : 0; // 책상 소품 하나당 +10%
   const bells = Math.round((full * FOCUS_BELLS_PER_MIN + (minutes - full) * FOCUS_BELLS_TIRED) * (1 + dn * 0.1));
   const tgb = tgFocusBonus(pid, minutes, bells); // 같이 집중 · 커피 (systems/together.js)
+  { const em = eventFocusMult(); if (em > 1) { const ex = Math.round(bells * (em - 1)); tgb.extra += ex; tgb.notes.push(`🎉 행사 +${Math.round((em - 1) * 100)}%`); } } // 행사 (systems/events.js)
   state.bells += bells + tgb.extra;
   const got = [`💰${(bells + tgb.extra).toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`].concat(tgb.notes);
   if (session || minutes >= 10) islandLog(`🍅 ${pid}P ${minutes}분 집중${tgb.co ? ' (둘이 같이)' : ''}`);
@@ -16095,8 +16107,10 @@ function renderSettings() {
   row('풍경 계절', btn(movedLabel('btn-scenery') || '바꾸기', () => pressMoved('btn-scenery'), false));
   row('잔디 무늬', btn(movedLabel('btn-grass') || '바꾸기', () => pressMoved('btn-grass'), false));
 
-  sec('⏰ 시간 (시험용)');
   const T = TIME_MODES[state.timeIndex];
+  sec('📅 날짜 (시험용 · 현실 기념일 행사)');
+  eventsSettingsRow(row, btn);
+  sec('⏰ 섬 시간 (시험용)');
   row(`지금: ${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대 바꾸기', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
 }
 
@@ -16699,7 +16713,8 @@ function tick(now) {
   tickYard(dt, elapsed); // 풍차·냉장고 문·어항·턴테이블 음악
   tickToys(dt, elapsed);
   tickTogether(dt, elapsed);
-  tickInteriorDeco(dt, elapsed); // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
+  tickInteriorDeco(dt, elapsed);
+  tickEvents(dt, elapsed); // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
@@ -20516,6 +20531,267 @@ function xmasMusicBox() {
   });
 }
 
+// ---- src/systems/events.js ----
+// ============================================================================
+// [행사 달력] 두 층 구조 (B안)
+//   - 섬 달력: 계절·날씨·낮밤은 지금처럼 '섬 날짜'로 흐름 (나중에 섬 축제를 kind:'island'로 붙임)
+//   - 현실 달력: 기념일만 현실 날짜(기기 시계)로 덤처럼 얹음 → 크리스마스 · 제야 · 새해
+//
+//  행사 하나 = { 조건(when) · 예고(announce 일 전부터 게시판) · 풍경(props) · 규칙(rules) · 우편(mail) }
+//  - 게시판: '📅 행사 달력'에 오늘 행사와 다가오는 행사(D-n) · 새 행사가 뜨면 📌 표시
+//  - 우편: 행사마다 사람별로 한 번 (state.events.sent)
+//  - 날짜 시뮬레이터: 설정 → '📅 날짜 (시험용)'에서 기기 날짜를 앞뒤로 옮겨 볼 수 있음 (내 기기에만, localStorage)
+// ============================================================================
+const CLOCK = { offset: 0 };
+try { CLOCK.offset = +localStorage.getItem('cozy-clock-offset') || 0; } catch (e) {}
+function virtualNow() { return new Date(Date.now() + CLOCK.offset); }
+function setClockOffset(ms) { CLOCK.offset = ms; try { localStorage.setItem('cozy-clock-offset', String(ms)); } catch (e) {} EVT.lastKey = ''; tickEvents(0, 0, true); }
+function clockShift(ms) { setClockOffset(CLOCK.offset + ms); }
+function clockJumpTo(y, m, d, h) { const t = new Date(y, m - 1, d, h === undefined ? new Date().getHours() : h, new Date().getMinutes()); setClockOffset(t.getTime() - Date.now()); }
+function dateCtx(dt) {
+  dt = dt || virtualNow();
+  return { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate(), h: dt.getHours(), mi: dt.getMinutes(), wd: dt.getDay(), t: dt.getTime(), season: seasonOf(state.day), sday: seasonDay(state.day) };
+}
+
+// ---------------------------------------------------------------- 행사 표
+const EVENTS = [
+  {
+    id: 'xmas_season', kind: 'real', icon: '🎄', title: '크리스마스 시즌',
+    when: (c) => c.m === 12 && c.d <= 26, announce: 0,
+    note: '광장에 큰 트리가 섰어요 · E로 꼭대기 별 켜기',
+    props: ['plaza_tree'],
+  },
+  {
+    id: 'xmas', kind: 'real', icon: '🎅', title: '메리 크리스마스',
+    when: (c) => c.m === 12 && (c.d === 24 || c.d === 25), announce: 5,
+    note: '반짝이는 눈이 내리고 집중 보상 +20% · 우편함에 선물이 와요',
+    props: ['plaza_tree', 'xmas_snow'], rules: { focusMult: 1.2 },
+    mail: { text: '메리 크리스마스! 🎄 섬이 두 사람에게 작은 선물을 보내요. 따뜻한 밤 보내요', bells: 1000, items: ['snow_globe', 'music_carousel', 'giant_stocking', 'xmas_candles', 'mini_tree'] },
+  },
+  {
+    id: 'countdown', kind: 'real', icon: '🎆', title: '제야의 카운트다운',
+    when: (c) => (c.m === 12 && c.d === 31) || (c.m === 1 && c.d === 1 && c.h < 1), announce: 4,
+    note: '저녁부터 광장에 카운트다운 전광판 · 자정에 불꽃놀이',
+    props: ['plaza_tree', 'countdown_board'],
+    mail: { text: '오늘 밤 자정, 광장에서 같이 새해를 맞아요! 🎆 폭죽 세 개 넣어 둘게요', fw: 3 },
+  },
+  {
+    id: 'newyear', kind: 'real', icon: '🎍', title: '새해 첫 사흘',
+    when: (c) => c.m === 1 && c.d <= 3, announce: 0,
+    note: '새해 복 많이 받으세요! 집중 보상 +20% · 우편함에 복주머니',
+    rules: { focusMult: 1.2 },
+    mail: { text: '새해 복 많이 받으세요! 🧧 올해도 이 섬에서 같이 오래오래 놀아요', bells: 2026 },
+  },
+];
+const EVT = { active: [], lastKey: '', t: 0, tree: null, board: null, boardTex: null, snow: null, fwNext: 0, cdSec: -1, cols: [], toasted: {} };
+function eventsObj() { if (!state.events || typeof state.events !== 'object') state.events = {}; if (!state.events.sent) state.events.sent = {}; return state.events; }
+function eventActiveNow(c) { return EVENTS.filter((e) => e.when(c)); }
+function eventFocusMult() { return EVT.active.reduce((m, e) => Math.max(m, (e.rules && e.rules.focusMult) || 1), 1); }
+// 앞으로 n일 안에 시작하는 행사 (오늘 아직 안 열린 것)
+function eventUpcoming(days) {
+  const now = virtualNow(), out = [];
+  EVENTS.forEach((e) => {
+    if (!e.announce) return;
+    for (let k = 1; k <= Math.min(days, e.announce); k++) {
+      const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k, 12);
+      if (e.when(dateCtx(dt)) && !e.when(dateCtx(now))) { out.push({ e, k }); break; }
+    }
+  });
+  return out;
+}
+function eventYearKey(e) { const c = dateCtx(); return `${e.id}-${c.m === 1 && e.id === 'countdown' ? c.y - 1 : c.y}`; }
+
+// ---------------------------------------------------------------- 매 프레임 (가볍게: 2초마다 판정)
+function tickEvents(dt, elapsed, force) {
+  EVT.t += dt;
+  tickEventFx(dt, elapsed);
+  if (!force && EVT.t < 2) return;
+  EVT.t = 0;
+  if (title.on) return;
+  const c = dateCtx();
+  EVT.active = eventActiveNow(c);
+  const key = EVT.active.map((e) => e.id).join(',');
+  if (key !== EVT.lastKey) {
+    EVT.lastKey = key;
+    const want = new Set(); EVT.active.forEach((e) => (e.props || []).forEach((p) => want.add(p)));
+    setPlazaTree(want.has('plaza_tree'));
+    setCountdownBoard(want.has('countdown_board'));
+    EVT.snowOn = want.has('xmas_snow');
+    EVT.active.forEach((e) => { if (!EVT.toasted[e.id]) { EVT.toasted[e.id] = 1; setTimeout(() => showToast(`${e.icon} ${e.title}! ${e.note}`), 1500); } });
+  }
+  // 우편 (방장·혼자만)
+  if (!(typeof isGuest === 'function' && isGuest())) {
+    const E = eventsObj();
+    EVT.active.forEach((e) => {
+      if (!e.mail) return;
+      const yk = eventYearKey(e);
+      [1, 2].forEach((pid) => {
+        if (pid === 2 && !(isOnline() || state.coop || bothActive())) return;
+        const k = yk + ':' + pid;
+        if (E.sent[k]) return;
+        E.sent[k] = state.day;
+        eventMail(e, pid);
+      });
+    });
+  }
+}
+function eventMail(e, pid) {
+  const M = e.mail, box = state.mail[pid] || (state.mail[pid] = []);
+  let item = null;
+  if (M.items) { const id = M.items[Math.floor(Math.random() * M.items.length)]; const F = FURNITURE_CATALOG[id]; item = { c: 'furniture', i: id, o: null, name: F.name, icon: F.icon }; }
+  if (M.fw) item = { c: 'harvest', i: TOY_FIREWORK.id, o: { id: TOY_FIREWORK.id, name: TOY_FIREWORK.name, icon: TOY_FIREWORK.icon, price: 60 }, name: `${TOY_FIREWORK.name}`, icon: TOY_FIREWORK.icon, n: M.fw };
+  let text = M.text;
+  if (M.bells) { withPid(pid, () => { state.bells += M.bells; }); text += ` (💰 ${M.bells.toLocaleString()}벨을 넣어 뒀어요)`; }
+  box.unshift({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), from: '섬', text, item, day: state.day, read: false, taken: false });
+  islandLog(`${e.icon} ${e.title} 편지가 ${pid}P 우편함에 왔어요`);
+  mailNotifySeat(pid, `📮 ${e.icon} 섬에서 ${e.title} 편지가 왔어요!`);
+  if (!isOnline() || pid === 1) showToast(`📮 ${e.icon} ${pid}P 우편함에 ${e.title} 편지가 왔어요!`);
+  updateMailboxes(); updateHUD(); saveGame();
+}
+
+// ---------------------------------------------------------------- 풍경: 광장 트리 · 카운트다운 전광판 · 크리스마스 눈
+function plazaFreeSpot(cands, r) { for (const [x, z] of cands) if (!isBlocked(x, z, r)) return [x, z]; return cands[0]; }
+function setPlazaTree(on) {
+  if (on && !EVT.tree) {
+    const P = LANDMARKS.plaza;
+    const [x, z] = plazaFreeSpot([[P.x - 6.5, P.z - 3.5], [P.x + 7.5, P.z + 2.5], [P.x - 6, P.z + 3], [P.x, P.z - 6.5]], 1.4);
+    const m = xmasBuildMesh('xmas_tree'); m.scale.setScalar(1.35);
+    m.position.set(x, groundHeightAt(x, z), z);
+    scene.add(m);
+    const col = { x, z, r: 1.35 }; circleColliders.push(col);
+    EVT.tree = { m, x, z, col };
+  } else if (!on && EVT.tree) {
+    scene.remove(EVT.tree.m);
+    const i = circleColliders.indexOf(EVT.tree.col); if (i >= 0) circleColliders.splice(i, 1);
+    EVT.tree = null;
+  }
+}
+function setCountdownBoard(on) {
+  if (on && !EVT.board) {
+    const P = LANDMARKS.plaza;
+    const [x, z] = plazaFreeSpot([[P.x + 6.5, P.z - 1], [P.x - 3, P.z - 7], [P.x + 2, P.z + 5]], 1.1);
+    const g = new THREE.Group();
+    [-1.1, 1.1].forEach((sx) => { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 2.4, 8), makeMat(0x2b2b2e)); leg.position.set(sx, 1.2, 0); g.add(leg); });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.18), makeMat(0x1d1f26)); frame.position.y = 2.4; g.add(frame);
+    const c = document.createElement('canvas'); c.width = 256; c.height = 112;
+    const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter;
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.05), applyCurveShader(new THREE.MeshBasicMaterial({ map: tex })));
+    face.position.set(0, 2.4, 0.1); g.add(face);
+    g.position.set(x, groundHeightAt(x, z), z); g.rotation.y = Math.atan2(P.x - x, P.z + 8 - z) * 0 + 0.15;
+    scene.add(g);
+    const col = { x, z, r: 0.5 }; circleColliders.push(col);
+    EVT.board = { g, c, tex, x, z, col };
+    EVT.cdSec = -1;
+  } else if (!on && EVT.board) {
+    scene.remove(EVT.board.g);
+    const i = circleColliders.indexOf(EVT.board.col); if (i >= 0) circleColliders.splice(i, 1);
+    EVT.board = null;
+  }
+}
+function drawCountdown() {
+  const B = EVT.board; if (!B) return;
+  const now = virtualNow();
+  const next = new Date(now.getMonth() === 0 && now.getDate() === 1 ? now.getFullYear() : now.getFullYear() + 1, 0, 1, 0, 0, 0);
+  const left = Math.max(0, Math.floor((next - now) / 1000));
+  const sec = now.getMonth() === 0 && now.getDate() === 1 ? -2 : left;
+  if (sec === EVT.cdSec) return;
+  EVT.cdSec = sec;
+  const x = B.c.getContext('2d');
+  x.fillStyle = '#0d0f16'; x.fillRect(0, 0, 256, 112);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  if (sec === -2) {
+    x.fillStyle = '#ffd34e'; x.font = 'bold 26px sans-serif'; x.fillText(`🎍 ${now.getFullYear()}`, 128, 40);
+    x.fillStyle = '#ff8fb0'; x.font = 'bold 20px sans-serif'; x.fillText('새해 복 많이 받으세요!', 128, 78);
+  } else {
+    const hh = String(Math.floor(sec / 3600)).padStart(2, '0'), mm = String(Math.floor(sec / 60) % 60).padStart(2, '0'), ss = String(sec % 60).padStart(2, '0');
+    x.fillStyle = '#9fd6ff'; x.font = 'bold 16px sans-serif'; x.fillText(`${next.getFullYear()}년까지`, 128, 24);
+    x.fillStyle = '#ffe07a'; x.font = 'bold 44px monospace'; x.fillText(`${hh}:${mm}:${ss}`, 128, 70);
+    x.fillStyle = '#ff6b6b'; for (let i = 0; i < 12; i++) x.fillRect(12 + i * 20, 102, 10, 4);
+  }
+  B.tex.needsUpdate = true;
+}
+function tickEventFx(dt, elapsed) {
+  if (EVT.board) drawCountdown();
+  // 새해 0시~0시 10분: 광장(또는 내 곁) 하늘에 불꽃
+  const now = virtualNow();
+  if (now.getMonth() === 0 && now.getDate() === 1 && now.getHours() === 0 && now.getMinutes() < 10 && isOutdoors()) {
+    if (!EVT.toasted.ny0) { EVT.toasted.ny0 = 1; showToast(`🎆 ${now.getFullYear()}년! 새해 복 많이 받으세요!`); islandLog(`🎆 ${now.getFullYear()}년 새해를 같이 맞았어요`); }
+    if (performance.now() > EVT.fwNext) {
+      EVT.fwNext = performance.now() + 900 + Math.random() * 900;
+      const me = players.find((q) => q.id === (isOnline() ? LOCAL_PID : 1)) || players[0];
+      const P = LANDMARKS.plaza, near = Math.hypot(me.x - P.x, me.z - P.z) < 18;
+      const cx = near ? P.x : me.x, cz = near ? P.z : me.z;
+      fireworkFx(cx + (Math.random() - 0.5) * 10, cz - 4 - Math.random() * 6, FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)]);
+    }
+  }
+  // 크리스마스 눈: 내 곁에 반짝이는 눈송이 (날씨와 상관없이, 밖에서만)
+  const want = EVT.snowOn && isOutdoors();
+  if (want && !EVT.snow) {
+    const n = 260, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * 30; pos[i * 3 + 1] = Math.random() * 14; pos[i * 3 + 2] = (Math.random() - 0.5) * 30; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.16, transparent: true, opacity: 0.9, depthWrite: false }));
+    pts.frustumCulled = false; scene.add(pts); EVT.snow = pts;
+  } else if (!want && EVT.snow) { scene.remove(EVT.snow); EVT.snow = null; }
+  if (EVT.snow) {
+    const me = players.find((q) => q.id === (isOnline() ? LOCAL_PID : 1)) || players[0];
+    EVT.snow.position.set(me.x, groundHeightAt(me.x, me.z), me.z);
+    const a = EVT.snow.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      let y = a.getY(i) - dt * (0.8 + (i % 5) * 0.12);
+      if (y < 0) y += 14;
+      a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(elapsed * 0.7 + i) * dt * 0.2);
+    }
+    a.needsUpdate = true;
+    EVT.snow.material.opacity = 0.6 + 0.3 * Math.sin(elapsed * 2);
+  }
+}
+// 광장 트리: 가까이서 E로 별 켜기
+function eventPrompt(p) {
+  if (!EVT.tree || state.insideHouse || state.insideMuseum || state.insideShop || p.sit) return '';
+  if (Math.hypot(p.x - EVT.tree.x, p.z - EVT.tree.z) > 2.6) return '';
+  return state.toys && state.toys.treeStar ? '🎄 광장 트리 별 끄기' : '⭐ 광장 트리 꼭대기 별 켜기';
+}
+function tryEventAction(p) {
+  if (!eventPrompt(p)) return false;
+  const T = toysObj();
+  T.treeStar = !T.treeStar;
+  p.rotY = Math.atan2(EVT.tree.x - p.x, EVT.tree.z - p.z);
+  playAnim(p, T.treeStar ? 'heart' : 'wave', 1.2);
+  if (T.treeStar) { spawnBurst(EVT.tree.x, groundHeightAt(EVT.tree.x, EVT.tree.z) + 4.1, EVT.tree.z, 0xffe07a, 20); SFX.harvest(); showToast('⭐ 광장 트리에 별이 켜졌어요 · 메리 크리스마스 🎄'); }
+  else SFX.ui();
+  if (players.some((o) => o !== p && o.visible && Math.hypot(o.x - p.x, o.z - p.z) < 4)) addBond('play', 1, 6);
+  saveGame();
+  return true;
+}
+
+// ---------------------------------------------------------------- 게시판 '행사 달력'
+function eventsBoardHtml() {
+  const c = dateCtx();
+  const rows = [];
+  EVT.active.forEach((e) => rows.push(`<div class="ev-row on"><span class="ev-ico">${e.icon}</span><div><b>${e.title}</b> <span class="ev-tag">오늘</span><div class="ev-note">${e.note}</div></div></div>`));
+  eventUpcoming(7).forEach(({ e, k }) => rows.push(`<div class="ev-row"><span class="ev-ico">${e.icon}</span><div><b>${e.title}</b> <span class="ev-tag soon">D-${k}</span><div class="ev-note">${e.note}</div></div></div>`));
+  const date = `${c.m}월 ${c.d}일 ${['일', '월', '화', '수', '목', '금', '토'][c.wd]}요일${CLOCK.offset ? ' (시험 날짜)' : ''}`;
+  return `<div class="board-events"><div class="log-title">📅 행사 달력 <small>${date}</small></div>${rows.join('') || '<div class="log-empty">이번 주엔 예정된 행사가 없어요</div>'}</div>`;
+}
+function eventsSeenKey() { return 'cozy-ev-seen-' + (typeof boardMe === 'function' ? boardMe() : 1); }
+function eventsSig() { return EVT.active.map((e) => e.id).concat(eventUpcoming(7).map(({ e }) => 'u' + e.id)).join(','); }
+function eventsUnseen() { const s = eventsSig(); if (!s) return false; try { return localStorage.getItem(eventsSeenKey()) !== s; } catch (e) { return false; } }
+function eventsMarkSeen() { try { localStorage.setItem(eventsSeenKey(), eventsSig()); } catch (e) {} }
+
+// ---------------------------------------------------------------- 설정: 날짜 시뮬레이터
+function eventsSettingsRow(row, btn) {
+  const c = dateCtx();
+  const w = document.createElement('span'); w.className = 'set-seg';
+  const re = () => setTimeout(renderSettings, 30);
+  w.append(
+    btn('−1일', () => { clockShift(-86400000); re(); }), btn('+1일', () => { clockShift(86400000); re(); }), btn('+1시간', () => { clockShift(3600000); re(); }),
+    btn('🎄 12/24', () => { clockJumpTo(c.y, 12, 24, 20); re(); }), btn('🎆 12/31 23:59', () => { clockJumpTo(c.y, 12, 31, 23); clockShift((59 - virtualNow().getMinutes()) * 60000 + (50 - virtualNow().getSeconds()) * 1000); re(); }),
+    btn(CLOCK.offset ? '↩ 실제 날짜' : '실제 날짜', () => { setClockOffset(0); re(); }, !CLOCK.offset),
+  );
+  row(`지금: ${c.y}.${c.m}.${c.d} ${String(c.h).padStart(2, '0')}:${String(c.mi).padStart(2, '0')}${CLOCK.offset ? ' (시험)' : ''}`, w);
+}
+
 // ---- src/systems/yard-deco.js ----
 // ============================================================================
 // [마당·해변·마을·실내 소품] 19종 + 상호작용
@@ -21206,6 +21482,7 @@ function mailSend(fromSeat, toSeat, text, key) {
   updateMailboxes(); renderSubBar(); saveGame();
   return true;
 }
+function mailFrom(m) { return typeof m.from === 'number' ? `${m.from}P` : `🏝️ ${m.from}`; } // 섬에서 온 행사 편지는 from: '섬'
 function findLetter(seat, id) { return (state.mail[seat] || []).find((m) => m.id === id); }
 function mailMarkRead(seat, id) {
   const m = findLetter(seat, id);
@@ -21219,7 +21496,7 @@ function mailTake(seat, id) {
   const it = m.item;
   if (it.c === 'furniture') state.inventory.furniture[it.i] = (state.inventory.furniture[it.i] || 0) + 1;
   else if (it.c === 'seed') state.inventory.seeds[it.i] = (state.inventory.seeds[it.i] || 0) + 1;
-  else if (it.o) addHarvestItem(it.o.id, it.o.name, it.o.icon, it.o.price);
+  else if (it.o) for (let k = 0; k < (it.n || 1); k++) addHarvestItem(it.o.id, it.o.name, it.o.icon, it.o.price);
   m.taken = true; m.read = true;
   SFX.catchFish();
   showToast(`🎁 ${it.icon} ${it.name}을(를) 주머니에 넣었어요!`);
@@ -21295,12 +21572,12 @@ function renderMail() {
   if (mailUI.view === 'read') {
     const m = findLetter(seat, mailUI.cur);
     if (!m) { mailUI.view = 'list'; renderMail(); return; }
-    title.textContent = `✉️ ${m.from}P에게서 온 편지`;
+    title.textContent = `✉️ ${mailFrom(m)}에게서 온 편지`;
     body.innerHTML = `
       <div class="letter-paper">
         <div class="lp-to">${seat}P에게</div>
         <div class="lp-text">${m.text ? mailEsc(m.text) : '<i>(말없이 선물만 넣었어요)</i>'}</div>
-        <div class="lp-from">— ${m.from}P가 · ${m.day}일차</div>
+        <div class="lp-from">— ${mailFrom(m)}가 · ${m.day}일차</div>
       </div>
       ${m.item ? `<div class="mail-gift ${m.taken ? 'taken' : ''}"><span class="mg-ico">${m.item.icon}</span><span class="mg-name">${mailEsc(m.item.name)}</span>
         ${m.taken ? '<span class="mg-done">받았어요</span>' : '<button type="button" class="mail-btn" id="mail-take">🎁 받기</button>'}</div>` : ''}
@@ -21322,7 +21599,7 @@ function renderMail() {
     ${box.length ? `<div class="mail-list">${box.map((m) => `
       <button type="button" class="mail-row ${m.read ? '' : 'unread'}" data-letter="${m.id}">
         <span class="mr-ico">${m.read ? '📭' : '✉️'}</span>
-        <span class="mr-main"><b>${m.from}P에게서</b> · ${m.day}일차<br><span class="mr-prev">${m.text ? mailEsc(m.text) : '선물만 들어 있어요'}</span></span>
+        <span class="mr-main"><b>${mailFrom(m)}에게서</b> · ${m.day}일차<br><span class="mr-prev">${m.text ? mailEsc(m.text) : '선물만 들어 있어요'}</span></span>
         ${m.item && !m.taken ? '<span class="mr-gift">🎁</span>' : ''}
       </button>`).join('')}</div>` : `<div class="mail-empty">아직 받은 편지가 없어요.<br>${other}P에게 먼저 써 보는 건 어때요?</div>`}`;
   document.getElementById('mail-write').addEventListener('click', () => { mailUI.view = 'write'; renderMail(); });
@@ -21347,7 +21624,7 @@ function nearBoard(p) {
   if (state.insideHouse || state.insideMuseum || state.insideShop) return false;
   return dist2D(p.x, p.z, BOARD_POS.x, BOARD_POS.z + 0.6) < 1.7;
 }
-function boardPrompt(p) { return nearBoard(p) ? (boardUnread() ? '📌 게시판에 새 쪽지! 보기' : '📋 게시판 보기 (날씨 예보 · 쪽지)') : ''; }
+function boardPrompt(p) { return nearBoard(p) ? (boardUnread() ? '📌 게시판에 새 소식! 보기' : '📋 게시판 보기 (날씨 예보 · 쪽지)') : ''; }
 function tryBoardAction(p) {
   if (!nearBoard(p)) return false;
   openBoardModal();
@@ -21397,6 +21674,7 @@ function openBoardModal() {
     return `<div class="fc-day${n === d ? ' today' : ''}"><div class="fc-lab">${label}</div><div class="fc-ico">${I.icon}</div><div class="fc-name">${I.name}${after}</div></div>`;
   };
   document.getElementById('board-body').innerHTML = `
+    ${eventsBoardHtml()}
     <div class="board-cal">${S.icon} <b>${S.name}</b> ${seasonDay(d)}일째 <span>· ${left}일 뒤 ${next.icon} ${next.name}</span></div>
     <div class="fc-row">${day(d, '오늘')}${day(d + 1, '내일')}${day(d + 2, '모레')}</div>
     <div class="board-tip">💡 내일: ${weatherTip(d + 1)}</div>
@@ -21429,11 +21707,12 @@ function openBoardModal() {
 function boardMe() { return isOnline() ? LOCAL_PID : 1; }
 function boardSeenKey() { return 'cozy-board-seen-' + boardMe() + '-' + (typeof CLOUD !== 'undefined' && CLOUD.code ? CLOUD.code : 'local'); }
 function boardSeen() { try { return +localStorage.getItem(boardSeenKey()) || 0; } catch (e) { return 0; } }
-function boardMarkSeen() { try { localStorage.setItem(boardSeenKey(), String(state.boardSeq || 0)); } catch (e) {} }
+function boardMarkSeen() { if (typeof eventsMarkSeen === 'function') eventsMarkSeen(); try { localStorage.setItem(boardSeenKey(), String(state.boardSeq || 0)); } catch (e) {} }
 // 상대가 붙인, 아직 안 본 쪽지 수 (혼자 하기는 표시 안 함)
 function boardUnread() {
-  if (!isOnline() && !state.coop) return 0;
+  if (!isOnline() && !state.coop) return typeof eventsUnseen === 'function' && eventsUnseen() ? 1 : 0;
   const me = boardMe(), seen = boardSeen();
+  if (typeof eventsUnseen === 'function' && eventsUnseen()) return 1; // 새 행사 소식 (systems/events.js)
   return (state.boardNotes || []).filter((n) => n.id > seen && (isOnline() ? n.by !== me : true)).length;
 }
 function boardNoteOp(pid, op, arg) {
@@ -22832,7 +23111,7 @@ function netSections() {
     dex: state.fishDex,
     bugs: state.bugs || {},
     cat: { c: state.catalog || {}, s: state.catalogSets || {}, t: state.toys || {} },
-    tg: { t: state.together || {}, l: state.islandLog || [], m: state.museumTags || {} },
+    tg: { t: state.together || {}, l: state.islandLog || [], m: state.museumTags || {}, e: state.events || {} },
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
     mail: state.mail,
@@ -22896,7 +23175,7 @@ function netApplySnapshot(sn) {
     if (sn.school) fishNetApply(sn.school);
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.bugs) state.bugs = sn.bugs;
-    if (sn.tg) { state.together = sn.tg.t || {}; state.islandLog = sn.tg.l || []; state.museumTags = sn.tg.m || {}; }
+    if (sn.tg) { state.events = sn.tg.e || state.events || {}; state.together = sn.tg.t || {}; state.islandLog = sn.tg.l || []; state.museumTags = sn.tg.m || {}; }
     if (sn.cat) { state.catalog = sn.cat.c || {}; state.catalogSets = sn.cat.s || {}; state.toys = sn.cat.t || {}; }
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;
