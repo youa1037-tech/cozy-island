@@ -106,6 +106,7 @@ function boardNoteOp(pid, op, arg) {
     if (!t) return;
     state.boardSeq = (state.boardSeq || 0) + 1;
     state.boardNotes.push({ id: state.boardSeq, by: pid, t, d: state.day });
+    statInc('notes');
     while (state.boardNotes.length > 8) state.boardNotes.shift();
     SFX.place();
     showToast('📌 게시판에 쪽지를 붙였어요');

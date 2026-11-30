@@ -236,6 +236,7 @@ function tryFountainAction(p) {
   if (!fountainNear(p) || p.fishing || state.tool === 'decor') return false;
   if (state.bells < 10) { showToast('🪙 동전(10벨)이 없어요'); return true; }
   state.bells -= 10;
+  statInc('coins');
   p.rotY = Math.atan2(PLAZA.fx.position.x - p.x, PLAZA.fx.position.z - p.z);
   playAnim(p, 'wave', 0.5);
   const tx = PLAZA.fx.position.x + (p.x - PLAZA.fx.position.x) * 0.3 + (Math.random() - 0.5) * 0.6;

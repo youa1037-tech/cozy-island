@@ -389,6 +389,7 @@ function plantSapling(p) {
   if (why) { showToast(`${S.icon} ${why}`); return; }
   it.count -= 1;
   const T = treesState();
+  statInc('plant');
   T.planted.push({ id: Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), x, z, type: S.type, day: state.day, by: seatOf(p) });
   p.swingTimer = 0.28; SFX.plant();
   bondTogether(p);

@@ -226,6 +226,7 @@ function makeWish(pid) {
   const d = state.daily;
   if (!d || (d.wishes || 0) >= 5) return;
   d.wishes = (d.wishes || 0) + 1;
+  statInc('wishes');
   SFX.bell();
   showToast(`🌠 ${state.coop ? pid + 'P가 ' : ''}소원을 빌었어요! 내일 해변을 살펴봐요 (오늘 밤 ${d.wishes}/5)`);
   saveGame();

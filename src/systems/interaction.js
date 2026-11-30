@@ -229,6 +229,7 @@ function performAction(p) {
       markShellTaken(si);
       const K = SHELL_KINDS[s.kind || 'pearl'];
       addHarvestItem(K.id, K.name, K.icon, K.price);
+      statInc('shells');
       bondTogether(p);
       p.swingTimer = 0.22;
       SFX.pickup();

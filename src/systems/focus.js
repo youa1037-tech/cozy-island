@@ -22,6 +22,8 @@ const FOCUS_ACTS = {
 };
 const FOCUS_REWARD_FURN = ['tomato_timer', 'focus_lamp', 'study_globe'];
 const FOCUS_BELLS_PER_MIN = 12;
+const FOCUS_FULL_MIN_PER_DAY = 180; // 하루에 이만큼은 꽉 채운 보상
+const FOCUS_BELLS_TIRED = 4;         // 그 뒤 1분당
 const FOCUS_REACTIONS = ['❤️', '👍', '👏', '☕', '💪'];
 function newFocusTimer() { return { mode: 'off', act: 'work', plan: 'p25', endsAt: 0, startAt: 0, paused: null, party: null, rev: 0 }; }
 const FOCUS = {
@@ -186,10 +188,14 @@ function applyFocusReward(pid, minutes, session) {
   if (!minutes) return;
   if (!state.focusStats || typeof state.focusStats !== 'object') state.focusStats = {};
   const st = state.focusStats[pid] || (state.focusStats[pid] = { sessions: 0, minutes: 0, day: state.day, today: 0 });
-  if (st.day !== state.day) { st.day = state.day; st.today = 0; }
+  if (st.day !== state.day) { st.day = state.day; st.today = 0; st.todayMin = 0; }
   st.minutes += minutes;
+  // 경제 균형: 하루 180분까지는 1분에 12벨, 그 뒤로는 4벨 (공부·작업은 계속 응원하되 벨이 넘치지 않게)
+  const prevToday = st.todayMin || 0;
+  st.todayMin = prevToday + minutes;
+  const full = Math.max(0, Math.min(minutes, FOCUS_FULL_MIN_PER_DAY - prevToday));
   const dn = typeof deskItemCount === 'function' ? deskItemCount(pid) : 0; // 책상 소품 하나당 +10%
-  const bells = Math.round(minutes * FOCUS_BELLS_PER_MIN * (1 + dn * 0.1));
+  const bells = Math.round((full * FOCUS_BELLS_PER_MIN + (minutes - full) * FOCUS_BELLS_TIRED) * (1 + dn * 0.1));
   state.bells += bells;
   const got = [`💰${bells.toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`];
   if (session) {

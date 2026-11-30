@@ -127,8 +127,8 @@ const ROOF_STYLES = [
 ];
 const HOUSE_LEVELS = [
   { level: 1, name: '아담한 방', size: 10, cost: 0, extScale: 1.0 },
-  { level: 2, name: '넓은 거실', size: 12, cost: 600, extScale: 1.12 },
-  { level: 3, name: '대저택', size: 14, cost: 1200, extScale: 1.24 }
+  { level: 2, name: '넓은 거실', size: 12, cost: 2500, extScale: 1.12 },  // 경제 균형: 600 → 2500 (docs/economy.md)
+  { level: 3, name: '대저택', size: 14, cost: 6000, extScale: 1.24 }      // 1200 → 6000
 ];
 
 // 어종 (systems/fishing.js)
@@ -220,7 +220,9 @@ const state = {
   yard: {},
   boardNotes: [],     // 게시판 쪽지 [{ id, by, t, d }] (systems/board.js)
   boardSeq: 0,
-  fortune: {},        // 분수 오늘의 운세 { pid: { d, t } }           // 소품별 정보: 이정표 글씨·어항 물고기·액자 그림·턴테이블 곡 (systems/yard-deco.js)
+  fortune: {},
+  stats: {},          // 활동 기록 (systems/goals.js)
+  goals: {},          // 섬 목표 달성·별점        // 분수 오늘의 운세 { pid: { d, t } }           // 소품별 정보: 이정표 글씨·어항 물고기·액자 그림·턴테이블 곡 (systems/yard-deco.js)
   droppedItems: [], // { id, category: 'furniture'|'seed'|'harvest', itemId, label, x, z, mesh, phase }
   shells: [],
   fishEntities: [],

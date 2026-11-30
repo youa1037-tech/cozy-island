@@ -57,6 +57,7 @@
       <button class="pill-btn" id="btn-dex" type="button">📖 물고기 도감 (K)</button>
       <button class="pill-btn" id="btn-leaf-mode" type="button">🍃 가구: 나뭇잎</button>
       <button class="pill-btn" id="btn-help" type="button">? 조작법</button>
+      <button class="pill-btn" id="btn-goals" type="button">📒 섬 수첩 (N)</button>
       <button class="pill-btn" id="btn-settings" type="button">⚙️ 설정 (소리·화면)</button>
       <button class="pill-btn" id="btn-save-backup" type="button">💾 저장 백업</button>
       <button class="pill-btn" id="btn-reset-save" type="button" style="color:#c24130;">🗑️ 저장 초기화</button>
@@ -264,6 +265,16 @@
     <div id="fm-todos"></div>
     <div class="fm-reacts" id="fm-reacts"></div>
   </div>
+  <!-- 섬 수첩 -->
+  <div class="modal-backdrop" id="goals-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📒 섬 수첩</h2>
+        <button class="close-btn" id="btn-close-goals" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="goals-body"></div>
+    </div>
+  </div>
   <!-- 설정 -->
   <div class="modal-backdrop" id="settings-modal">
     <div class="modal">
@@ -394,6 +405,7 @@
         • <strong>빠른 도구</strong>: <span class="kbd">1</span> 괭이 · <span class="kbd">2</span> 씨앗 · <span class="kbd">3</span> 물뿌리개 · <span class="kbd">4</span> 낚싯대 · <span class="kbd">5</span> 가구 · <span class="kbd">Q</span> 집어넣기(빈손), 가구 회전 <span class="kbd">R</span><br>
         • <strong>밤하늘</strong>: 밤에 밖에서 <span class="kbd">V</span>(또는 🌌)로 하늘 보기 · 별똥별이 떨어지면 <span class="kbd">E</span>로 소원 → 다음 날 해변에 별의 조각<br>
         • <strong>집중 타이머</strong>: 위쪽 <strong>⏱️</strong> 또는 <span class="kbd">P</span> · 미니 뷰 끄기 <span class="kbd">M</span><br>
+        • <strong>섬 수첩</strong>: 메뉴 또는 <span class="kbd">N</span> · 둘이 함께 채우는 섬 목표와 섬 별점<br>
         • <strong>물뿌리개</strong>: 30번 쓰면 비어요 · 강·연못·바닷가나 우물 앞에서 <span class="kbd">E</span>로 채우기<br>
         • <strong>소품</strong>: 이정표 글씨 · 턴테이블 음악 · 어항에 물고기 · 액자 그림 바꾸기 모두 앞에서 <span class="kbd">E</span><br>
         • <strong>잠자리채</strong>: <span class="kbd">7</span> 또는 주머니에서 들고 <span class="kbd">E</span> · 친구 앞에서 휘두르면 퐁! · 밤엔 반딧불이 잡기<br>

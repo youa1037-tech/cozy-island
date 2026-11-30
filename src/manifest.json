@@ -22,6 +22,7 @@
   "systems/house-interior.js",
   "systems/save.js",
   "systems/save-version.js",
+  "systems/goals.js",
   "systems/cloud-save.js",
   "systems/cloud-sb.js",
   "systems/interaction.js",

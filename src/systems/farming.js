@@ -120,6 +120,7 @@ function harvestPlot(p, plot) {
   const q = rollQuality(plot);
   const n = def.yield || 1;
   addCropItem(def, q, n);
+  statInc('harvest', n); // 섬 수첩 (systems/goals.js)
   bondTogether(p);
   if (def.regrow) createOrUpdatePlot(plot.gx, plot.gz, plot.cropId, Math.max(1, cropDays(plot) - def.regrow), false, { harvested: true });
   else createOrUpdatePlot(plot.gx, plot.gz, null, 0, false);

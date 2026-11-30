@@ -106,6 +106,7 @@ function tick(now) {
   }
   updateSocialLayer(dt, modalOpen);
   tickFocus(dt, elapsed);
+  tickGoals(dt); // 섬 목표·별점 확인 (방장)
   tickPlaza(dt, elapsed); // 분수 물 · 게시판 앞면
   tickYard(dt, elapsed); // 풍차·냉장고 문·어항·턴테이블 음악
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기

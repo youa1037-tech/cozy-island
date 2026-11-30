@@ -295,6 +295,7 @@ function landFish(p, f) {
   const dex = state.fishDex[sp.id] || (state.fishDex[sp.id] = { n: 0, best: 0, day: state.day });
   const first = dex.n === 0, record = !first && cm > dex.best;
   dex.n += 1;
+  statInc('fish');
   if (cm > dex.best) dex.best = cm;
   addHarvestItem('fish_' + sp.id, sp.name, sp.icon, sp.price);
   if (first) deskDexPrize(); // 도감 8종 → 책상 소품 피규어 (systems/desk.js)

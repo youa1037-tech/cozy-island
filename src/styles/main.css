@@ -726,6 +726,29 @@
     body.desk-sit #top-stack { top: 12px; }
     body.desk-sit #action-prompt { bottom: 24px; }
   }
+  /* 섬 수첩 */
+  .gl-stars { background: #fffaf0; border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 0 #d8bd8c; margin-bottom: 10px; }
+  .gl-star-row { font-size: 26px; color: #f2b400; letter-spacing: 2px; text-align: center; line-height: 1.1; }
+  .gl-star-row span { color: #e2d3b5; }
+  .gl-score { text-align: center; font-size: 12.5px; font-weight: 800; color: #8f7b62; margin: 2px 0 8px; }
+  .gl-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 12px; }
+  .gl-part { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #6e5b47; }
+  .gl-part span { width: 64px; white-space: nowrap; }
+  .gl-part i, .gl-goal i { flex: 1; height: 7px; background: #efe3c8; border-radius: 9px; overflow: hidden; display: block; }
+  .gl-part b, .gl-goal b { display: block; height: 100%; background: #7cc492; border-radius: 9px; }
+  .gl-part em { font-style: normal; width: 18px; text-align: right; color: #8f7b62; }
+  .gl-ch { background: #fffaf0; border-radius: 14px; padding: 8px 10px; margin-bottom: 8px; box-shadow: 0 2px 0 #e6d3ab; }
+  .gl-ch.now { box-shadow: 0 0 0 2px #e0a93a, 0 2px 0 #e6d3ab; }
+  .gl-ch.locked { opacity: .55; }
+  .gl-ch-h { font-weight: 800; color: #5a3d2b; font-size: 14px; display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .gl-ch-h span { color: #8f7b62; font-size: 12.5px; }
+  .gl-lock { font-size: 12.5px; color: #8f7b62; font-weight: 700; }
+  .gl-goal { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px dashed #eadbbd; }
+  .gl-goal.done { opacity: .6; }
+  .gl-ic { font-size: 20px; width: 26px; text-align: center; }
+  .gl-t { flex: 1; font-size: 13.5px; font-weight: 700; color: #4b3a2a; display: flex; flex-direction: column; }
+  .gl-t small { font-size: 11.5px; color: #a08a6c; font-weight: 700; }
+  .gl-p { width: 84px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 800; color: #6e5b47; text-align: right; }
   .ti-seats { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 6px; }
   .save-body { display: flex; flex-direction: column; gap: 8px; }
   #save-text { width: 100%; box-sizing: border-box; font: 11px/1.4 monospace; padding: 8px; border: 2px solid #e2cfa9; border-radius: 10px; background: #fffaf0; color: #4b3a2a; resize: vertical; word-break: break-all; }

@@ -189,6 +189,7 @@ function confirmPocketSell() {
   });
   ensureShopDay();
   state.shopToday.soldBells = (state.shopToday.soldBells || 0) + total;
+  statInc('sold', total);
   state.bells += total;
   pocketUI.picked = new Set();
   SFX.coin(); updateHUD(); renderSubBar(); saveGame();

@@ -132,6 +132,7 @@ function netSections() {
     focusStats: state.focusStats || {},
     desks: { d: state.desks || {}, pz: state.deskPrize || {} },
     yard: state.yard || {},
+    goals: { s: state.stats || {}, g: state.goals || {} },
     board: { n: state.boardNotes || [], s: state.boardSeq || 0, f: state.fortune || {} },
     watch: watchState(),
     school: fishNetPayload(),
@@ -200,6 +201,7 @@ function netApplySnapshot(sn) {
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;
+    if (sn.goals) { state.stats = sn.goals.s || {}; state.goals = sn.goals.g || {}; renderGoalsUI(); }
     if (sn.board) { const before = (state.boardNotes || []).length; state.boardNotes = sn.board.n || []; state.boardSeq = sn.board.s || 0; state.fortune = sn.board.f || {}; if (state.boardNotes.length !== before) renderBoardNotes(); }
     if (sn.desks) { state.desks = sn.desks.d || {}; state.deskPrize = sn.desks.pz || {}; renderDeskUI(); }
     if (sn.watch) watchOnSnapshot(sn.watch);

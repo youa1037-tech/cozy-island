@@ -275,6 +275,7 @@ function findDropSpot(cx, cz, rnd, minR, maxR) {
 
 function performDaily(p, t) {
   const d = state.daily;
+  statInc('gather');
   if (t.kind === 'star' || t.kind === 'glow' || t.kind === 'fly') { performNight(p, t); return; }
   if (['weed', 'flower', 'rock', 'tree', 'mush'].includes(t.kind)) bondTogether(p);
   if (t.kind === 'mush') {

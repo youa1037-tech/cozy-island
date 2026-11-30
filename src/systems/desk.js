@@ -142,6 +142,7 @@ function deskOp(pid, op, key, seat, k, itemId) {
       const occ = deskOccupant(key, seat);
       const gift = !!(occ && occ.id !== pid);
       row[k] = { id: itemId, by: pid, g: gift ? 1 : 0 };
+      if (gift) statInc('gifts');
       SFX.place();
       const at = deskLocal(d, T.seats[seat] + DESK_SLOTS[k].x, DESK_SLOTS[k].z);
       spawnBurst(at.x, d.y + DESK_TOP + 0.2, at.z, gift ? 0xffb6d5 : 0xfff0b5, 6);

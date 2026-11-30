@@ -263,6 +263,7 @@ function leaveGiftFor(sel) {
   else sel.itemObj.count -= 1;
   const obj = sel.itemObj ? { id: sel.itemObj.id, name: sel.itemObj.name, icon: sel.itemObj.icon, price: sel.itemObj.price } : undefined;
   spawnDroppedItem(sel.category, sel.itemId, dx, dz, obj, { from: mySeat, at: Date.now() });
+  statInc('gifts');
   SFX.place();
   spawnBurst(dx, 0.4, dz, 0xff8fb8, 10);
   renderSubBar(); saveGame();
