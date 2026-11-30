@@ -4348,6 +4348,7 @@
   #desk-chip button { border: 2px solid #e2cfa9; border-radius: 999px; padding: 6px 13px; font-weight: 800; font-size: 13px; font-family: inherit;
     color: #4b3a2a; background: rgba(255,250,240,.95); box-shadow: 0 3px 0 rgba(0,0,0,.14); cursor: pointer; white-space: nowrap; min-height: 34px; }
   body.mini-view #desk-chip { display: none !important; }
+  .ti-seats { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 6px; }
   .save-body { display: flex; flex-direction: column; gap: 8px; }
   #save-text { width: 100%; box-sizing: border-box; font: 11px/1.4 monospace; padding: 8px; border: 2px solid #e2cfa9; border-radius: 10px; background: #fffaf0; color: #4b3a2a; resize: vertical; word-break: break-all; }
   .focus-btn:disabled { opacity: .45; cursor: default; }
@@ -11369,7 +11370,13 @@ function bindSaveUI() {
 
 // ---- src/systems/cloud-save.js ----
 // ============================================================================
-// [공유 섬] 두 사람이 같이 쓰는 섬 저장 (아티팩트 db)
+// [공유 섬] 두 사람이 같이 쓰는 섬 저장 (아티팩트 db · 깃허브 페이지판은 Supabase)
+//
+//  저장소는 두 가지, 쓰는 법은 같음 (doc(경로).get/set/delete/acquire):
+//   - 아티팩트: window.claude.use('db')
+//   - 깃허브 페이지판: Supabase 표 cozy_docs + 함수 cozy_get/set/del/acquire (docs/supabase-cozy-docs.sql)
+//     사용자 계정이 없어서 기기마다 기기 번호(cozy-device-id)를 만들어 자리 주인으로 씀
+//     → 다른 기기로 이어 할 땐 섬 코드를 넣고 '1P 자리 이어 하기'를 고름
 //
 //  island/main   섬 전체 저장 데이터 (saveGame 형식 그대로)
 //  island/seats  자리 배정 { s1: 사용자 id, s2: 사용자 id } — 처음 온 사람이 1P, 두 번째가 2P
@@ -11403,7 +11410,7 @@ const CODE_KEY = 'cozy-island-code';
 // ⚠ 아티팩트 db의 문서 경로는 칸 수가 짝수여야 함 (홀수는 컬렉션) → islands/<코드>/parts/<이름> (4칸)
 function ipath(name) { return CLOUD.code === LEGACY_CODE ? `island/${name}` : `islands/${CLOUD.code}/parts/${name}`; }
 function normIslandCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
-function newIslandCode() { let s = ''; for (let i = 0; i < 5; i++) s += ISLAND_CODE_CHARS[Math.floor(Math.random() * ISLAND_CODE_CHARS.length)]; return s; }
+function newIslandCode() { let s = ''; for (let i = 0; i < (CLOUD.sb ? 6 : 5); i++) s += ISLAND_CODE_CHARS[Math.floor(Math.random() * ISLAND_CODE_CHARS.length)]; return s; }
 
 async function readPointer() {
   let code = null;
@@ -11425,7 +11432,7 @@ async function writePointer(code) {
 }
 // 섬을 바꿀 땐 이 브라우저의 예전 진행이 새 섬에 섞이지 않게 지우고 새로 불러옴
 function reloadIntoIsland() {
-  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  try { const old = localStorage.getItem(SAVE_KEY); if (old) localStorage.setItem(SAVE_KEY + '-before-island', old); localStorage.removeItem(SAVE_KEY); } catch (e) {}
   location.reload();
 }
 async function islandExists(code) {
@@ -11463,7 +11470,7 @@ async function cloudLeaveIsland() { await writePointer(null); }
 
 // 타이틀이 뜨기 전에 호출: 내 섬을 불러오고 내 자리를 정함
 async function cloudInit(setStatus) {
-  if (!window.claude || typeof window.claude.use !== 'function') return { ok: false };
+  if (!window.claude || typeof window.claude.use !== 'function') return sbCloudInit();
   try {
     setStatus && setStatus('섬에 연결하는 중…');
     const [db, user] = await withTimeout(Promise.all([window.claude.use('db'), window.claude.use('user')]), 10000) || [];
@@ -11474,32 +11481,35 @@ async function cloudInit(setStatus) {
     CLOUD.code = await readPointer();
     CLOUD.ok = true;
     if (!CLOUD.code) return { ok: true, loaded: false, hadCloud: false, noIsland: true };
-
-    // 1) 섬 데이터
-    const snap = await withTimeout(db.doc(ipath('main')).get(), 10000);
-    let loaded = false;
-    if (snap && snap.exists) {
-      const data = snap.data();
-      loaded = applySaveData(JSON.parse(JSON.stringify(data)));
-      CLOUD.savedAt = data.savedAt || 0;
-      afterCloudApply();
-    }
-    CLOUD.ok = !!snap;
-
-    // 2) 자리 배정
-    if (CLOUD.uid) await claimSeat();
-
-    // 3) 지금 섬에 누가 있는지
-    const live = await withTimeout(db.doc(ipath('live')).get(), 6000);
-    if (live && live.exists) {
-      const L = live.data();
-      if (L && L.tab !== CLOUD.tab && Date.now() - (L.at || 0) < 45000) CLOUD.live = { seat: L.seat, room: L.room || null, at: L.at };
-    }
-    return { ok: CLOUD.ok, loaded, hadCloud: !!(snap && snap.exists) };
+    return await cloudLoadIsland();
   } catch (e) {
     console.warn('[cloud] 초기화 실패', e);
     return { ok: false };
   }
+}
+// 섬 코드가 정해진 뒤: 섬 데이터 · 자리 · 지금 있는 사람
+async function cloudLoadIsland() {
+  // 1) 섬 데이터
+  const snap = await withTimeout(CLOUD.db.doc(ipath('main')).get(), 10000);
+  let loaded = false;
+  if (snap && snap.exists) {
+    const data = snap.data();
+    loaded = applySaveData(JSON.parse(JSON.stringify(data)));
+    CLOUD.savedAt = data.savedAt || 0;
+    afterCloudApply();
+  }
+  CLOUD.ok = !!snap;
+
+  // 2) 자리 배정
+  if (CLOUD.uid) await claimSeat();
+
+  // 3) 지금 섬에 누가 있는지
+  const live = await withTimeout(CLOUD.db.doc(ipath('live')).get(), 6000);
+  if (live && live.exists) {
+    const L = live.data();
+    if (L && L.tab !== CLOUD.tab && Date.now() - (L.at || 0) < 45000) CLOUD.live = { seat: L.seat, room: L.room || null, at: L.at };
+  }
+  return { ok: CLOUD.ok, loaded, hadCloud: !!(snap && snap.exists) };
 }
 async function claimSeat() {
   const ref = CLOUD.db.doc(ipath('seats'));
@@ -11629,6 +11639,97 @@ function leaveGiftFor(sel) {
   renderSubBar(); saveGame();
   showToast(`🎁 ${3 - mySeat}P가 다음에 들어오면 발견할 거예요!`);
   return true;
+}
+
+// ---- src/systems/cloud-sb.js ----
+// ============================================================================
+// [공유 섬 · 깃허브 페이지판] Supabase에 섬 저장
+//
+//  아티팩트 db와 같은 모양(doc(경로).get/set/delete/acquire)으로 감싸서 cloud-save.js를 그대로 씀
+//  - 표 cozy_docs는 바로 못 건드리고 함수 4개로만 읽고 씀 (docs/supabase-cozy-docs.sql)
+//    경로는 islands/<코드>/parts/(main|seats|live) · members/<기기 번호> 만 허용, 한 문서 400KB까지
+//  - 기기 번호: 이 브라우저에 한 번 만들어 둠 (localStorage 'cozy-device-id')
+//  - 섬 코드는 6자리 (아티팩트는 5자리) — 코드를 아는 사람만 그 섬에 들어올 수 있음
+//  - 표가 아직 없으면(함수 없음) 예전처럼 이 브라우저에만 저장
+//  - 공유 저장을 켜기 전 이 기기에서 하던 섬은 '공유 저장 켜기'로 그대로 올릴 수 있음
+// ============================================================================
+function cozyDeviceId() {
+  try {
+    let id = localStorage.getItem('cozy-device-id');
+    if (!id) { id = 'd' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem('cozy-device-id', id); }
+    return id;
+  } catch (e) { return 'd' + CLOUD.tab; }
+}
+function makeSbDocDb() {
+  const client = window.supabase.createClient(SB_URL, SB_ANON, { auth: { persistSession: false } });
+  const rpc = async (fn, args) => {
+    const { data, error } = await client.rpc(fn, args);
+    if (error) {
+      const e = new Error(error.message || 'rpc');
+      e.code = /PGRST202|Could not find the function/.test(String(error.code) + error.message) ? 'not_setup' : /too_big/.test(error.message) ? 'too_big' : 'unavailable';
+      throw e;
+    }
+    return data;
+  };
+  return {
+    async ping() { try { await rpc('cozy_get', { p: 'members/ping-check' }); return 'ok'; } catch (e) { return e.code; } },
+    doc(path) {
+      return {
+        async get() {
+          const r = await rpc('cozy_get', { p: path });
+          const has = !!(r && r.data !== null && r.data !== undefined);
+          return { exists: has, data: () => Object.assign({}, (r && r.data) || {}, r && r.lease ? { lease: r.lease } : {}) };
+        },
+        async set(d) { await rpc('cozy_set', { p: path, d }); },
+        async delete() { await rpc('cozy_del', { p: path }); },
+        async acquire(o) { const ok = await rpc('cozy_acquire', { p: path, holder: String(o.holder), ttl_ms: Math.round(o.ttlMs || 4000), d: o.data || null }); return { acquired: !!ok }; }
+      };
+    }
+  };
+}
+async function sbCloudInit() {
+  if (!/^https?:$/.test(location.protocol) || !window.supabase || /[?&]cloud=off/.test(location.search)) return { ok: false };
+  try {
+    const db = makeSbDocDb();
+    const ping = await withTimeout(db.ping(), 8000);
+    if (ping !== 'ok') { CLOUD.sbMissing = ping || 'timeout'; console.info('[cloud] 공유 저장을 쓸 수 없어요:', CLOUD.sbMissing); return { ok: false }; }
+    CLOUD.db = db; CLOUD.sb = true; CLOUD.uid = cozyDeviceId();
+    CLOUD.code = await readPointer();
+    if (!CLOUD.code) return { ok: false, sbReady: true }; // 이 기기의 섬 그대로 + '공유 저장 켜기' 제안
+    CLOUD.ok = true;
+    return await cloudLoadIsland();
+  } catch (e) {
+    console.warn('[cloud] Supabase 초기화 실패', e);
+    CLOUD.ok = false;
+    return { ok: false };
+  }
+}
+// 이 기기에서 하던 섬을 공유 섬으로 올림 (없으면 새 섬)
+async function sbShareCurrentIsland() {
+  let raw = null;
+  try { raw = localStorage.getItem(SAVE_KEY); } catch (e) {}
+  const code = await cloudCreateIsland();
+  if (raw) await CLOUD.db.doc(ipath('main')).set(JSON.parse(raw));
+  return code;
+}
+// 섬 코드의 자리 상태: null(없는 섬) | { s1, s2 }
+async function sbSeatsOf(code) { return islandExists(normIslandCode(code)); }
+// 그 자리를 이 기기로 (빈 자리면 새로 들어감, 차 있으면 다른 기기에서 쓰던 내 자리를 이어 받음)
+async function sbTakeSeat(code, seat) {
+  code = normIslandCode(code);
+  const prev = CLOUD.code; CLOUD.code = code;
+  try {
+    const ref = CLOUD.db.doc(ipath('seats'));
+    const snap = await ref.get();
+    const s = snap.exists ? snap.data() : {};
+    const next = { s1: s.s1 || null, s2: s.s2 || null };
+    const me = CLOUD.uid;
+    if (next.s1 === me && seat === 2) next.s1 = null;
+    if (next.s2 === me && seat === 1) next.s2 = null;
+    next['s' + seat] = me;
+    await ref.set(next);
+  } finally { CLOUD.code = prev; }
+  await writePointer(code);
 }
 
 // ---- src/systems/interaction.js ----
@@ -18499,6 +18600,11 @@ function setupTitle(loaded) {
   if (shared && seat !== 1) title.links.push({ id: 'online', label: '🔢 방 번호로 들어가기' });
   if (loaded && seat === 1) title.links.push({ id: 'new', label: '🗑️ 섬 새로 시작' });
   if (shared) title.links.push({ id: 'island', label: '🏝️ 다른 섬' });
+  // 깃허브 페이지판: 공유 저장을 아직 안 켬 → 이 기기 섬 그대로 + 켜기·코드로 들어가기
+  if (!shared && typeof CLOUD !== 'undefined' && CLOUD.sb) {
+    title.links.push({ id: 'mkcloud', label: '☁️ 공유 저장 켜기' });
+    title.links.push({ id: 'island', label: '🔑 섬 코드로 들어가기' });
+  }
   const sv = document.getElementById('title-save');
   if (loaded) {
     const meSeat = seat === 2 ? 2 : 1;
@@ -18555,15 +18661,16 @@ function islandPanel(show, keepStatus) {
   const cur = typeof CLOUD !== 'undefined' && CLOUD.code;
   document.getElementById('ti-desc').innerHTML = cur
     ? `지금 섬 코드는 <b>${cur}</b>예요. 다른 섬으로 가도<br>이 코드만 있으면 언제든 다시 돌아올 수 있어요.`
-    : '새 섬을 만들면 섬 코드가 생겨요.<br>친구는 그 코드로 들어와 2P가 돼요.';
+    : (CLOUD.sb ? '섬 코드를 넣으면 그 섬으로 가요.<br>다른 기기에서 쓰던 내 섬도 코드로 이어 해요.' : '새 섬을 만들면 섬 코드가 생겨요.<br>친구는 그 코드로 들어와 2P가 돼요.');
   setTimeout(() => { try { document.getElementById('ti-code').focus(); } catch (e) {} }, 30);
 }
 async function islandJoinFromPanel() {
   const st = document.getElementById('ti-status');
   const code = normIslandCode(document.getElementById('ti-code').value);
-  if (code.length < 5) { st.textContent = '섬 코드 5자리를 입력해 주세요'; return; }
+  if (code.length < 5) { st.textContent = '섬 코드를 입력해 주세요'; return; }
   if (code === CLOUD.code) { islandPanel(false); return; }
   st.textContent = `${code} 섬을 찾는 중…`;
+  if (CLOUD.sb) { sbJoinChoices(code); return; }
   try {
     const r = await cloudJoinIsland(code);
     if (r === 'none') { st.textContent = '그런 섬이 없어요. 코드를 다시 확인해 주세요'; return; }
@@ -18571,6 +18678,35 @@ async function islandJoinFromPanel() {
     st.textContent = '섬으로 가는 중…';
     reloadIntoIsland();
   } catch (e) { st.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요'; }
+}
+// 깃허브 페이지판: 자리를 고름 (빈 자리 = 친구로 들어가기, 찬 자리 = 다른 기기에서 쓰던 내 자리 이어 하기)
+async function sbJoinChoices(code) {
+  const st = document.getElementById('ti-status');
+  let seats = null;
+  try { seats = await sbSeatsOf(code); } catch (e) { st.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요'; return; }
+  if (!seats) { st.textContent = '그런 섬이 없어요. 코드를 다시 확인해 주세요'; return; }
+  st.textContent = '';
+  const box = document.createElement('div');
+  box.className = 'ti-seats';
+  const msg = document.createElement('div');
+  msg.textContent = `${code} 섬을 찾았어요! 어느 자리로 들어갈까요?`;
+  box.appendChild(msg);
+  [1, 2].forEach((n) => {
+    const taken = !!seats['s' + n], mine = seats['s' + n] === CLOUD.uid;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'title-btn';
+    b.textContent = mine ? `${n}P 자리 (이 기기)` : taken ? `${n}P 자리 이어 하기` : `${n}P 자리로 들어가기`;
+    const sm = document.createElement('small');
+    sm.textContent = mine ? '지금 이 기기 자리예요' : taken ? '다른 기기에서 쓰던 내 자리일 때만' : '빈 자리예요';
+    b.appendChild(sm);
+    b.addEventListener('click', async () => {
+      if (taken && !mine && !confirm(`${n}P 자리를 이 기기로 옮길까요?\n원래 기기에서는 이 섬에 ${n}P로 못 들어가요.`)) return;
+      st.textContent = '섬으로 가는 중…';
+      try { await sbTakeSeat(code, n); reloadIntoIsland(); } catch (e) { st.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요'; }
+    });
+    box.appendChild(b);
+  });
+  st.appendChild(box);
 }
 function updateIslandButton() {
   const b = document.getElementById('btn-island');
@@ -18606,6 +18742,14 @@ function titleChoose(id) {
   if (id === 'help') { document.getElementById('help-modal').classList.add('show'); return; }
   if (id === 'new') { document.getElementById('title-confirm').classList.add('show'); return; }
   if (id === 'island') { islandPanel(true); return; }
+  if (id === 'mkcloud') {
+    if (setupTitle.pending) return;
+    setupTitle.pending = true;
+    islandPanel(true, true);
+    document.getElementById('ti-status').textContent = '지금 섬을 공유 저장으로 올리는 중…';
+    sbShareCurrentIsland().then(() => reloadIntoIsland()).catch(() => { setupTitle.pending = false; document.getElementById('ti-status').textContent = '올리지 못했어요. 잠시 뒤 다시 해 주세요'; });
+    return;
+  }
   if (id === 'mkisland') {
     if (setupTitle.pending) return;
     setupTitle.pending = true;
