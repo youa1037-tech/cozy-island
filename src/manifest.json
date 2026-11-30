@@ -11,6 +11,7 @@
   "world/nature.js",
   "systems/dropped-items.js",
   "world/farm-furniture.js",
+  "actors/actor-rig.js",
   "actors/players.js",
   "systems/museum.js",
   "systems/house-interior.js",
