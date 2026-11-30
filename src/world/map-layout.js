@@ -169,9 +169,8 @@ function isBlocked(x, z, radius) {
       return false;
     }
     if (rm === 'fish') {
-      if (x < MUSEUM_ORIGIN.x - 8.2 + r || x > MUSEUM_ORIGIN.x + 8.2 - r || z < MUSEUM_ORIGIN.z - 6.0 + r || z > MUSEUM_ORIGIN.z + 6.0 - r) return true;
-      if (Math.abs(x - (MUSEUM_ORIGIN.x - 5.3)) < 1.7 + r && Math.abs(z - (MUSEUM_ORIGIN.z - 0.6)) < 3.4 + r) return true;
-      if (Math.abs(x - (MUSEUM_ORIGIN.x + 5.3)) < 1.7 + r && Math.abs(z - (MUSEUM_ORIGIN.z - 0.6)) < 3.4 + r) return true;
+      // 수족관: 뒤쪽 벽에 붙은 큰 수조 2개 + 앞 난간 (systems/aquarium.js)
+      if (x < MUSEUM_ORIGIN.x - 9.9 + r || x > MUSEUM_ORIGIN.x + 9.9 - r || z < MUSEUM_ORIGIN.z - 1.9 + r || z > MUSEUM_ORIGIN.z + 6.0 - r) return true;
       return false;
     }
     if (rm === 'cafe') {

@@ -49,7 +49,7 @@ function tick(now) {
   } else if (state.insideMuseum) {
     // 박물관 방들은 가로 약 16유닛 → 세로 화면에선 플레이어를 좌우로 따라감
     const pt = indoorPortrait(camera.aspect);
-    const cx2 = indoorFollowX(p1, MUSEUM_ORIGIN.x, 4.8, pt, dt);
+    const cx2 = indoorFollowX(p1, MUSEUM_ORIGIN.x, (state.museumRoom === 'fish' ? 6.6 : 4.8), pt, dt);
     camera.position.lerp(_camGoal.set(MUSEUM_ORIGIN.x + cx2, 11.8 + pt * 3.5, MUSEUM_ORIGIN.z + 13.8 + pt * 3), Math.min(1, dt * 7));
     camera.lookAt(MUSEUM_ORIGIN.x + cx2, 1.0, MUSEUM_ORIGIN.z - 0.8);
   } else if (state.insideHouse) {
@@ -127,13 +127,7 @@ function tick(now) {
   // Animate Fish, Ocean Foam, Butterflies & Clouds
   updateFishSchool(dt, elapsed); // 물고기 그림자 (systems/fishing.js)
 
-  state.museumFishMeshes.forEach((mf) => {
-    const a = elapsed * 0.9 + mf.phase;
-    mf.mesh.position.x = mf.baseX + Math.sin(a) * 0.85;
-    mf.mesh.position.z = mf.baseZ + Math.cos(a * 0.7) * 0.55;
-    mf.mesh.position.y = mf.baseY + Math.sin(elapsed * 1.6 + mf.phase) * 0.12;
-    mf.mesh.rotation.y = Math.atan2(Math.cos(a) * 0.85, -Math.sin(a * 0.7) * 0.55 * 0.7);
-  });
+  tickAquarium(dt, elapsed); // 수족관 물고기·기포·물결 빛 (systems/aquarium.js)
   waterClock.value=elapsed;
   treeFieldFlush(); // 베거나 심어서 바뀐 나무 칸만 다시 그림
   if(garlandMesh){

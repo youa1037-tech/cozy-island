@@ -89,58 +89,7 @@ function buildMuseumInterior() {
       museumGroup.add(stUp, stDn);
     }
   } else if (rm === 'fish') {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 13.0), new THREE.MeshLambertMaterial({ color: 0xd5dfe3, map:landscapeTexture('fieldstone',4,3) }));
-    floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
-    museumGroup.add(floor);
-
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0x244c63, map:landscapeTexture('siding',2,1) });
-    const backW = new THREE.Mesh(new THREE.BoxGeometry(17.6, 5.2, 0.4), wallMat);
-    backW.position.set(0, 2.6, -6.4);
-    const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, 13.2), wallMat);
-    leftW.position.set(-8.6, 2.6, 0);
-    const rightW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, 13.2), wallMat);
-    rightW.position.set(8.6, 2.6, 0);
-    museumGroup.add(backW, leftW, rightW);
-
-    const carpet = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 11.0), new THREE.MeshLambertMaterial({ color: 0x357a9c }));
-    carpet.position.set(0, 0.02, 0.4);
-    museumGroup.add(carpet);
-
-    const lBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.7, 6.6), new THREE.MeshLambertMaterial({ color: 0x3a525e }));
-    lBase.position.set(-5.3, 0.35, -0.6);
-    const lGlass = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.7, 6.3), new THREE.MeshLambertMaterial({ color: 0x5cc9f0, transparent: true, opacity: 0.42 }));
-    lGlass.position.set(-5.3, 2.05, -0.6);
-    const lPad = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 10), new THREE.MeshLambertMaterial({ color: 0x4fa85b }));
-    lPad.position.set(-5.3, 3.28, -2.0);
-    museumGroup.add(lBase, lGlass, lPad);
-
-    const rBase = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.7, 6.6), new THREE.MeshLambertMaterial({ color: 0x22364a }));
-    rBase.position.set(5.3, 0.35, -0.6);
-    const rGlass = new THREE.Mesh(new THREE.BoxGeometry(3.0, 2.7, 6.3), new THREE.MeshLambertMaterial({ color: 0x2d7ec4, transparent: true, opacity: 0.48 }));
-    rGlass.position.set(5.3, 2.05, -0.6);
-    const coral = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), new THREE.MeshLambertMaterial({ color: 0xf27d95 }));
-    coral.position.set(5.3, 1.0, 0.8);
-    museumGroup.add(rBase, rGlass, coral);
-
-    const fishItems = MUSEUM_CATALOG.filter((m) => m.cat === 'fish' && state.museumDonations[m.key]);
-    const tankCount = { fresh: 0, sea: 0 };
-    fishItems.forEach((f) => {
-      const sp = FISH_LIST.find((s) => 'fish_' + s.id === f.key);
-      const isOcean = !!sp && (sp.zones.includes('ocean') || sp.zones.includes('mouth'));
-      const idx = tankCount[isOcean ? 'sea' : 'fresh']++; // 수조 안에 6칸 × 줄로 놓음
-      const tankX = isOcean ? 5.3 : -5.3;
-      const fg = new THREE.Group();
-      const fMat = new THREE.MeshLambertMaterial({ color: f.color });
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), fMat);
-      body.scale.set(0.6, 0.75, 1.5);
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.35, 5), fMat);
-      tail.rotation.x = Math.PI / 2; tail.position.z = -0.45;
-      fg.add(body, tail);
-      const bz = -3.3 + (idx % 6) * 1.1;
-      fg.position.set(MUSEUM_ORIGIN.x + tankX, 1.25 + Math.floor(idx / 6) * 0.7 + (idx % 2) * 0.2, MUSEUM_ORIGIN.z + bz);
-      scene.add(fg);
-      state.museumFishMeshes.push({ mesh: fg, baseX: MUSEUM_ORIGIN.x + tankX, baseZ: MUSEUM_ORIGIN.z + bz, baseY: fg.position.y, phase: idx * 1.4 });
-    });
+    buildAquariumRoom(museumGroup); // 어두운 관람실 + 빛나는 수조 + 헤엄치는 물고기 (systems/aquarium.js)
   } else if (rm === 'fossil') {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 12.0), new THREE.MeshLambertMaterial({ color: 0x5c6066, map:landscapeTexture('fieldstone',4,3) }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
@@ -283,7 +232,7 @@ function buildMuseumInterior() {
   exitMat.position.set(0, 0.025, 5.2);
   museumGroup.add(exitMat);
 
-  const mLight = new THREE.PointLight(rm === 'astro' ? 0xc2d4ff : rm === 'cafe' ? 0xffd79e : 0xfff5e0, 1.25, 28);
+  const mLight = new THREE.PointLight(rm === 'fish' ? 0x6f8fd8 : rm === 'astro' ? 0xc2d4ff : rm === 'cafe' ? 0xffd79e : 0xfff5e0, rm === 'fish' ? 0.55 : 1.25, 28);
   mLight.position.set(0, 5.0, 0.5);
   museumGroup.add(mLight);
   scene.add(museumGroup);

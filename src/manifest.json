@@ -21,6 +21,7 @@
   "actors/actor-rig.js",
   "actors/players.js",
   "systems/museum.js",
+  "systems/aquarium.js",
   "systems/house-interior.js",
   "systems/save.js",
   "systems/save-version.js",
