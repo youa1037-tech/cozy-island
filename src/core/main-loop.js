@@ -106,6 +106,7 @@ function tick(now) {
   }
   updateSocialLayer(dt, modalOpen);
   tickFocus(dt, elapsed);
+  tickYard(dt, elapsed); // 풍차·냉장고 문·어항·턴테이블 음악
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
   tickWatch(dt); // TV·빔프로젝터 같이 보기

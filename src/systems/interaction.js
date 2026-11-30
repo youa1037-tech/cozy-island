@@ -1,6 +1,7 @@
 
 function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
+  { const yp = yardPrompt(p); if (yp) return yp; } // 우물·이정표·턴테이블·어항 등 (systems/yard-deco.js)
   { const np = netPrompt(p); if (np) return np; }
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
@@ -73,7 +74,10 @@ function getContextPrompt(p) {
   if (state.tool === 'hoe') return plot && !plot.cropId ? '밭 덮기 (되돌리기)' : plot ? '작물이 있는 밭이에요' : '밭 갈기';
   if (state.tool === 'seed') return inSeason(state.selectedSeed, state.day) ? `${CROPS[state.selectedSeed].name} 씨앗 심기` : `${CROPS[state.selectedSeed].name}: ${seasonsText(CROPS[state.selectedSeed])}에 심어요`;
   if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) return `${FERTILIZERS[state.selectedFert].name} 뿌리기`;
-  if (state.tool === 'water') return '작물에 물 주기';
+  if (state.tool === 'water') {
+    if (waterLeft(p) < WATER_MAX && getWaterZoneNearby(p.x, p.z, fx, fz)) return `💧 물뿌리개 채우기 (${waterLeft(p)}/${WATER_MAX})`;
+    return waterLeft(p) > 0 ? `작물에 물 주기 (💧${waterLeft(p)}/${WATER_MAX})` : '💧 물뿌리개가 비었어요 (우물·물가에서 채우기)';
+  }
   if (state.tool === 'fish') return getWaterZoneNearby(p.x, p.z, fx, fz) ? '낚시 찌 던지기' : '물가로 다가가세요';
   if (state.tool === 'decor') {
     const nearF = state.placedFurniture.find((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
@@ -92,6 +96,7 @@ function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
+  if (tryYardAction(p)) return; // 소품 상호작용 (systems/yard-deco.js)
   if (trySwingNet(p)) return; // 잠자리채: 친구 퐁 · 반딧불이 (systems/bugnet.js)
   if (!p.fishing && tryDeskPlaceAction(p)) return; // 책상 소품 올리기 · 몰래 두기 (systems/desk.js)
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
@@ -147,7 +152,7 @@ function performAction(p) {
       const lz = Math.round((p.z + fz * 1.6) - INTERIOR_ORIGIN.z);
       const h = state.houses[state.insideHouse];
       const idx = h.furniture.findIndex((f) => dist2D(lx, lz, f.x, f.z) < 1.25);
-      if (idx >= 0 && deskBlockRemove(h.furniture[idx], state.insideHouse)) return;
+      if (idx >= 0 && (deskBlockRemove(h.furniture[idx], state.insideHouse) || yardBlockRemove(h.furniture[idx], state.insideHouse))) return;
       if (idx >= 0) {
         const removed = h.furniture.splice(idx, 1)[0];
         if (removed.mesh) { scene.remove(removed.mesh); disposeGeometries(removed.mesh); }
@@ -302,7 +307,11 @@ function performAction(p) {
   }
 
   if (state.tool === 'water') {
+    // 물뿌리개: 30번 쓰면 빔 → 강·연못·바닷가나 우물에서 채움 (systems/yard-deco.js)
+    if (waterLeft(p) < WATER_MAX && getWaterZoneNearby(p.x, p.z, fx, fz)) { p.swingTimer = 0.28; refillWater(p); spawnBurst(p.x + fx * 1.2, 0.3, p.z + fz * 1.2, 0x5cc9ff, 8); return; }
     if (!plot) { showToast('갈아놓은 밭 앞에서 물을 뿌려주세요.'); return; }
+    if (waterLeft(p) <= 0) { showToast('💧 물뿌리개가 비었어요. 우물이나 강·연못 가에서 E로 채워 주세요'); return; }
+    p.waterLeft = waterLeft(p) - 1;
     if (plot.cropId) markCare(plot, p);
     createOrUpdatePlot(gx, gz, plot.cropId, plot.stage, true);
     p.swingTimer = 0.28; SFX.water();
@@ -322,7 +331,7 @@ function performAction(p) {
   if (state.tool === 'decor') {
     const idx = state.placedFurniture.findIndex((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
     if (idx >= 0 && state.placedFurniture[idx].proc) { showToast('안에 든 게 완성될 때까지 치울 수 없어요'); return; }
-    if (idx >= 0 && deskBlockRemove(state.placedFurniture[idx], 'o')) return;
+    if (idx >= 0 && (deskBlockRemove(state.placedFurniture[idx], 'o') || yardBlockRemove(state.placedFurniture[idx], 'o'))) return;
     if (idx >= 0) {
       const removed = state.placedFurniture.splice(idx, 1)[0];
       standFromFurniture(removed);

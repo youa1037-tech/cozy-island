@@ -3,14 +3,16 @@
 //  - 벤치 등받이는 모델 기준 -z 쪽 → 앉은 사람은 벤치 회전(rot) 방향(+z)을 봄
 //  - 둘이 같은 벤치에 앉으면 하트 + 호감도(하루 상한)
 // ============================================================================
-const SEAT_TYPES = { bench: { seats: [-0.5, 0.5], y: 0.63 }, log: { seats: [-0.5, 0.5], y: 0.62 }, moon_chair: { seats: [0], y: 0.52 }, picnic_mat: { seats: [-0.5, 0.5], y: 0.3, lie: true } };
+const SEAT_TYPES = { bench: { seats: [-0.5, 0.5], y: 0.63 }, log: { seats: [-0.5, 0.5], y: 0.62 }, moon_chair: { seats: [0], y: 0.52 }, picnic_mat: { seats: [-0.5, 0.5], y: 0.3, lie: true },
+  haybale: { seats: [0], y: 0.58 }, sunbed: { seats: [0], y: 0.45, lie: true, lieRot: true }, gazebo: { seats: [-0.42, 0.42], y: 0.55, lz: -0.82 } };
 // 앉을 수 있는 것: 놓은 가구 + 마을에 원래 있는 의자(광장·전망대·해변)
 function allSeats() { return typeof FIXED_SEATS !== 'undefined' ? state.placedFurniture.concat(FIXED_SEATS) : state.placedFurniture; }
 function seatName(f) { return f.name || (FURNITURE_CATALOG[f.type] ? FURNITURE_CATALOG[f.type].name : '의자'); }
 
 function seatWorldPos(f, lx) {
   const c = Math.cos(f.rot || 0), s = Math.sin(f.rot || 0);
-  const lz = 0.06;
+  const T = SEAT_TYPES[f.type];
+  const lz = T && T.lz !== undefined ? T.lz : 0.06;
   return { x: f.x + c * lx + s * lz, z: f.z - s * lx + c * lz };
 }
 
@@ -65,7 +67,8 @@ function seatPrompt(p) {
   if (t.stand) return p.sit && p.sit.lie ? '일어나기' : '일어나기';
   if (t.desk) return `${seatName(t.f)}에 앉기`;
   if (t.bed) return bothActive() ? '침대에 눕기 (둘 다 누우면 다음 날)' : '침대에서 자기 (다음 날)';
-  return SEAT_TYPES[t.f.type] && SEAT_TYPES[t.f.type].lie ? `${seatName(t.f)}에 눕기 (밤하늘 보기)` : `${seatName(t.f)}에 앉기`;
+  const ST = SEAT_TYPES[t.f.type];
+  return ST && ST.lie ? `${seatName(t.f)}에 눕기${t.f.type === 'picnic_mat' ? ' (밤하늘 보기)' : ''}` : `${seatName(t.f)}에 앉기`;
 }
 
 // 앉기/일어나기를 처리했으면 true
@@ -85,7 +88,7 @@ function trySitAction(p) {
   }
   const baseY = groundHeightAt(t.f.x, t.f.z);
   const lie = SEAT_TYPES[t.f.type] && SEAT_TYPES[t.f.type].lie; // 돗자리: 북쪽으로 머리를 두고 누움 → 하늘 보기
-  actorSit(p, t.w.x, t.w.z, lie ? 0 : (t.f.rot || 0), baseY + t.y);
+  actorSit(p, t.w.x, t.w.z, lie && !SEAT_TYPES[t.f.type].lieRot ? 0 : (t.f.rot || 0), baseY + t.y);
   p.sit.furn = t.f; p.sit.slot = t.slot; p.sit.lie = !!lie;
   SFX.place();
   const o = players.find((q) => q !== p && q.visible && q.sit && q.sit.furn === t.f);

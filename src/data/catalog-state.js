@@ -60,6 +60,26 @@ const FURNITURE_CATALOG = {
   moon_chair: { id: 'moon_chair', name: '초승달 의자', icon: '🌙', price: 600, needs: { res_star: 1 }, desc: '밤이면 은은하게 빛나는 달 모양 의자 · 별의 조각 1개 필요' },
   star_lamp: { id: 'star_lamp', name: '별 무드등', icon: '⭐', price: 400, needs: { res_star: 2 }, desk: 'lamp', desc: '어두우면 반짝 빛나는 별 모양 조명 · 별의 조각 2개 필요 · 책상 조명 칸에도 OK' },
   firefly_jar: { id: 'firefly_jar', name: '반딧불이 병', icon: '🫙', price: 400, limited: true, desk: 'lamp', desc: '잡은 반딧불이를 담은 병 조명 · 책상 조명 칸에도 OK' },
+  // [마당·해변·마을·실내 소품] systems/yard-deco.js
+  scarecrow: { id: 'scarecrow', name: '허수아비', icon: '🧑‍🌾', price: 450, desc: '밭을 지키는 밀짚모자 허수아비 · E로 인사' },
+  well: { id: 'well', name: '돌 우물', icon: '🪣', price: 1200, desc: '지붕 달린 돌 우물 · 물뿌리개를 E로 가득 채워요' },
+  wood_cart: { id: 'wood_cart', name: '나무 수레', icon: '🛒', price: 600, desc: '호박과 짚을 실은 나무 수레' },
+  haybale: { id: 'haybale', name: '짚단', icon: '🌾', price: 150, desc: '폭신한 짚단 · 앉을 수 있어요' },
+  signpost: { id: 'signpost', name: '원목 이정표', icon: '🪧', price: 300, desc: 'E로 원하는 글씨를 써요 (14자)' },
+  parasol: { id: 'parasol', name: '비치 파라솔', icon: '⛱️', price: 400, desc: '빨간 줄무늬 해변 파라솔' },
+  sunbed: { id: 'sunbed', name: '선베드', icon: '🏖️', price: 500, desc: '누워서 쉬는 해변 의자' },
+  surfboard: { id: 'surfboard', name: '서핑보드', icon: '🏄', price: 450, desc: '모래에 꽂아 둔 하늘색 서핑보드' },
+  cooler: { id: 'cooler', name: '낚시 쿨러박스', icon: '🧊', price: 350, desc: 'E로 시원한 음료를 꺼내요' },
+  flower_arch: { id: 'flower_arch', name: '꽃 아치', icon: '💐', price: 700, desc: '꽃이 핀 하얀 아치 · 길 입구에 딱' },
+  stepstone: { id: 'stepstone', name: '징검다리 돌길', icon: '🪨', price: 60, desc: '납작한 돌 세 개 · 이어 놓으면 산책로' },
+  gazebo: { id: 'gazebo', name: '가제보', icon: '⛩️', price: 2400, desc: '육각 지붕 정자 · 안쪽 벤치에 둘이 앉아요' },
+  mailbox_deco: { id: 'mailbox_deco', name: '우체통 장식', icon: '📮', price: 300, desc: '빨간 우체통 장식 · 가끔 뭔가 들어 있어요' },
+  windmill: { id: 'windmill', name: '소형 풍차', icon: '🌬️', price: 1500, desc: '날개가 천천히 도는 작은 풍차' },
+  kitchen_island: { id: 'kitchen_island', name: '주방 아일랜드', icon: '🍳', price: 1100, desc: '싱크대·화구가 있는 주방 · E로 간식 만들기' },
+  mini_fridge: { id: 'mini_fridge', name: '미니 냉장고', icon: '🧃', price: 600, desc: 'E로 문을 열어 봐요' },
+  turntable: { id: 'turntable', name: '턴테이블', icon: '🎵', price: 900, desc: 'E로 배경음악 3곡을 바꿔요 · 가까울수록 크게' },
+  aquarium: { id: 'aquarium', name: '어항 수조', icon: '🐠', price: 1300, desc: '낚은 물고기를 E로 4마리까지 넣어 전시해요' },
+  wall_frame: { id: 'wall_frame', name: '벽걸이 액자', icon: '🖼️', price: 250, desc: '벽에 거는 그림 · E로 그림 6종을 바꿔요' },
   // [책상 소품] 작업 책상의 소품 칸에 올려요 (바닥에 놓아도 돼요)
   desk_mug: { id: 'desk_mug', name: '머그컵', icon: '☕', price: 90, desk: 1, desc: '책상 소품 · 김이 모락모락 나는 줄무늬 머그' },
   desk_plant: { id: 'desk_plant', name: '책상 다육이', icon: '🌵', price: 160, desk: 1, desc: '책상 소품 · 꽃봉오리가 달린 작은 다육 화분' },
@@ -197,6 +217,7 @@ const state = {
   placedFurniture: [],
   desks: {},          // 작업 책상 소품 칸 (systems/desk.js)
   deskPrize: {},
+  yard: {},           // 소품별 정보: 이정표 글씨·어항 물고기·액자 그림·턴테이블 곡 (systems/yard-deco.js)
   droppedItems: [], // { id, category: 'furniture'|'seed'|'harvest', itemId, label, x, z, mesh, phase }
   shells: [],
   fishEntities: [],

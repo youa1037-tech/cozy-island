@@ -131,6 +131,7 @@ function netSections() {
     trees: state.trees,
     focusStats: state.focusStats || {},
     desks: { d: state.desks || {}, pz: state.deskPrize || {} },
+    yard: state.yard || {},
     watch: watchState(),
     school: fishNetPayload(),
     dex: state.fishDex,
@@ -197,6 +198,7 @@ function netApplySnapshot(sn) {
     if (sn.school) fishNetApply(sn.school);
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.focusStats) state.focusStats = sn.focusStats;
+    if (sn.yard) state.yard = sn.yard;
     if (sn.desks) { state.desks = sn.desks.d || {}; state.deskPrize = sn.desks.pz || {}; renderDeskUI(); }
     if (sn.watch) watchOnSnapshot(sn.watch);
     if (NET.dayChanged) { NET.dayChanged = false; refreshDayWorld(); players.forEach((p) => { if (p.sit && p.sit.lie) actorStand(p); }); } // 날짜로 정해지는 조개·웅덩이·날씨 (조개 주운 표시는 아래 shells가 덮어씀)
@@ -363,6 +365,7 @@ function hostRunRpc(m) {
       case 'jar': jarFirefly(); break;
       case 'desk': deskOp(2, String(a[0]), String(a[1]), a[2] | 0, a[3] | 0, a[4] ? String(a[4]) : null); break;
       case 'deskCraft': deskCraft(String(a[0]), String(a[1])); break;
+      case 'yard': if (a[0] === 'sign') yardSetSign(String(a[1]), String(a[2] || '').slice(0, 14)); break;
       case 'focusReward': { // 손님 집중 보상: 너무 자주 오는 요청은 무시
         const min = Math.max(0, Math.min(120, a[0] | 0)), now = Date.now();
         if (min && now - (NET.lastFocusReward || 0) > Math.min(min, 25) * 60000 * 0.8) { NET.lastFocusReward = now; applyFocusReward(2, min, !!a[1]); }
@@ -391,7 +394,7 @@ function netInstallHostHooks() {
   window.openMuseumModal = function () { if (NET.remote) { NET.toGuest.push({ k: 'open', what: 'museum' }); return; } O.openMuseumModal(); };
   window.openBagModal = function (mode, pid) { if (NET.remote) { NET.toGuest.push({ k: 'open', what: 'bag', mode }); return; } O.openBagModal(mode, pid); };
   Object.keys(SFX).forEach((n) => {
-    if (typeof SFX[n] !== 'function' || n === 'toggleMute' || n === 'isMuted') return;
+    if (typeof SFX[n] !== 'function' || n === 'toggleMute' || n === 'isMuted' || n === 'audioCtx') return;
     const f = SFX[n];
     SFX[n] = function () { if (NET.remote && NET.toGuest) { NET.toGuest.push({ k: 'sfx', n }); return; } return f.apply(SFX, arguments); };
   });
@@ -404,6 +407,7 @@ function netInstallGuestHooks() {
   fwd('performAction', (p) => {
     if (!p || p.id !== 2) return;
     if (tryWishAction(p)) return; // 소원은 내 화면의 별똥별로 판단, 횟수는 방장에게
+    { const yd = yardTarget(p); if (yd && yd.f.type === 'signpost') { openSignModal(yd.key); return; } } // 이정표 글씨는 내 화면에서 입력
     if (holdsNet(p) && !p.sit && !p.fishing) { netRpc('act'); return; } // 잠자리채는 방장이 판정
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서

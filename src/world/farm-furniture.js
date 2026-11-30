@@ -50,7 +50,8 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
 
 function buildFurnitureMesh(type) {
   if (FURNITURE_CATALOG[type] && FURNITURE_CATALOG[type].proc) return buildMachineMesh(type);
-  { const dm = typeof deskBuildMesh === 'function' ? deskBuildMesh(type) : null; if (dm) return dm; } // 작업 책상 · 책상 소품 (systems/desk.js)
+  { const dm = typeof deskBuildMesh === 'function' ? deskBuildMesh(type) : null; if (dm) return dm; }
+  { const ym = typeof yardBuildMesh === 'function' ? yardBuildMesh(type) : null; if (ym) return ym; } // 마당·해변·실내 소품 (systems/yard-deco.js) // 작업 책상 · 책상 소품 (systems/desk.js)
   const g = new THREE.Group();
   if (type === 'bench') {
     const wood = makeMat(0xb67b45);

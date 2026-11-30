@@ -31,6 +31,7 @@ const SFX = (() => {
   return {
     toggleMute() { muted = !muted; return muted; },
     isMuted() { return muted; },
+    audioCtx() { return ensure(); }, // 턴테이블 음악용 (systems/yard-deco.js)
     step() { tone(160 + Math.random() * 35, 0.045, 'triangle', 0.04, 95); },
     till() { tone(180, 0.09, 'square', 0.07, 85); },
     plant() { tone(440, 0.08, 'sine', 0.1, 660); },
