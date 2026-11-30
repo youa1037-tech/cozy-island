@@ -282,7 +282,7 @@ function applyFocusPose(T, p, elapsed) {
     const c = ph % 11;
     if (c < 3.5) { // 기지개
       const k = Math.sin(Math.min(1, c / 0.6) * Math.PI / 2);
-      T.armL.x = T.armR.x = -2.9 * k; T.armL.z = 0.35 * k; T.armR.z = -0.35 * k;
+      T.armL.x = T.armR.x = -2.2 * k; T.armL.z = -1.0 * k; T.armR.z = 1.0 * k; // 두 팔을 V자로 쭉 (머리에 안 가리게)
       T.head.x = -0.22 * k; T.head.z = Math.sin(c * 2) * 0.08;
     } else { // 차 마시기 (3초마다 한 모금)
       const sip = (c % 3) < 0.9;
