@@ -66,6 +66,7 @@ window.onload = async () => {
     setupTitle.pending = true;
     const cloud = await cloudInit();
     setupTitle.pending = false;
+    grantWatchTestKit();
     setupTitle(loaded || !!(cloud && cloud.hadCloud));
     document.getElementById('tc-no').addEventListener('click', () => document.getElementById('title-confirm').classList.remove('show'));
     document.getElementById('to-host').addEventListener('click', netHostStart);

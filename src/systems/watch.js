@@ -289,6 +289,19 @@ function renderWatchModal() {
   else p('이 페이지(claude.ai 아티팩트)에서는 유튜브 화면을 섬 안에 넣을 수 없어요. 대신 TV 위에 뜨는 링크를 누르면 둘 다 같은 시점의 유튜브가 열려요. 깃허브 페이지판에서 열면 TV 화면에 바로 나와요.');
 }
 
+// 테스트 선물: 같이 보기를 바로 해 볼 수 있게 1P·2P 주머니에 TV와 빔프로젝터를 한 번 넣어 줌
+function grantWatchTestKit() {
+  if (state.watchKit || (typeof isGuest === 'function' && isGuest())) return;
+  state.watchKit = 1;
+  [1, 2].forEach((pid) => withPid(pid, () => {
+    const F = state.inventory.furniture;
+    F.tv = (F.tv || 0) + 1;
+    F.projector = (F.projector || 0) + 1;
+  }));
+  showToast('🎁 테스트 선물! 레트로 TV와 야외 빔프로젝터를 주머니에 넣어 뒀어요. 꺼내서 놓고 앞에서 E를 눌러 보세요');
+  renderSubBar(); saveGame();
+}
+
 function bindWatchUI() {
   W.el = document.getElementById('watch-overlay');
   W.card = document.getElementById('watch-card');
