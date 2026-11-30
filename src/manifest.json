@@ -51,6 +51,7 @@
   "systems/furn-collide.js",
   "systems/street-deco.js",
   "systems/xmas-deco.js",
+  "systems/wa-deco.js",
   "systems/events.js",
   "systems/day-clock.js",
   "systems/yard-deco.js",
