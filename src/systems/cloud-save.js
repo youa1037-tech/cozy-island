@@ -24,13 +24,14 @@ function withTimeout(promise, ms) {
 }
 
 // ---------------------------------------------------------------- 섬 코드
-// 섬마다 문서를 따로 씀: islands/<코드>/main · seats · live
+// 섬마다 문서를 따로 씀: islands/<코드>/parts/main · seats · live
 // 처음 만든 섬(코드 도입 전)은 예전 경로 island/... 를 그대로 쓰고 코드 'FIRST'로 부름
 // 내가 어느 섬에 사는지: members/<사용자 id> = { island: 코드 } (+ 이 브라우저 localStorage)
 const ISLAND_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const LEGACY_CODE = 'FIRST';
 const CODE_KEY = 'cozy-island-code';
-function ipath(name) { return CLOUD.code === LEGACY_CODE ? `island/${name}` : `islands/${CLOUD.code}/${name}`; }
+// ⚠ 아티팩트 db의 문서 경로는 칸 수가 짝수여야 함 (홀수는 컬렉션) → islands/<코드>/parts/<이름> (4칸)
+function ipath(name) { return CLOUD.code === LEGACY_CODE ? `island/${name}` : `islands/${CLOUD.code}/parts/${name}`; }
 function normIslandCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
 function newIslandCode() { let s = ''; for (let i = 0; i < 5; i++) s += ISLAND_CODE_CHARS[Math.floor(Math.random() * ISLAND_CODE_CHARS.length)]; return s; }
 
