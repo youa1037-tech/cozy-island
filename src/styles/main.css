@@ -299,6 +299,25 @@
   .dpad button:active, .touch-act-btn:active { background: var(--leaf); color: #fff; }
   .touch-actions { pointer-events: auto; display: flex; flex-direction: column; gap: 8px; }
   .touch-act-btn { padding: 10px 16px; border-radius: 999px; font-size: 13px; }
+  /* 아날로그 스틱 + 큰 실행 버튼 (ui/touch-joy.js) */
+  .touch-controls .dpad { display: none; }
+  #joy-zone { position: fixed; left: 0; bottom: 0; width: 52vw; height: 58vh; pointer-events: auto; touch-action: none; z-index: 19; -webkit-user-select: none; user-select: none; }
+  #joy-base { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: rgba(255, 252, 240, 0.22); border: 3px solid rgba(255, 252, 240, 0.55); box-shadow: 0 4px 14px rgba(0,0,0,0.12); transition: opacity .15s, background .15s; opacity: .55; pointer-events: none; }
+  #joy-base.on { opacity: 1; background: rgba(255, 252, 240, 0.32); }
+  #joy-base.run { border-color: rgba(255, 210, 120, 0.95); }
+  #joy-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; transform: translate(-50%,-50%); background: rgba(255, 252, 240, 0.95); border: 2px solid var(--border); box-shadow: 0 3px 8px rgba(0,0,0,0.2); }
+  #joy-base.run #joy-knob { background: #ffe29a; }
+  .touch-controls .touch-actions { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 50px 84px; grid-template-rows: 50px 50px 50px; gap: 6px; align-items: center; justify-items: center; z-index: 21; }
+  .touch-controls .touch-act-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .touch-controls #touch-act { grid-column: 2; grid-row: 2 / span 2; width: 84px; height: 84px; padding: 0; border-radius: 50%; font-size: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; background: rgba(255, 252, 240, 0.9); border-width: 3px; }
+  .touch-controls #touch-act .ta-key { font-size: 12px; margin-top: 2px; opacity: .6; }
+  .touch-controls #touch-act.ready { background: #ffe9a8; border-color: #e6b85c; animation: taPulse 1.4s ease-in-out infinite; }
+  @keyframes taPulse { 50% { transform: scale(1.06); } }
+  .touch-controls #touch-social, .touch-controls #touch-run, .touch-controls #touch-rot { width: 50px; height: 50px; padding: 0; border-radius: 50%; font-size: 20px; }
+  .touch-controls #touch-social { grid-column: 1; grid-row: 3; }
+  .touch-controls #touch-run { grid-column: 1; grid-row: 2; }
+  .touch-controls #touch-rot { grid-column: 2; grid-row: 1; }
+  .touch-controls #touch-rot[hidden] { display: none; }
 
   /* Loading Overlay */
   #loading {
@@ -755,9 +774,9 @@
   /* 폰·태블릿: 작업 책상에 앉으면 책상과 캐릭터가 잘 보이게 UI를 줄임
      남는 것: 집중 칩 · 책상 칩 · 알림 · '일어나기' 안내(눌러서 일어남) */
   @media (pointer: coarse), (max-width: 900px) {
-    body.aq-sit .hud-top-left, body.aq-sit .hud-top-right, body.aq-sit .hud-bottom, body.aq-sit #bond-hud, body.aq-sit #net-badge, body.aq-sit [id^="ptag-"], body.aq-sit .touch-controls .dpad,
+    body.aq-sit .hud-top-left, body.aq-sit .hud-top-right, body.aq-sit .hud-bottom, body.aq-sit #bond-hud, body.aq-sit #net-badge, body.aq-sit [id^="ptag-"], body.aq-sit .touch-controls .dpad, body.aq-sit #joy-base,
     body.desk-sit .hud-top-left, body.desk-sit .hud-top-right, body.desk-sit .hud-bottom, body.desk-sit #bond-hud,
-    body.desk-sit #net-badge, body.desk-sit .touch-controls .dpad, body.desk-sit #touch-run, body.desk-sit #touch-social, body.desk-sit #touch-rot,
+    body.desk-sit #net-badge, body.desk-sit .touch-controls .dpad, body.desk-sit #joy-base, body.desk-sit #touch-run, body.desk-sit #touch-social, body.desk-sit #touch-rot,
     body.desk-sit [id^="ptag-"] { opacity: 0 !important; pointer-events: none !important; transition: opacity .35s; }
     body.desk-sit #top-stack { top: 12px; }
     body.desk-sit #action-prompt { bottom: 24px; }

@@ -131,6 +131,7 @@ function updateBondHUD(flash) {
 // ---------------------------------------------------------------- 이동 (연결 포함)
 function readInput(p) {
   let dx = 0, dz = 0;
+  { const jv = typeof joyVector === 'function' && (!isOnline() ? p.id === 1 : p.id === LOCAL_PID) ? joyVector() : null; if (jv) return jv; } // 모바일 스틱 (ui/touch-joy.js)
   if (isOnline()) {
     if (p.id !== LOCAL_PID) return [0, 0];
     if (keys['w'] || keys['arrowup'] || touchDir.up) dz -= 1;
@@ -226,9 +227,9 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
         else { p.x = p.sit.x; p.z = p.sit.z; p.rotY = p.sit.rotY; return; }
       }
       if (dx || dz) {
-        const len = Math.hypot(dx, dz);
+        const len = Math.hypot(dx, dz), mag = Math.min(1, len); // 스틱을 살짝 밀면 천천히
         dx /= len; dz /= len;
-        const sp = p.speed * (p.running ? RUN_SPEED : 1);
+        const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag);
         const nx = p.x + dx * sp * dt;
         const nz = p.z + dz * sp * dt;
         if (!moveBlocked(nx, p.z, 0.52, p.x, p.z)) p.x = nx; // 가구도 막음 (systems/furn-collide.js)

@@ -7,8 +7,8 @@ const RUN_SPEED = 1.75; // 달리기 속도 배수 (Shift)
 let touchRun = false;   // 터치 패드 '달리기' 버튼 (누를 때마다 켜고 끔)
 // 달리는 중인가: 혼자/온라인은 아무 Shift, 한 화면 2인은 1P = 왼쪽 Shift · 2P = 오른쪽 Shift
 function wantsRun(p) {
-  if (isOnline()) return p.id === LOCAL_PID && (keys['shiftleft'] || keys['shiftright'] || touchRun);
-  if (p.id === 1) return (state.coop ? keys['shiftleft'] : (keys['shiftleft'] || keys['shiftright'])) || touchRun;
+  if (isOnline()) return p.id === LOCAL_PID && (keys['shiftleft'] || keys['shiftright'] || touchRun || (typeof joyRun === 'function' && joyRun()));
+  if (p.id === 1) return (state.coop ? keys['shiftleft'] : (keys['shiftleft'] || keys['shiftright'])) || touchRun || (typeof joyRun === 'function' && joyRun());
   return state.coop && !!keys['shiftright'];
 }
 
@@ -286,7 +286,7 @@ function bindControls() {
     b.addEventListener('click', () => { state.shopTab = b.dataset.shopTab; renderShop(); SFX.ui(); });
   });
 
-  document.getElementById('action-prompt').addEventListener('click', () => { if (players[0]) performAction(players[0]); });
+  document.getElementById('action-prompt').addEventListener('click', () => { const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
   document.getElementById('fish-alert').addEventListener('click', () => {
     const fp = players.find((p) => p.fishing && p.fishing.state === 'bite');
     if (fp) performAction(fp);
@@ -302,7 +302,7 @@ function bindControls() {
   document.getElementById('touch-run').addEventListener('click', (e) => {
     touchRun = !touchRun;
     e.currentTarget.classList.toggle('active', touchRun);
-    e.currentTarget.textContent = touchRun ? '🏃 달리는 중' : '🚶 걷기';
+    e.currentTarget.textContent = '🏃';
   });
   document.getElementById('touch-act').addEventListener('click', () => { const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
   document.getElementById('touch-social').addEventListener('click', () => openSocialMenu(isOnline() ? LOCAL_PID : 1));
@@ -312,6 +312,7 @@ function bindControls() {
     SFX.ui();
   });
 
+  setupTouchJoy(); // 모바일 스틱 (ui/touch-joy.js)
   if ('ontouchstart' in window && window.innerWidth <= 820) {
     document.getElementById('touch-controls').classList.add('show');
     document.getElementById('btn-touch').classList.add('active');
