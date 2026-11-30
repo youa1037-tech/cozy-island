@@ -52,6 +52,7 @@
   "systems/street-deco.js",
   "systems/xmas-deco.js",
   "systems/events.js",
+  "systems/day-clock.js",
   "systems/yard-deco.js",
   "systems/mail.js",
   "systems/board.js",

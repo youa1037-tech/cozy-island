@@ -66,6 +66,9 @@ function renderSettings() {
   const T = TIME_MODES[state.timeIndex];
   sec('📅 날짜 (시험용 · 현실 기념일 행사)');
   eventsSettingsRow(row, btn);
+  sec('🕰️ 섬 시간 흐름');
+  row(`켜 두면 낮 → 노을 → 밤 · ${dayClockLeftText()}`, seg([['off', '끔'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], DAYCLK.speed, (v) => { setDaySpeed(v); SFX.ui(); }));
+  row('', (() => { const s = document.createElement('span'); s.className = 'set-note'; s.textContent = '느리게: 낮 60분·노을 20분 / 보통: 30분·10분 / 빠르게: 10분·4분 · 밤은 자면 끝나요'; return s; })());
   sec('⏰ 섬 시간 (시험용)');
   row(`지금: ${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대 바꾸기', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
 }
