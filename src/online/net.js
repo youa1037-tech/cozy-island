@@ -428,6 +428,7 @@ function netInstallGuestHooks() {
     { const yd = yardTarget(p); if (yd && yd.f.type === 'signpost') { openSignModal(yd.key); return; } } // 이정표 글씨는 내 화면에서 입력
     if (holdsNet(p) && !p.sit && !p.fishing) { netRpc('act'); return; } // 잠자리채는 방장이 판정
     if (!p.sit && !p.fishing && bonkTarget(p, 1.6) && (toolOf(p) === 'none' || toolOf(p) === 'water')) { netRpc('act'); return; } // 콕 찌르기·물 뿌리기도 방장이
+    if (!p.fishing && tryAquaAction(p)) return; // 수족관 톡톡·명판은 내 화면에서
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
     if (!p.fishing && tryWatchAction(p)) return; // 리모컨 창도 내 기기에서 (명령은 방장에게)

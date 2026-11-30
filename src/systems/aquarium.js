@@ -97,6 +97,7 @@ function buildAquariumRoom(group) {
     for (let i = 0; i <= 4; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 0.08), rail); p.position.set(x - w / 2 + (i / 4) * w, 0.37, -2.05); group.add(p); }
   });
   AQ_TANKS.forEach((T) => buildAquaTank(group, T, L, B));
+  buildAquaBenches(group);
   // 물고기 넣기
   const donated = MUSEUM_CATALOG.filter((m) => m.cat === 'fish' && state.museumDonations[m.key]);
   donated.forEach((m) => {
@@ -242,7 +243,7 @@ function aqMakeFish(sp, T, leader, idx) {
     sp, T, mesh: root, body, parts, kind, beh, len, leader,
     x: (leader ? leader.x : T.x0 + 0.8 + Math.random() * (T.x1 - T.x0 - 1.6)) + (leader ? (Math.random() - 0.5) * 0.6 : 0),
     z: (leader ? leader.z : T.z0 + 0.5 + Math.random() * (T.z1 - T.z0 - 1.0)) + (leader ? (Math.random() - 0.5) * 0.4 : 0),
-    y: depth, depth, yaw: Math.random() * 6.28, speed: 0, turn: 0, roll: 0, seed: Math.random() * 100,
+    y: depth, depth, depth0: depth, yaw: Math.random() * 6.28, speed: 0, turn: 0, roll: 0, seed: Math.random() * 100,
     off: leader ? [(idx % 2 ? 1 : -1) * (0.25 + idx * 0.1), (idx - 2) * 0.08, -0.25 - idx * 0.18] : null,
     rest: 0, move: 3 + Math.random() * 4, wag: Math.random() * 6,
     cruise: beh === 'cruise' ? 0.55 : beh === 'school' ? 0.75 : beh === 'solo' ? 0.5 : beh === 'slither' ? 0.35 : beh === 'bottom' ? 0.22 : beh === 'hover' ? 0.12 : 0.8,
@@ -254,7 +255,8 @@ function aqMakeFish(sp, T, leader, idx) {
 // ---------------------------------------------------------------- 헤엄 (매 프레임)
 function aqAngle(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
 function tickAquarium(dt, elapsed) {
-  if (!state.insideMuseum || (state.museumRoom || 'lobby') !== 'fish') return;
+  tickAqua3(dt);
+  if (!aqInRoom()) return;
   dt = Math.min(dt, 0.1);
   AQ.caustics.forEach((c) => { c.t.offset.x += c.vx * dt; c.t.offset.y += c.vz * dt; c.m.material.opacity = c.base * (0.8 + 0.2 * Math.sin(elapsed * 0.9 + c.vx * 40)); });
   AQ.rays.forEach((r) => { r.m.material.opacity = 0.045 + 0.04 * (0.5 + 0.5 * Math.sin(elapsed * 0.6 + r.ph)); });
@@ -280,7 +282,12 @@ function aqSwim(f, dt, elapsed) {
     targetSpeed = Math.min(1.4, L.speed * (0.7 + dd * 1.2));
     f.depth = L.y + f.off[1];
   }
-  if (f.beh === 'bottom' || f.beh === 'hover') {
+  if (f.ev) { // 유리 톡톡에 반응
+    if (performance.now() > f.ev.until) { f.ev = null; if (f.beh !== 'follow') f.depth = f.depth0; }
+    else if (f.ev.mode === 'flee') { wantYaw = Math.atan2(f.x - f.ev.x, f.z - f.ev.z + 0.01); targetSpeed = 1.8; }
+    else { const dx = f.ev.x - f.x, dz = f.ev.z - f.z; wantYaw = Math.atan2(dx, dz); targetSpeed = Math.min(0.7, Math.hypot(dx, dz) * 0.8); f.depth = f.ev.y; }
+  }
+  if (!f.ev && (f.beh === 'bottom' || f.beh === 'hover')) {
     // 쉬었다가 조금 움직였다가
     if (f.rest > 0) { f.rest -= dt; targetSpeed = 0; if (f.rest <= 0) f.move = 3 + Math.random() * 5; }
     else { f.move -= dt; if (f.move <= 0) f.rest = 2.5 + Math.random() * 4; }
@@ -302,7 +309,7 @@ function aqSwim(f, dt, elapsed) {
   f.z = Math.max(T.z0 + 0.12, Math.min(T.z1 - 0.12, f.z + Math.cos(f.yaw) * f.speed * dt));
   const bobAmp = f.beh === 'bottom' || f.beh === 'slither' ? 0.01 : f.beh === 'hover' ? 0.18 : 0.08;
   const wantY = Math.max(T.y0 + 0.08, Math.min(T.y1 - 0.25, f.depth + Math.sin(elapsed * (f.beh === 'hover' ? 0.5 : 0.7) + f.seed) * bobAmp));
-  const vy = (wantY - f.y) * Math.min(1, dt * 1.2);
+  const vy = (wantY - f.y) * Math.min(1, dt * (f.ev ? 2.5 : 1.2));
   f.y += vy;
   // 기울기: 도는 쪽으로 몸을 눕힘, 오르내릴 땐 머리를 살짝
   f.roll += ((-f.turn * 0.35) - f.roll) * Math.min(1, dt * 3);
@@ -320,4 +327,199 @@ function aqSwim(f, dt, elapsed) {
   }
   if (f.parts.segs) f.parts.segs.forEach((s, i) => { s.rotation.y = i ? Math.sin(f.wag - i * 0.7) * 0.32 : 0; });
   f.parts.fins.forEach((p, i) => { p.rotation.y = Math.sin(f.wag * 0.7 + i) * 0.4; });
+}
+
+// ============================================================================
+// 3단계 · 둘이 쓰는 아지트
+//  - 수조마다 앞에 2인 관람 벤치 → 앉으면 뒷모습과 수조가 함께 담기는 낮은 카메라 (설정의 '책상 시점'을 따름)
+//  - 유리 앞에서 E: 톡톡 두드리기 → 물결 + 가까운 물고기는 놀라 흩어지거나 호기심에 다가옴
+//  - 수조 가운데 앞 명판에서 E: 어종 목록 · 기증 이름표 · 한 줄 설명
+//  - 이 방에 있는 동안: 먹먹한 물소리 + 가끔 기포 소리 + 잔잔한 피아노 (음악 볼륨을 따름)
+// ============================================================================
+const AQ_DESC = {
+  minnow: '맑은 여울을 떼 지어 다니는 작은 은빛 물고기', crucian: '연못 바닥 가까이서 느긋하게 지내는 붕어',
+  sweetfish: '수박 냄새가 난다는 맑은 물의 은어', bass: '강 하구를 오가는 날렵한 사냥꾼',
+  catfish: '수염으로 바닥을 더듬는 밤의 물고기', koi: '연못을 수놓는 알록달록한 비단잉어',
+  golden: '보면 좋은 일이 생긴다는 황금빛 잉어', salmon: '태어난 강으로 돌아오는 연어',
+  horse_mackerel: '반짝이는 비늘로 무리 짓는 전갱이', mackerel: '등에 물결무늬가 있는 고등어',
+  snapper: '바다의 왕이라 불리는 붉은 참돔', flounder: '모래에 몸을 숨기는 납작한 넙치',
+  squid: '밤바다에서 빛을 따라오는 오징어', tuna: '쉬지 않고 헤엄치는 바다의 거인',
+  eel: '밤에 강과 바다를 오가는 뱀장어', oarfish: '깊은 바다에서 올라온 전설의 산갈치',
+  shark: '지느러미만 보여도 두근거리는 상어',
+};
+const AQ3 = { seats: [], ripples: [], cam: false, camPos: new THREE.Vector3(), look: new THREE.Vector3(), _v: new THREE.Vector3(), snd: null, tapCd: 0 };
+
+function aqInRoom() { return state.insideMuseum && (state.museumRoom || 'lobby') === 'fish'; }
+function buildAquaBenches(group) {
+  AQ3.seats = [];
+  AQ_TANKS.forEach((T) => {
+    const b = buildFurnitureMesh('bench');
+    b.position.set(T.cx, 0, 0.6); b.rotation.y = Math.PI;
+    group.add(b);
+    AQ3.seats.push({ type: 'bench', name: '관람 벤치', x: MUSEUM_ORIGIN.x + T.cx, z: MUSEUM_ORIGIN.z + 0.6, rot: Math.PI, fixed: true, aq: T.id });
+  });
+}
+function aqSeatsBlocked(x, z, r) {
+  return AQ3.seats.some((s) => Math.abs(x - s.x) < 1.0 + r && Math.abs(z - s.z) < 0.35 + r);
+}
+
+// ---------------------------------------------------------------- 유리 톡톡 · 명판
+function aqLocal(p) { return [p.x - MUSEUM_ORIGIN.x, p.z - MUSEUM_ORIGIN.z]; }
+function aqSpot(p) {
+  if (!aqInRoom() || p.sit) return null;
+  const [lx, lz] = aqLocal(p);
+  if (lz > -0.6) return null;
+  const T = AQ_TANKS.find((t) => lx > t.x0 - 0.2 && lx < t.x1 + 0.2);
+  if (!T) return null;
+  return { T, plaque: Math.abs(lx - T.cx) < 0.9, lx };
+}
+function aquaPrompt(p) {
+  const s = aqSpot(p);
+  if (!s) return '';
+  return s.plaque ? `📜 ${s.T.id === 'sea' ? '바다' : '민물'} 수조 명판 보기` : '🫧 유리 톡톡 두드리기';
+}
+function tryAquaAction(p) {
+  const s = aqSpot(p);
+  if (!s) return false;
+  if (s.plaque) { openAquaPlaque(s.T); return true; }
+  if (performance.now() < AQ3.tapCd) return true;
+  AQ3.tapCd = performance.now() + 700;
+  p.rotY = Math.PI;
+  playAnim(p, 'poke', 0.5);
+  aqTapSound();
+  const tx = Math.max(s.T.x0 + 0.3, Math.min(s.T.x1 - 0.3, s.lx)), ty = 1.6;
+  setTimeout(() => aqTap(s.T, tx, ty), 160);
+  return true;
+}
+function aqTap(T, tx, ty) {
+  // 유리 위 물결 고리
+  for (let i = 0; i < 3; i++) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.08, 0.12, 24), new THREE.MeshBasicMaterial({ color: 0xdffbff, transparent: true, opacity: 0.8, depthWrite: false }));
+    ring.position.set(MUSEUM_ORIGIN.x + tx, ty, MUSEUM_ORIGIN.z + T.z1 + 0.02);
+    scene.add(ring);
+    AQ3.ripples.push({ m: ring, t: -i * 0.18 });
+  }
+  // 가까운 물고기 반응: 대부분 놀라 흩어지고, 몇 마리는 호기심에 다가옴
+  const now = performance.now();
+  AQ.fish.forEach((f) => {
+    if (f.T !== T) return;
+    const d = Math.hypot(f.x - tx, f.z - T.z1, f.y - ty);
+    if (d > 3.2) return;
+    const curious = f.beh !== 'follow' && f.beh !== 'cruise' && Math.random() < 0.35;
+    f.ev = curious ? { mode: 'come', until: now + 3500, x: tx + (Math.random() - 0.5) * 0.6, y: ty + (Math.random() - 0.5) * 0.4, z: T.z1 - 0.35 }
+      : { mode: 'flee', until: now + 1200 + Math.random() * 600, x: tx, z: T.z1 };
+    if (!curious) { f.yaw = Math.atan2(f.x - tx, f.z - T.z1 - 0.01); f.speed = 1.6 + Math.random(); }
+  });
+}
+function openAquaPlaque(T) {
+  let m = document.getElementById('aq-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal-backdrop'; m.id = 'aq-modal';
+    m.innerHTML = '<div class="modal board-modal"><div class="modal-header"><h2 id="aq-title"></h2><button class="close-btn" type="button">✕</button></div><div class="modal-body" id="aq-body"></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('.close-btn').addEventListener('click', () => m.classList.remove('show'));
+    m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('show'); });
+  }
+  document.getElementById('aq-title').textContent = T.id === 'sea' ? '🌊 바다 수조' : '🌿 민물 수조';
+  const list = FISH_LIST.filter((sp) => aqTankFor(sp) === T);
+  const tags = state.museumTags || {};
+  const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  const have = list.filter((sp) => state.museumDonations['fish_' + sp.id]).length;
+  document.getElementById('aq-body').innerHTML = `<div class="aq-head">전시 ${have} / ${list.length}종</div>` + list.map((sp) => {
+    const on = !!state.museumDonations['fish_' + sp.id];
+    const tg = tags['fish_' + sp.id];
+    return `<div class="aq-row${on ? '' : ' off'}"><div class="aq-ico">${on ? sp.icon : '❔'}</div><div><b>${on ? esc(sp.name) : '???'}</b>
+      <div class="aq-desc">${on ? esc(AQ_DESC[sp.id] || '') : '아직 기증되지 않았어요'}</div>
+      ${on ? `<div class="tag-line">🏷️ ${tg ? esc(tagText(tg)) + '에 기증' : '기증 기록 없음 (예전 기증)'}</div>` : ''}</div></div>`;
+  }).join('');
+  m.classList.add('show');
+  SFX.ui();
+}
+
+// ---------------------------------------------------------------- 관람 카메라
+function aquaViewCamera(dt) {
+  const p = players && players[(isOnline() ? LOCAL_PID : 1) - 1];
+  const s = p && p.sit && p.sit.furn && p.sit.furn.aq && aqInRoom() && DESK.cam && !state.miniView ? p.sit.furn : null;
+  document.body.classList.toggle('aq-sit', !!s);
+  if (!s) { AQ3.cam = false; return; }
+  const T = AQ_TANKS.find((t) => t.id === s.aq);
+  const goal = AQ3._v.set(MUSEUM_ORIGIN.x + T.cx + 0.9, 2.65, MUSEUM_ORIGIN.z + 4.4);
+  if (!AQ3.cam) { AQ3.cam = true; AQ3.camPos.copy(camera.position); camera.getWorldDirection(AQ3.look); AQ3.look.multiplyScalar(8).add(camera.position); }
+  const k = Math.min(1, dt * 2.5);
+  AQ3.camPos.lerp(goal, k);
+  AQ3.look.lerp(new THREE.Vector3(MUSEUM_ORIGIN.x + T.cx, 1.75, MUSEUM_ORIGIN.z + T.z0), k);
+  camera.position.copy(AQ3.camPos);
+  camera.lookAt(AQ3.look);
+}
+
+// ---------------------------------------------------------------- 물속 소리
+function aqTapSound() {
+  const c = SFX.audioCtx && SFX.audioCtx(); if (!c) return;
+  const out = SFX.musicOut ? SFX.musicOut() : c.destination;
+  [0, 0.11].forEach((dl) => {
+    const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + dl;
+    o.type = 'triangle'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(700, t + 0.05);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.1);
+  });
+}
+function aqAmbientStart() {
+  const c = SFX.audioCtx && SFX.audioCtx(); if (!c || AQ3.snd) return;
+  const out = SFX.musicOut ? SFX.musicOut() : c.destination;
+  const master = c.createGain(); master.gain.value = 0; master.connect(out);
+  // 먹먹한 물소리: 갈색 잡음 → 낮은 대역만
+  const len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  let last = 0; for (let i = 0; i < len; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 3.2; }
+  const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+  const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+  const ng = c.createGain(); ng.gain.value = 0.5;
+  src.connect(lp); lp.connect(ng); ng.connect(master); src.start();
+  AQ3.snd = { c, master, src, next: c.currentTime + 1, bub: c.currentTime + 2, step: 0 };
+  master.gain.setTargetAtTime(0.55, c.currentTime, 1.2);
+}
+function aqAmbientStop() {
+  const S = AQ3.snd; if (!S) return;
+  S.master.gain.setTargetAtTime(0, S.c.currentTime, 0.5);
+  const src = S.src, m = S.master;
+  setTimeout(() => { try { src.stop(); m.disconnect(); } catch (e) {} }, 2500);
+  AQ3.snd = null;
+}
+const AQ_PIANO = [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]]; // Cmaj7 · Am · F · G
+function aqAmbientTick() {
+  const S = AQ3.snd; if (!S) return;
+  const c = S.c, now = c.currentTime;
+  if (now > S.next) { // 잔잔한 피아노: 코드 음을 천천히 하나씩
+    const ch = AQ_PIANO[Math.floor(S.step / 4) % 4], n = ch[S.step % 4] + (Math.random() < 0.3 ? 12 : 0);
+    const f = 261.63 * Math.pow(2, n / 12), t = now + 0.02;
+    [1, 2].forEach((h, i) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.value = f * h;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(i ? 0.025 : 0.09, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.6);
+      o.connect(g); g.connect(S.master); o.start(t); o.stop(t + 2.7);
+    });
+    S.step++; S.next = now + (S.step % 4 === 0 ? 1.6 : 0.8) + Math.random() * 0.3;
+  }
+  if (now > S.bub) { // 가끔 보글
+    for (let i = 0; i < 3; i++) {
+      const o = c.createOscillator(), g = c.createGain(), t = now + i * 0.07;
+      o.type = 'sine'; o.frequency.setValueAtTime(300 + Math.random() * 300, t); o.frequency.exponentialRampToValueAtTime(900 + Math.random() * 500, t + 0.06);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      o.connect(g); g.connect(S.master); o.start(t); o.stop(t + 0.08);
+    }
+    S.bub = now + 2 + Math.random() * 5;
+  }
+}
+function tickAqua3(dt) {
+  const inRoom = aqInRoom();
+  if (inRoom && !AQ3.snd) aqAmbientStart();
+  if (!inRoom && AQ3.snd) aqAmbientStop();
+  if (AQ3.snd) aqAmbientTick();
+  for (let i = AQ3.ripples.length - 1; i >= 0; i--) {
+    const r = AQ3.ripples[i]; r.t += dt;
+    if (r.t < 0) { r.m.visible = false; continue; }
+    r.m.visible = true;
+    r.m.scale.setScalar(1 + r.t * 9); r.m.material.opacity = Math.max(0, 0.8 * (1 - r.t / 0.8));
+    if (r.t > 0.8 || !inRoom) { scene.remove(r.m); r.m.geometry.dispose(); AQ3.ripples.splice(i, 1); }
+  }
 }

@@ -171,6 +171,7 @@ function isBlocked(x, z, radius) {
     if (rm === 'fish') {
       // 수족관: 뒤쪽 벽에 붙은 큰 수조 2개 + 앞 난간 (systems/aquarium.js)
       if (x < MUSEUM_ORIGIN.x - 9.9 + r || x > MUSEUM_ORIGIN.x + 9.9 - r || z < MUSEUM_ORIGIN.z - 1.9 + r || z > MUSEUM_ORIGIN.z + 6.0 - r) return true;
+      if (aqSeatsBlocked(x, z, r)) return true;
       return false;
     }
     if (rm === 'cafe') {

@@ -6,7 +6,7 @@
 const SEAT_TYPES = { bench: { seats: [-0.5, 0.5], y: 0.63 }, log: { seats: [-0.5, 0.5], y: 0.62 }, moon_chair: { seats: [0], y: 0.52 }, picnic_mat: { seats: [-0.5, 0.5], y: 0.3, lie: true },
   haybale: { seats: [0], y: 0.58 }, sunbed: { seats: [0], y: 0.45, lie: true, lieRot: true }, gazebo: { seats: [-0.42, 0.42], y: 0.55, lz: -0.82 } };
 // 앉을 수 있는 것: 놓은 가구 + 마을에 원래 있는 의자(광장·전망대·해변)
-function allSeats() { return typeof FIXED_SEATS !== 'undefined' ? state.placedFurniture.concat(FIXED_SEATS) : state.placedFurniture; }
+function allSeats() { if (state.insideMuseum) return typeof AQ3 !== 'undefined' && aqInRoom() ? AQ3.seats : []; return typeof FIXED_SEATS !== 'undefined' ? state.placedFurniture.concat(FIXED_SEATS) : state.placedFurniture; }
 function seatName(f) { return f.name || (FURNITURE_CATALOG[f.type] ? FURNITURE_CATALOG[f.type].name : '의자'); }
 
 function seatWorldPos(f, lx) {
@@ -36,8 +36,9 @@ function findSeatTarget(p) {
     });
     return pick;
   }
-  if (state.insideMuseum || state.insideShop) return null;
+  if (state.insideShop || (state.insideMuseum && !aqInRoom())) return null;
   if (p.sit) return { stand: true };
+  if (state.insideMuseum) { let best = null, bd = 1.7; allSeats().forEach((f) => { const d = dist2D(p.x, p.z, f.x, f.z); if (d > bd) return; SEAT_TYPES.bench.seats.forEach((lx, i) => { if (players.some((o) => o !== p && o.sit && o.sit.furn === f && o.sit.slot === i)) return; const w = seatWorldPos(f, lx); const dd = dist2D(p.x, p.z, w.x, w.z); if (!best || dd < best.dd) { best = { f, slot: i, w, y: SEAT_TYPES.bench.y, dd }; bd = d; } }); }); return best; }
   if (state.tool === 'decor') return null; // 가구를 든 상태에선 배치·회수가 먼저
   if (state.droppedItems.some((d) => dist2D(p.x, p.z, d.x, d.z) < 1.3)) return null; // 바로 옆 물건 줍기가 먼저
   { const dk = deskSeatTarget(p); if (dk) return dk; }

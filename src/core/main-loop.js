@@ -71,7 +71,8 @@ function tick(now) {
     camera.lookAt(camTargetUniform.value.x, camHeight + 1.58 + .32*openSky, camTargetUniform.value.z - 0.65);
   }
 
-  deskViewCamera(dt); // 책상에 앉으면 어깨 너머 시점 (systems/desk.js)
+  deskViewCamera(dt);
+  aquaViewCamera(dt); // 수족관 관람 벤치 (systems/aquarium.js) // 책상에 앉으면 어깨 너머 시점 (systems/desk.js)
   miniViewCamera(dt); // 미니 뷰: 캐릭터를 가까이 (systems/focus.js)
   skyViewCamera(dt); // 하늘 보기·망원경·돗자리 (world/night.js)
 

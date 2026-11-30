@@ -28,6 +28,8 @@ function getContextPrompt(p) {
       if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x + 4.6, MUSEUM_ORIGIN.z - 5.2) < 1.8) return '명화 전시실 들어가기';
       if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 6.8, MUSEUM_ORIGIN.z - 3.5) < 2.1) return '2층 천문대 올라가기';
       if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x + 6.8, MUSEUM_ORIGIN.z - 3.5) < 2.1) return '지하 카페 내려가기';
+    } else if (rm === 'fish') {
+      { const aq = aquaPrompt(p); if (aq) return aq; } // 유리 톡톡 · 명판 (systems/aquarium.js)
     } else if (rm === 'cafe') {
       if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 2.6, MUSEUM_ORIGIN.z - 1.5) < 2.4) return '사이폰 커피 마시기 (200벨)';
     } else if (rm === 'astro') {
@@ -135,6 +137,7 @@ function performAction(p) {
       if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x + 4.6, MUSEUM_ORIGIN.z - 5.2) < 1.8) { switchMuseumRoom('art'); return; }
       if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 6.8, MUSEUM_ORIGIN.z - 3.5) < 2.1) { switchMuseumRoom('astro'); return; }
       if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x + 6.8, MUSEUM_ORIGIN.z - 3.5) < 2.1) { switchMuseumRoom('cafe'); return; }
+    } else if (rm === 'fish' && tryAquaAction(p)) { return;
     } else if (rm === 'cafe' && dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 2.6, MUSEUM_ORIGIN.z - 1.5) < 2.4) {
       if (state.bells < 200) { showToast('☕ 커피 한 잔은 200벨입니다!'); return; }
       state.bells -= 200; updateHUD(); saveGame(); SFX.coin();

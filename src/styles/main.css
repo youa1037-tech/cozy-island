@@ -684,6 +684,11 @@
   .log-row { font-size: 13px; color: #5a3d2b; padding: 3px 0; border-bottom: 1px dotted #eadcc2; }
   .log-row:last-child { border-bottom: 0; }
   .log-row span { display: inline-block; min-width: 52px; color: #a08a6e; font-size: 11px; font-weight: 700; }
+  .aq-head { font-weight: 800; color: #5a3d2b; margin-bottom: 6px; }
+  .aq-row { display: flex; gap: 10px; align-items: flex-start; background: #fffaf0; border: 2px solid #e8d8b8; border-radius: 12px; padding: 7px 9px; margin-bottom: 6px; color: #5a3d2b; }
+  .aq-row.off { opacity: .55; border-style: dashed; }
+  .aq-ico { font-size: 24px; line-height: 1.2; }
+  .aq-desc { font-size: 12px; color: #6e5b47; }
   .log-title { font-weight: 800; color: #5a3d2b; font-size: 14px; margin-bottom: 4px; }
   .log-title small { font-size: 11px; color: #a08a6e; font-weight: 700; }
   .log-empty { font-size: 12px; color: #a08a6e; }
@@ -741,6 +746,7 @@
   /* 폰·태블릿: 작업 책상에 앉으면 책상과 캐릭터가 잘 보이게 UI를 줄임
      남는 것: 집중 칩 · 책상 칩 · 알림 · '일어나기' 안내(눌러서 일어남) */
   @media (pointer: coarse), (max-width: 900px) {
+    body.aq-sit .hud-top-left, body.aq-sit .hud-top-right, body.aq-sit .hud-bottom, body.aq-sit #bond-hud, body.aq-sit #net-badge, body.aq-sit [id^="ptag-"], body.aq-sit .touch-controls .dpad,
     body.desk-sit .hud-top-left, body.desk-sit .hud-top-right, body.desk-sit .hud-bottom, body.desk-sit #bond-hud,
     body.desk-sit #net-badge, body.desk-sit .touch-controls .dpad, body.desk-sit #touch-run, body.desk-sit #touch-social, body.desk-sit #touch-rot,
     body.desk-sit [id^="ptag-"] { opacity: 0 !important; pointer-events: none !important; transition: opacity .35s; }
