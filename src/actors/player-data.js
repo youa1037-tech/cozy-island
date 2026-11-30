@@ -28,9 +28,9 @@ function withPid(pid, fn) {
 }
 
 const SEASONS = [
-  { id: 'spring', name: '봄', icon: '🌸', grassBase: '#6dba4f', grassLight: '#7ec75e', grassDark: '#5eaa45', treeBroad: 0x5cbf55, treeFruit: 0x6ccb5c, treeCedar: 0x2f7d47, skyTop: '#3e96e8', skyMid: '#7bc6f7', skyHoriz: '#eef9ff', skyHex: 0x7bc6f7, fogHex: 0xb6e3fa },
-  { id: 'summer', name: '여름', icon: '🌿', grassBase: '#4f9f45', grassLight: '#5fae53', grassDark: '#428f3a', treeBroad: 0x3b9b42, treeFruit: 0x47a84d, treeCedar: 0x25693a, skyTop: '#2482e0', skyMid: '#5bb4f2', skyHoriz: '#dff5ff', skyHex: 0x5bb4f2, fogHex: 0x9cd6f7 },
-  { id: 'autumn', name: '가을', icon: '🍁', grassBase: '#b89440', grassLight: '#c8a64f', grassDark: '#a38032', treeBroad: 0xd97d36, treeFruit: 0xe3953b, treeCedar: 0x5c7538, skyTop: '#4c8fd6', skyMid: '#8ec0eb', skyHoriz: '#fff2db', skyHex: 0x8ec0eb, fogHex: 0xd9e6f0 },
+  { id: 'spring', name: '봄', icon: '🌸', grassBase: '#86bd66', grassLight: '#94c773', grassDark: '#79b05b', treeBroad: 0x6db862, treeFruit: 0x79c26b, treeCedar: 0x3b7a52, skyTop: '#3e96e8', skyMid: '#7bc6f7', skyHoriz: '#eef9ff', skyHex: 0x7bc6f7, fogHex: 0xb6e3fa },
+  { id: 'summer', name: '여름', icon: '🌿', grassBase: '#6aa95a', grassLight: '#77b466', grassDark: '#5f9d50', treeBroad: 0x4f9e4c, treeFruit: 0x5aa957, treeCedar: 0x2f6a46, skyTop: '#2482e0', skyMid: '#5bb4f2', skyHoriz: '#dff5ff', skyHex: 0x5bb4f2, fogHex: 0x9cd6f7 },
+  { id: 'autumn', name: '가을', icon: '🍁', grassBase: '#bda05e', grassLight: '#c8ad6b', grassDark: '#ae9152', treeBroad: 0xd58a4a, treeFruit: 0xdd9e50, treeCedar: 0x5f7745, skyTop: '#4c8fd6', skyMid: '#8ec0eb', skyHoriz: '#fff2db', skyHex: 0x8ec0eb, fogHex: 0xd9e6f0 },
   { id: 'winter', name: '겨울', icon: '❄️', grassBase: '#e4eff7', grassLight: '#f4faff', grassDark: '#cde0ee', treeBroad: 0xcbe0ed, treeFruit: 0xd8e9f5, treeCedar: 0x4f7a72, skyTop: '#6c9fd4', skyMid: '#a7c8eb', skyHoriz: '#f5f9ff', skyHex: 0xa7c8eb, fogHex: 0xd8e8f5 }
 ];
 const GRASS_PATTERNS = [
@@ -40,7 +40,7 @@ const GRASS_PATTERNS = [
 ];
 
 const TIME_MODES = [
-  { name: '낮', icon: '☀️', sky: 0x8fd3f5, fog: 0xbfe6f7, sunColor: 0xfff0d2, sunInt: 0.86, ambColor: 0xe2eef7, ambInt: 0.6, sunPos: [22, 44, 26] },
+  { name: '낮', icon: '☀️', sky: 0x8fd3f5, fog: 0xbfe6f7, sunColor: 0xffefd2, sunInt: 0.74, ambColor: 0xe6ecf2, ambInt: 0.56, sunPos: [22, 44, 26] },
   { name: '노을', icon: '🌇', sky: 0xf4a27e, fog: 0xf5b18a, sunColor: 0xffb36b, sunInt: 1.0, ambColor: 0xffd5b5, ambInt: 0.6, sunPos: [-34, 18, 20] },
   { name: '밤', icon: '🌙', sky: 0x1b2848, fog: 0x1f2e52, sunColor: 0xa9c6ff, sunInt: 0.55, ambColor: 0x3b4d7a, ambInt: 0.5, sunPos: [-18, 36, -14] }
 ];
