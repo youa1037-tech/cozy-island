@@ -188,6 +188,7 @@ function tryCatchBug(p) {
   if (isHost()) netFx({ k: 'bugGone', id: t.id, caught: 1 });
   const dex = S.dex[b.id] || (S.dex[b.id] = { n: 0, day: state.day });
   const first = dex.n === 0;
+  if (first) { dex.tag = tagNow(p.id); islandLog(`🦋 ${p.id}P가 ${b.icon} ${b.name}을(를) 처음 잡았어요`); }
   dex.n += 1;
   statInc('bugs');
   addHarvestItem('bug_' + b.id, b.name, b.icon, b.price);
@@ -232,6 +233,7 @@ function renderBugDex(body) {
     const hint = document.createElement('div'); hint.className = 'dex-hint';
     hint.textContent = `${kindName[b.kind]} · ${b.se ? b.se.map((s) => seName[s]).join('·') : '사계절'} · ${b.tm.map((t) => tmName[t]).join('·')}${b.rainy === true ? ' · 비 오는 날' : ''}`;
     card.append(ico, nm, info, hint);
+    if (has && d.tag) { const tg = document.createElement('div'); tg.className = 'tag-line'; tg.textContent = '🏷️ ' + tagText(d.tag); card.appendChild(tg); }
     grid.appendChild(card);
   });
   body.appendChild(grid);

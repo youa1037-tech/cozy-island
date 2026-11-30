@@ -64,6 +64,7 @@ function openBoardModal() {
     <div class="fc-row">${day(d, '오늘')}${day(d + 1, '내일')}${day(d + 2, '모레')}</div>
     <div class="board-tip">💡 내일: ${weatherTip(d + 1)}</div>
     <div class="board-news">${islandNews().map((t) => `<div>${t}</div>`).join('')}</div>
+    <div class="board-log"><div class="log-title">📜 섬 일지 <small>자동 기록</small></div>${islandLogHtml(8)}</div>
     <div class="board-notes-wrap"><div class="board-notes-title">📌 쪽지</div><div id="board-notes"></div>
       <textarea id="board-input" maxlength="40" rows="2" placeholder="친구에게 남길 말 (40자)"></textarea>
       <div class="board-post-row" id="board-post-row"></div></div>`;

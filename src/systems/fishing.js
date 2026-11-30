@@ -294,6 +294,7 @@ function landFish(p, f) {
   const cm = Math.round((sp.cm[0] + (sp.cm[1] - sp.cm[0]) * t) * 10) / 10;
   const dex = state.fishDex[sp.id] || (state.fishDex[sp.id] = { n: 0, best: 0, day: state.day });
   const first = dex.n === 0, record = !first && cm > dex.best;
+  if (first) { dex.tag = tagNow(); islandLog(`🎣 ${tgWho()}P가 ${sp.icon} ${sp.name}을(를) 처음 낚았어요`); }
   dex.n += 1;
   statInc('fish');
   if (cm > dex.best) dex.best = cm;
@@ -381,6 +382,7 @@ function openDexModal() {
     info.textContent = d && d.n ? `최고 ${d.best}cm · ${d.n}마리 · ${s.price.toLocaleString()}벨` : shadow;
     const hint = document.createElement('div'); hint.className = 'dex-hint'; hint.textContent = where;
     card.append(ico, nm, info, hint);
+    if (d && d.tag) { const tg = document.createElement('div'); tg.className = 'tag-line'; tg.textContent = '🏷️ ' + tagText(d.tag); card.appendChild(tg); }
     grid.appendChild(card);
   });
   body.appendChild(grid);

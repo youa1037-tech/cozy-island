@@ -196,8 +196,10 @@ function applyFocusReward(pid, minutes, session) {
   const full = Math.max(0, Math.min(minutes, FOCUS_FULL_MIN_PER_DAY - prevToday));
   const dn = typeof deskItemCount === 'function' ? deskItemCount(pid) : 0; // 책상 소품 하나당 +10%
   const bells = Math.round((full * FOCUS_BELLS_PER_MIN + (minutes - full) * FOCUS_BELLS_TIRED) * (1 + dn * 0.1));
-  state.bells += bells;
-  const got = [`💰${bells.toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`];
+  const tgb = tgFocusBonus(pid, minutes, bells); // 같이 집중 · 커피 (systems/together.js)
+  state.bells += bells + tgb.extra;
+  const got = [`💰${(bells + tgb.extra).toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`].concat(tgb.notes);
+  if (session || minutes >= 10) islandLog(`🍅 ${pid}P ${minutes}분 집중${tgb.co ? ' (둘이 같이)' : ''}`);
   if (session) {
     st.sessions += 1; st.today += 1;
     // 4회마다 한정 가구 확정, 그 밖엔 15%

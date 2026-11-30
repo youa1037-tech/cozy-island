@@ -3,6 +3,7 @@ function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
   { const fg = forestGatePrompt(p); if (fg) return fg; } // 관문 ↔ 숲길 (world/forest.js)
   { const yp = yardPrompt(p); if (yp) return yp; } // 우물·이정표·턴테이블·어항 등 (systems/yard-deco.js)
+  { const tg0 = togetherPrompt(p); if (tg0) return tg0; } // 커피·응원 (systems/together.js)
   { const tp0 = toyPrompt(p); if (tp0) return tp0; } // 민들레 · 불 쬐기 (systems/toys.js)
   { const np = netPrompt(p); if (np) return np; }
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
@@ -102,6 +103,7 @@ function performAction(p) {
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (tryYardAction(p)) return; // 소품 상호작용 (systems/yard-deco.js)
+  if (tryTogetherAction(p)) return; // 커피·응원 (systems/together.js)
   if (tryToyAction(p)) return; // 민들레 · 불 쬐기 (systems/toys.js)
   if (trySwingNet(p)) return; // 잠자리채: 친구 퐁 · 반딧불이 (systems/bugnet.js)
   if (!p.fishing && tryDeskPlaceAction(p)) return; // 책상 소품 올리기 · 몰래 두기 (systems/desk.js)

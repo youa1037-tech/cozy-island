@@ -372,6 +372,7 @@ function renderMuseumModal() {
         <div class="shop-icon">${item.icon}</div>
         <div>
           <div class="shop-name">${item.name} ${isDonated ? '<span style="color:#2d8a4e;font-size:12px;">✅ 전시 중</span>' : ''}</div>
+          ${isDonated && state.museumTags && state.museumTags[item.key] ? `<div class="tag-line">🏷️ ${tagText(state.museumTags[item.key])}에 기증</div>` : ''}
           <div class="shop-desc">${item.cat === 'fish' ? '수족관 전시' : item.cat === 'fossil' ? '화석관 전시' : '자연관 전시'} · 보유 ${hasCount}개</div>
         </div>
       </div>
@@ -389,6 +390,9 @@ function donateMuseum(key) {
       if (!item || isDonated || !inv || inv.count <= 0) return;
       inv.count -= 1;
       state.museumDonations[item.key] = true;
+      if (!state.museumTags || typeof state.museumTags !== 'object') state.museumTags = {};
+      state.museumTags[item.key] = tagNow(); // 누가 · 언제 · 날씨 (systems/together.js)
+      islandLog(`🏛️ ${tgWho()}P가 ${item.icon} ${item.name}을(를) 기증`);
       state.bells += 100;
       const newCount = Object.keys(state.museumDonations).length;
       if (newCount === MUSEUM_CATALOG.length) {

@@ -55,6 +55,7 @@ function tickToys(dt, elapsed) {
     const got = giveBoth({ b: set.b });
     statInc('sets');
     toastBoth(`${set.icon} ${set.name} 완성! 카탈로그 보상: ${got}`);
+    islandLog(`🪑 ${set.icon} ${set.name} 완성!`);
     sfxBoth('catchFish');
     players.forEach((p) => { if (p.visible) spawnBurst(p.x, groundHeightAt(p.x, p.z) + 2, p.z, 0xffd86b, 14); });
     updateHUD(); saveGame();

@@ -142,6 +142,7 @@ function tickGoals(dt) {
       SFX.harvest();
       players.forEach((p) => { if (p.visible) spawnHeartBurst(p, 6); });
       showToast(`🎯 섬 목표 달성! ${g.icon} ${g.t} → ${got}`);
+      islandLog(`🎯 섬 목표 달성: ${g.icon} ${g.t}`);
       updateHUD(); renderSubBar(); renderGoalsUI();
     }, i * 1400));
   }
