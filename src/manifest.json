@@ -50,6 +50,7 @@
   "systems/interior-deco.js",
   "systems/furn-collide.js",
   "systems/street-deco.js",
+  "systems/xmas-deco.js",
   "systems/yard-deco.js",
   "systems/mail.js",
   "systems/board.js",

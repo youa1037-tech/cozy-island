@@ -334,6 +334,7 @@ function netOnFx(f) {
     else if (f.k === 'bugGone') bugFxGone(f);
     else if (f.k === 'fw' || f.k === 'seeds' || f.k === 'cup') toyFx(f);
     else if (f.k === 'kick') streetFx(f);
+    else if (f.k === 'xmas') xmasFx(f);
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
