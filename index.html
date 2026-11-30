@@ -4329,6 +4329,7 @@
 }
 
   /* 물고기 도감 */
+  .set-note { font-size: 11.5px; color: #8a7358; }
   .board-events { margin: 0 0 10px; background: #fff4e8; border: 2px solid #f0c9a0; border-radius: 12px; padding: 8px 10px; }
   .ev-row { display: flex; gap: 8px; align-items: flex-start; padding: 5px 0; border-bottom: 1px dotted #eadcc2; color: #5a3d2b; font-size: 13px; }
   .ev-row:last-child { border-bottom: 0; }
@@ -12433,6 +12434,7 @@ function buildSavePayload() {
       islandLog: state.islandLog || [],
       museumTags: state.museumTags || {},
       events: state.events || {},
+      clock: state.clock || null,
       focusStats: state.focusStats || {},
       desks: state.desks || {},
       deskPrize: state.deskPrize || {},
@@ -12523,6 +12525,7 @@ function applySaveData(data) {
     if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
     state.bugs = data.bugs && typeof data.bugs === 'object' ? data.bugs : {};
     state.islandLog = Array.isArray(data.islandLog) ? data.islandLog.slice(-30) : [];
+    state.clock = data.clock && typeof data.clock === 'object' ? data.clock : null;
     ['catalog', 'catalogSets', 'toys', 'together', 'museumTags', 'events'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.watchKit) state.watchKit = 1;
@@ -12640,7 +12643,7 @@ function sanitizeSave(d) {
   if (isObj(d.houses)) ['1P', '2P'].forEach((k) => { if (isObj(d.houses[k])) d.houses[k].furniture = furnList(d.houses[k].furniture, k + ' 집 가구'); });
   if (d.plots !== undefined && !Array.isArray(d.plots)) { d.plots = []; fix('밭'); }
   if (Array.isArray(d.plots)) d.plots = d.plots.filter((pl) => isObj(pl) && Number.isInteger(pl.gx) && Number.isInteger(pl.gz));
-  ['desks', 'deskPrize', 'yard', 'fortune', 'focusStats', 'fishDex', 'bugs', 'catalog', 'catalogSets', 'toys', 'together', 'islandLog', 'museumTags', 'events', 'stats', 'goals'].forEach((k) => { if (d[k] !== undefined && !isObj(d[k])) { d[k] = {}; fix(k); } });
+  ['desks', 'deskPrize', 'yard', 'fortune', 'focusStats', 'fishDex', 'bugs', 'catalog', 'catalogSets', 'toys', 'together', 'islandLog', 'museumTags', 'events', 'clock', 'stats', 'goals'].forEach((k) => { if (d[k] !== undefined && !isObj(d[k])) { d[k] = {}; fix(k); } });
   if (isObj(d.desks)) Object.keys(d.desks).forEach((k) => { const v = d.desks[k]; if (!isObj(v) || !Array.isArray(v.s)) { delete d.desks[k]; fix('책상'); } });
   if (!Array.isArray(d.boardNotes)) { if (d.boardNotes !== undefined) fix('게시판'); d.boardNotes = []; }
   d.boardNotes = d.boardNotes.filter((n) => isObj(n) && typeof n.t === 'string').slice(-8);
@@ -16111,6 +16114,9 @@ function renderSettings() {
   const T = TIME_MODES[state.timeIndex];
   sec('📅 날짜 (시험용 · 현실 기념일 행사)');
   eventsSettingsRow(row, btn);
+  sec('🕰️ 섬 시간 흐름');
+  row(`켜 두면 낮 → 노을 → 밤 · ${dayClockLeftText()}`, seg([['off', '끔'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], DAYCLK.speed, (v) => { setDaySpeed(v); SFX.ui(); }));
+  row('', (() => { const s = document.createElement('span'); s.className = 'set-note'; s.textContent = '느리게: 낮 60분·노을 20분 / 보통: 30분·10분 / 빠르게: 10분·4분 · 밤은 자면 끝나요'; return s; })());
   sec('⏰ 섬 시간 (시험용)');
   row(`지금: ${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대 바꾸기', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
 }
@@ -16715,7 +16721,8 @@ function tick(now) {
   tickToys(dt, elapsed);
   tickTogether(dt, elapsed);
   tickInteriorDeco(dt, elapsed);
-  tickEvents(dt, elapsed); // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
+  tickEvents(dt, elapsed);
+  tickDayClock(dt); // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
@@ -20955,6 +20962,47 @@ function eventsSettingsRow(row, btn) {
     state.day = target - 1; pressMoved('btn-nextday'); if (se === 1) state.timeIndex = 2; setTimeout(renderSettings, 60);
   })));
   row('섬 축제로 건너뛰기', w2);
+}
+
+// ---- src/systems/day-clock.js ----
+// ============================================================================
+// [섬 시계] 켜 두면 시간이 흘러 낮 → 노을 → 밤
+//  - 밤이 되면 거기서 멈춤 (자고 일어나면 다음 날 아침, 지금과 같은 하루 흐름)
+//  - 빠르기: 설정 → '섬 시간 흐름' (끔 / 느리게 / 보통 / 빠르게), 이 기기에 저장
+//  - 손으로 시간대를 바꾸면 그 시간대의 처음부터 다시 셈
+//  - 온라인: 방장(1P) 기기에서만 흐르고 시간대는 스냅샷으로 따라감
+// ============================================================================
+const DAY_SPEEDS = { off: null, slow: [60, 20], normal: [30, 10], fast: [10, 4] }; // [낮 분, 노을 분]
+const DAYCLK = { speed: 'normal', seen: null, t: 0 };
+try { const v = localStorage.getItem('cozy-day-speed'); if (v && v in DAY_SPEEDS) DAYCLK.speed = v; } catch (e) {}
+function setDaySpeed(v) { DAYCLK.speed = v; try { localStorage.setItem('cozy-day-speed', v); } catch (e) {} }
+function dayClockObj() { if (!state.clock || typeof state.clock !== 'object') state.clock = { day: state.day, ti: state.timeIndex, sec: 0 }; return state.clock; }
+function tickDayClock(dt) {
+  if (title.on || (typeof isGuest === 'function' && isGuest())) return;
+  const S = DAY_SPEEDS[DAYCLK.speed];
+  const C = dayClockObj();
+  if (C.day !== state.day || C.ti !== state.timeIndex) { C.day = state.day; C.ti = state.timeIndex; C.sec = 0; } // 새 날이거나 손으로 바꿈
+  if (!S || state.timeIndex >= 2) return;
+  C.sec += Math.min(dt, 1);
+  DAYCLK.t += dt;
+  if (DAYCLK.t > 15) { DAYCLK.t = 0; saveGame(); } // 가끔 저장 (껐다 켜도 이어서)
+  const limit = S[state.timeIndex] * 60;
+  if (state.timeIndex === 0 && C.sec > limit - 60 && !C.warned) { C.warned = 1; showToast('🌇 곧 해가 지기 시작해요'); }
+  if (C.sec < limit) return;
+  state.timeIndex += 1;
+  C.ti = state.timeIndex; C.sec = 0; C.warned = 0;
+  applyTimeMode();
+  SFX.ui();
+  showToast(state.timeIndex === 1 ? '🌇 노을이 지고 있어요' : '🌙 밤이 됐어요 · 침대에서 자면 다음 날 아침이에요');
+  if (state.timeIndex === 2) islandLog(`🌙 ${state.day}일차 밤이 됐어요`);
+  saveGame();
+}
+function dayClockLeftText() {
+  const S = DAY_SPEEDS[DAYCLK.speed];
+  if (!S) return '흐르지 않아요';
+  if (state.timeIndex >= 2) return '밤 (자면 다음 날)';
+  const left = Math.max(0, Math.ceil((S[state.timeIndex] * 60 - dayClockObj().sec) / 60));
+  return `${state.timeIndex === 0 ? '노을' : '밤'}까지 약 ${left}분`;
 }
 
 // ---- src/systems/yard-deco.js ----
