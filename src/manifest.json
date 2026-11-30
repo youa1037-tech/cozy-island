@@ -16,6 +16,7 @@
   "systems/museum.js",
   "systems/house-interior.js",
   "systems/save.js",
+  "systems/cloud-save.js",
   "systems/interaction.js",
   "world/time-season.js",
   "ui/pocket-shop-ui.js",
@@ -24,6 +25,7 @@
   "core/main-loop.js",
   "systems/shop-interior.js",
   "systems/daily.js",
+  "systems/bench.js",
   "actors/social.js",
   "online/net.js",
   "core/bootstrap.js"

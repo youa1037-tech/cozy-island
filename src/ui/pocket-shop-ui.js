@@ -92,6 +92,10 @@ function pocketActions(e) {
     acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });
     return acts;
   }
+  // 공유 섬에서 친구가 없을 때: 선물 상자로 두고 가기 (다음 접속 때 친구가 발견)
+  if (e.category !== 'tool' && e.itemId !== 'ring' && typeof CLOUD !== 'undefined' && CLOUD.ok && !bothActive() && !isGuest()) {
+    acts.push({ label: '🎁 친구에게 선물로 두고 가기', run: () => { if (leaveGiftFor(e)) closeBagModal(); else { pocketUI.menuOpen = false; renderBag(); } } });
+  }
   if (e.category === 'tool') {
     if (isEquipped(e)) acts.push({ label: '집어넣기', run: () => { selectTool('none'); closeBagModal(); } });
     else acts.push({ label: '손에 들기', run: () => { selectTool(e.itemId); closeBagModal(); } });

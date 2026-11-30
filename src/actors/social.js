@@ -74,8 +74,8 @@ function addBond(src, amount, dailyCap) {
     const L = BOND_LEVELS[after];
     SFX.harvest();
     players.forEach((p) => spawnHeartBurst(p, 10));
-    showToast(`💞 호감도 Lv${after} '${L.name}'! ${BOND_UNLOCK_TEXT[after] || ''}`);
-    if (isHost()) netFx({ k: 'toast', msg: `💞 호감도 Lv${after} '${L.name}'! ${BOND_UNLOCK_TEXT[after] || ''}` });
+    showToast(`💞 두 사람은 이제 '${L.name}'! ${BOND_UNLOCK_TEXT[after] || ''}`);
+    if (isHost()) netFx({ k: 'toast', msg: `💞 두 사람은 이제 '${L.name}'! ${BOND_UNLOCK_TEXT[after] || ''}` });
   }
   saveGameSoon();
   return add;
@@ -122,16 +122,8 @@ function updateBondHUD(flash) {
   el.classList.toggle('show', !!state.coop);
   const lv = bondLevel();
   const L = BOND_LEVELS[lv];
-  document.getElementById('bond-name').textContent = lv === 5 ? '커플 💍' : `Lv${lv} ${L.name}`;
-  let pct = 100, txt = state.bond.points + '';
-  if (lv < 4) {
-    const lo = L.min, hi = BOND_LEVELS[lv + 1].min;
-    pct = Math.round(((state.bond.points - lo) / (hi - lo)) * 100);
-    txt = `${state.bond.points}/${hi}`;
-  } else if (lv === 4) { txt = '반지를 건네 보세요'; }
-  else { txt = '♥ ' + state.bond.points; }
-  document.getElementById('bond-fill').style.width = pct + '%';
-  document.getElementById('bond-num').textContent = txt;
+  // 호감도 숫자·게이지는 숨기고 지금 사이(단계 이름)만 보여 줌
+  document.getElementById('bond-name').textContent = lv === 5 ? '커플 💍' : L.name;
   if (flash) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
 }
 
@@ -372,7 +364,7 @@ function socialMenuItems(pid) {
     if (p.link && A.kind === 'req') return;
     const locked = lv < A.lv;
     let label = `${A.icon} ${A.name}`;
-    if (locked) label = `🔒 ${A.name} <small>Lv${A.lv} ${BOND_LEVELS[A.lv].name}</small>`;
+    if (locked) label = `🔒 ${A.name} <small>${BOND_LEVELS[A.lv].name}부터</small>`;
     if (A.id === 'ring' && !locked && !withPid(pid, () => (state.inventory.harvest.ring || {}).count > 0)) label = `💍 반지 주기 <small>상점에서 사 오기</small>`;
     items.push({ id: A.id, label, ok: !locked });
   });
@@ -646,15 +638,35 @@ function setupTitle(loaded) {
   players[1].x = px + 0.7; players[1].z = pz + 3.4;
   players[1].group.visible = true;
   title.items = [];
-  title.items.push({ id: 'solo', label: loaded ? '🙂 혼자서 이어하기' : '🙂 혼자서 시작', sub: '' });
-  title.items.push({ id: 'duo', label: loaded ? '👥 둘이서 이어하기' : '👥 둘이서 시작', sub: '한 키보드로 2인' });
-  title.items.push({ id: 'online', label: '🌐 온라인으로 같이하기', sub: '각자 기기로' });
+  const shared = typeof CLOUD !== 'undefined' && CLOUD.ok;
+  const seat = shared ? CLOUD.seat : 1;
+  const live = shared ? CLOUD.live : null;
+  const who = document.getElementById('title-who');
+  who.textContent = '';
+  if (shared && seat === 0) {
+    // 자리가 다 찬 섬: 구경만 (1P가 열어 둔 방에 2P로 들어가는 건 막지 않음)
+    who.textContent = '이 섬은 이미 두 사람이 살고 있어요';
+  }
+  if (live && live.seat === 1 && live.room && seat !== 1) {
+    title.items.push({ id: 'joinlive', label: '💞 1P와 같이 놀기', sub: '지금 섬에 있어요', room: live.room });
+  } else if (live && live.seat && live.seat !== seat) {
+    who.textContent = `${live.seat}P가 지금 혼자 섬에 있어요 · 나가면 들어올 수 있어요`;
+  }
+  if (seat !== 0) {
+    const meLabel = shared ? `${seat}P로 ` : '';
+    title.items.push({ id: 'solo', label: live && live.seat !== seat && !(live.room && seat !== 1) ? '🙂 그래도 들어가기' : (loaded ? `🙂 ${meLabel}섬에 들어가기` : `🙂 ${meLabel}시작하기`), sub: live && live.seat !== seat ? '따로 놀면 나중에 저장한 쪽이 남아요' : shared && seat === 1 ? '친구가 들어올 수 있게 열어 둬요' : '' });
+  }
+  if (seat === 1) title.items.push({ id: 'duo', label: loaded ? '👥 둘이서 이어하기' : '👥 둘이서 시작', sub: '한 키보드로 2인' });
+  if (!shared) title.items.push({ id: 'online', label: '🌐 온라인으로 같이하기', sub: '각자 기기로' });
+  title.idx = 0;
   title.links = [{ id: 'help', label: '📖 조작법' }];
-  if (loaded) title.links.push({ id: 'new', label: '🗑️ 새로 시작' });
+  if (shared && seat !== 1) title.links.push({ id: 'online', label: '🔢 방 번호로 들어가기' });
+  if (loaded && seat === 1) title.links.push({ id: 'new', label: '🗑️ 섬 새로 시작' });
   const sv = document.getElementById('title-save');
   if (loaded) {
-    sv.textContent = `💾 ${state.day}일차 · 1P ${state.pdata[1].bells.toLocaleString()}벨 · 💞 ${BOND_LEVELS[bondLevel()].name}`;
-  } else sv.textContent = '';
+    const meSeat = seat === 2 ? 2 : 1;
+    sv.textContent = `${shared ? '☁️ 우리 섬' : '💾'} ${state.day}일차 · ${meSeat}P ${state.pdata[meSeat].bells.toLocaleString()}벨 · 💞 ${BOND_LEVELS[bondLevel()].name}`;
+  } else sv.textContent = shared ? '☁️ 새 섬이에요' : '';
   const touch = matchMedia('(pointer: coarse)').matches;
   document.getElementById('title-foot').textContent = touch ? '눌러서 시작' : '방향키로 고르고 E · Enter로 시작';
   renderTitle();
@@ -688,6 +700,7 @@ function renderTitle() {
   box.appendChild(wrap);
 }
 function titleKey(k) {
+  if (setupTitle.pending || !titleAll().length) return;
   if (document.getElementById('title-online').classList.contains('show')) { if (k === 'escape') netShowPanel(false); return; }
   const conf = document.getElementById('title-confirm');
   if (conf.classList.contains('show')) {
@@ -705,7 +718,12 @@ function titleChoose(id) {
   if (id === 'help') { document.getElementById('help-modal').classList.add('show'); return; }
   if (id === 'new') { document.getElementById('title-confirm').classList.add('show'); return; }
   if (id === 'online') { netShowPanel(true); document.getElementById('to-status').textContent = ''; return; }
+  if (id === 'joinlive') { const it = title.items.find((x) => x.id === 'joinlive'); netJoin(it.room); return; }
+  const shared = typeof CLOUD !== 'undefined' && CLOUD.ok;
+  if (id === 'solo' && shared && CLOUD.seat === 1) { netHostStart(true); return; } // 친구가 들어올 수 있게 방을 열어 둠
+  if (shared && CLOUD.seat === 2 && !CLOUD.swapped) swapSeatBodies(); // 2P 자리: 2P 캐릭터·주머니로 혼자 놀기
   startGame(id === 'duo');
+  if (shared) cloudEnterIsland(null);
 }
 function startGame(duo) {
   if (!title.on) return;

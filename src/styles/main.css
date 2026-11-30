@@ -416,6 +416,13 @@
   .bh-bar { width: 90px; height: 9px; border-radius: 9px; background: #f6d9e1; overflow: hidden; }
   #bond-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff8fb1, #ff5c8a); border-radius: 9px; transition: width 0.4s; }
   #bond-num { font-size: 11px; color: #c06a87; }
+  #cloud-badge { position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 22; padding: 5px 12px; border-radius: 999px;
+    background: rgba(255, 250, 235, 0.92); color: #6b5638; font-size: 11.5px; font-weight: 800; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  #cloud-badge.show { opacity: 1; }
+  #cloud-badge.err { color: #b0644a; }
+  #game-wrap.on-title #cloud-badge { display: none; }
+  .title-who { font-size: 12px; font-weight: 800; color: #6b5638; background: rgba(255, 244, 246, 0.92); border-radius: 999px; padding: 4px 14px; }
+  .title-who:empty { display: none; }
   #social-layer { position: absolute; inset: 0; pointer-events: none; z-index: 23; }
   .ptag, .pbub, .pmenu { position: absolute; left: 0; top: 0; display: none; will-change: transform; }
   .ptag {

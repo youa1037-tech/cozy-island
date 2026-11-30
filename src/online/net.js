@@ -131,7 +131,7 @@ function netSections() {
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
     fossils: state.fossilSpots.map((x) => x.dug ? 1 : 0),
-    drops: state.droppedItems.map((d) => [d.id, d.category, d.itemId, d.customItemObj, +d.x.toFixed(2), +d.z.toFixed(2)]),
+    drops: state.droppedItems.map((d) => [d.id, d.category, d.itemId, d.customItemObj, +d.x.toFixed(2), +d.z.toFixed(2), d.gift || null]),
     inside: whereKey(),
     social: {
       req: social.req ? { from: social.req.from, to: social.req.to, type: social.req.type } : null,
@@ -177,6 +177,8 @@ function netApplySnapshot(sn) {
         mesh.position.set(x, groundHeightAt(x, z), z); mesh.rotation.y = rot; scene.add(mesh);
         return { id: Math.random(), type, x, z, rot, mesh };
       });
+      // 앉아 있던 벤치 객체가 새로 만들어졌으니 위치로 다시 연결
+      players.forEach((p) => { if (p.sit && p.sit.furn) p.sit.furn = state.placedFurniture.find((f) => dist2D(f.x, f.z, p.sit.furn.x, p.sit.furn.z) < 0.05) || null; });
     }
     if (sn.museum) state.museumDonations = sn.museum;
     if (sn.shopToday) { state.shopToday = sn.shopToday; if (state.insideShop) buildShopInterior(); }
@@ -190,8 +192,8 @@ function netApplySnapshot(sn) {
         if (want.has(d.id)) { want.delete(d.id); return true; }
         scene.remove(d.mesh); disposeGeometries(d.mesh); return false;
       });
-      want.forEach(([id, cat, itemId, obj, x, z]) => {
-        spawnDroppedItem(cat, itemId, x, z, obj || undefined);
+      want.forEach(([id, cat, itemId, obj, x, z, gift]) => {
+        spawnDroppedItem(cat, itemId, x, z, obj || undefined, gift || null);
         state.droppedItems[state.droppedItems.length - 1].id = id;
       });
     }
@@ -267,7 +269,7 @@ function netPosePayload(both) {
   const pack = (pl) => ({ x: +pl.x.toFixed(3), z: +pl.z.toFixed(3), r: +pl.rotY.toFixed(3), mv: pl.wasMoving ? 1 : 0 });
   const me = players[LOCAL_PID - 1];
   const sel = { tool: state.pdata[LOCAL_PID].tool, s: state.pdata[LOCAL_PID].selectedSeed, f: state.pdata[LOCAL_PID].selectedFurniture, rot: state.pdata[LOCAL_PID].decorRotation };
-  const out = { pid: LOCAL_PID, w: whereKey(), me: pack(me), in: NET.localInput || [0, 0], sel };
+  const out = { pid: LOCAL_PID, w: whereKey(), me: pack(me), in: NET.localInput || [0, 0], sel, sit: sitPayload(me) };
   if (both && isHost()) out.p2 = pack(players[1]);
   return out;
 }
@@ -279,6 +281,7 @@ function netOnPose(p) {
   sd.tool = p.sel.tool; sd.selectedSeed = p.sel.s; sd.selectedFurniture = p.sel.f; sd.decorRotation = p.sel.rot;
   if (p.w !== whereKey()) return; // 건물 드나드는 중엔 무시
   pl.netTarget = p.me;
+  applyRemoteSit(pl, p.sit || null);
   if (isHost()) NET.remoteInput = p.in || [0, 0];
   // 손잡기·업기 중이면 손님은 방장이 계산한 내 위치를 따름
   if (isGuest() && p.p2) players[1].netTarget = p.p2;
@@ -359,7 +362,11 @@ function netInstallGuestHooks() {
   const O = NET.orig;
   ['playAnim', 'spawnBurst', 'setBubble', 'openShopModal', 'openMuseumModal', 'openBagModal'].forEach((n) => { O[n] = window[n]; });
   const fwd = (name, fn) => { O[name] = window[name]; window[name] = function (...args) { if (NET.applying) return O[name].apply(this, args); return fn(...args); }; };
-  fwd('performAction', (p) => { if (p && p.id === 2) netRpc('act'); });
+  fwd('performAction', (p) => {
+    if (!p || p.id !== 2) return;
+    if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
+    netRpc('act');
+  });
   fwd('dropPocketItem', (sel) => { netRpc('drop', [sel.key]); pocketUI.menuOpen = false; closeBagModal(); });
   fwd('confirmPocketSell', () => { netRpc('sell', [Array.from(pocketUI.picked)]); pocketUI.picked = new Set(); renderBag(); });
   fwd('wrapGift', (from, e) => { if (social.gifts[1]) { showToast('1P가 아직 전에 준 선물을 안 열었어요!'); return false; } netRpc('gift', [e.key]); return true; });
@@ -446,7 +453,9 @@ function netShowPanel(show) {
   document.getElementById('title-online').classList.toggle('show', show);
   document.getElementById('title-menu').style.display = show ? 'none' : '';
 }
-function netHostStart() {
+// quiet: 공유 섬에서 '혼자서'를 골랐을 때 — 친구가 들어올 수 있게 조용히 방을 열고, 실패해도 그냥 혼자 시작
+function netHostStart(quiet) {
+  quiet = quiet === true;
   const code = netRoomCode();
   const st = document.getElementById('to-status');
   st.textContent = '방을 여는 중…';
@@ -456,12 +465,20 @@ function netHostStart() {
     netShowPanel(false);
     startGame(false);
     updateNetBadge();
-    setTimeout(() => showToast(`🌐 방 번호 ${code} — 친구가 '방 들어가기'에 입력하면 함께 놀 수 있어요`), 1400);
-  }, (err) => { st.textContent = '연결에 실패했어요. 인터넷 연결을 확인해 주세요 (' + err + ')'; NET.mode = 'off'; });
+    if (typeof cloudEnterIsland === 'function') cloudEnterIsland(code);
+    setTimeout(() => showToast(quiet
+      ? `🌐 친구가 타이틀에서 '같이 놀기'를 누르면 바로 들어와요 (방 ${code})`
+      : `🌐 방 번호 ${code} — 친구가 '방 들어가기'에 입력하면 함께 놀 수 있어요`), 1400);
+  }, (err) => {
+    NET.mode = 'off';
+    if (quiet) { netShowPanel(false); startGame(false); if (typeof cloudEnterIsland === 'function') cloudEnterIsland(null); return; }
+    st.textContent = '연결에 실패했어요. 인터넷 연결을 확인해 주세요 (' + err + ')';
+  });
 }
-function netJoin() {
+function netJoin(direct) {
   const inp = document.getElementById('to-code');
-  const code = (inp.value || '').trim().toUpperCase();
+  const code = (typeof direct === 'string' ? direct : (inp.value || '')).trim().toUpperCase();
+  if (typeof direct === 'string') netShowPanel(true);
   const st = document.getElementById('to-status');
   if (code.length !== 4) { st.textContent = '방 번호 4자리를 입력해 주세요'; return; }
   st.textContent = `${code} 방을 찾는 중…`;
