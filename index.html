@@ -8827,6 +8827,7 @@ function buildFurnitureMesh(type) {
       g.add(leg);
     });
     g.add(cab, scr, dial, antL, antR);
+    g.scale.setScalar(1.3); // 같이 보기용으로 조금 크게
   } else if (type === 'fireplace') {
     const brick = makeMat(0xb85e49);
     const hearth = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.45, 0.85), brick);
@@ -8854,18 +8855,18 @@ function buildFurnitureMesh(type) {
   } else if (type === 'projector') {
     // 뒤쪽(-z)에 스크린, 앞쪽(+z) 받침대 위에 프로젝터 → 스크린은 +z(카메라 쪽)를 봄
     const pole = makeMat(0x4a4f55);
-    [-1.36, 1.36].forEach((x) => {
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.45, 8), pole);
-      p.position.set(x, 1.22, -0.8); p.castShadow = true;
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.12), pole);
+    [-1.76, 1.76].forEach((x) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.95, 8), pole);
+      p.position.set(x, 1.47, -0.8); p.castShadow = true;
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.05, 0.14), pole);
       foot.position.set(x, 0.03, -0.8);
       g.add(p, foot);
     });
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.66, 1.58, 0.05), makeMat(0x2b2f36));
-    frame.position.set(0, 1.62, -0.84); frame.castShadow = true;
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.35), new THREE.MeshBasicMaterial({ color: 0xf3f2ea }));
-    scr.position.set(0, 1.62, -0.81);
-    scr.userData.watchScreen = { w: 2.4, h: 1.35, front: 0.001 };
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(3.46, 2.04, 0.05), makeMat(0x2b2f36));
+    frame.position.set(0, 1.95, -0.84); frame.castShadow = true;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.8), new THREE.MeshBasicMaterial({ color: 0xf3f2ea }));
+    scr.position.set(0, 1.95, -0.81);
+    scr.userData.watchScreen = { w: 3.2, h: 1.8, front: 0.001 };
     const stool = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.56, 0.5), makeMat(0xb98a5a));
     stool.position.set(0, 0.28, 0.95); stool.castShadow = true;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.34), makeMat(0xe6e9ec));
@@ -8874,8 +8875,8 @@ function buildFurnitureMesh(type) {
     lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.66, 0.76);
     // 재생 중에만 보이는 빛줄기
     // 원뿔 꼭짓점(+y)이 렌즈 쪽, 넓은 밑면이 스크린 쪽이 되도록 눕힘 (렌즈 → 스크린 가운데)
-    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.84, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
-    beam.rotation.x = 2.11; beam.position.set(0, 1.14, -0.03);
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.03, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+    beam.rotation.x = 2.26; beam.position.set(0, 1.3, -0.03);
     beam.userData.beam = true; beam.visible = false;
     g.add(frame, scr, stool, box, lens, beam);
   } else if (type === 'tomato_timer') {
@@ -11921,7 +11922,13 @@ function tickWatch(dt) {
         x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py);
       });
       show = vis && x1 > 0 && y1 > 0 && x0 < window.innerWidth && y0 < window.innerHeight && x1 - x0 > 24;
-      if (show) Object.assign(W.el.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' });
+      if (show) {
+        // 너무 작게 보이면 화면 가운데를 기준으로 최소 260px(16:9)까지 키움
+        let w = x1 - x0, h = y1 - y0;
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        if (w < 260) { w = 260; h = Math.max(h, w * 9 / 16); }
+        Object.assign(W.el.style, { left: (cx - w / 2) + 'px', top: (cy - h / 2) + 'px', width: w + 'px', height: h + 'px' });
+      }
     }
   }
   W.el.style.display = show && !modal ? 'block' : 'none';
