@@ -34,6 +34,7 @@
   "systems/watch.js",
   "world/time-season.js",
   "render/indoor-light.js",
+  "render/perf.js",
   "world/weather.js",
   "ui/pocket-shop-ui.js",
   "ui/touch-joy.js",

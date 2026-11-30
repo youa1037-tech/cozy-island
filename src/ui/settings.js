@@ -51,6 +51,7 @@ function renderSettings() {
   row('화면 느낌', seg([['hd', '포근'], ['retro', '레트로'], ['ds', 'DS']], state.renderMode, (m) => { setRenderMode(m); SFX.ui(); }));
   row('지평선', btn(state.curveWorld ? '🌍 둥글게' : '평평하게', () => pressMoved('btn-curve'), state.curveWorld));
   const mapHidden = document.getElementById('minimap-card').classList.contains('collapsed');
+  row('절전 모드 (30프레임)', btn(PERF_FPS.saver ? '🔋 켜짐' : '꺼짐', () => { setSaver(!PERF_FPS.saver); SFX.ui(); setTimeout(renderSettings, 30); }, PERF_FPS.saver));
   row('실내 조명', seg([['bright', '밝게'], ['normal', '보통'], ['mood', '무드']], INDOOR.mode, (v) => { setIndoorMode(v); SFX.ui(); }));
   row('미니맵', btn(mapHidden ? '숨김' : '🗺️ 보임', () => pressMoved('btn-map-toggle'), !mapHidden));
   row('책상에 앉으면', btn(DESK.cam ? '🎥 책상 시점' : '그대로', () => { toggleDeskCam(); setTimeout(renderSettings, 30); }, DESK.cam));

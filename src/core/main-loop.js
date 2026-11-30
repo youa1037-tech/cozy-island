@@ -15,8 +15,11 @@ function indoorFollowX(p, originX, limit, pt, dt) {
 }
 let _lastPrompt = null;
 let minimapTimer = 0;
+let _lastDraw = 0;
 function tick(now) {
   rafId = requestAnimationFrame(tick);
+  if (now - _lastDraw < perfFrameGap()) return; // 120Hz 화면·쉬는 중엔 덜 그림 (render/perf.js)
+  _lastDraw = now;
   const dt = Math.min(0.05, (now - prevTime) / 1000 || 0.016);
   prevTime = now;
   const elapsed = now * 0.001;
@@ -211,6 +214,8 @@ function tick(now) {
   nightPoolTimer -= dt;
   if (nightPoolTimer <= 0) { nightPoolTimer = 0.35; updateNightPool(); }
 
+  perfShadowTick();
+  perfTick(dt); // 빛 묶기 · 먼 소품 숨기기 (render/perf.js)
   renderer.render(scene, camera);
 
   minimapTimer -= dt;
