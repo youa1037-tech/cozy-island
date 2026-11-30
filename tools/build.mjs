@@ -39,7 +39,7 @@ const sb = read('vendor/supabase-js.2.45.4.umd.js').replace(
   'if(!e)e="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";'
 );
 put('@@SUPABASE@@', inlineScript(sb));
-put('@@LOGO@@',read('assets/ui/title.png',null).toString('base64'));
+// 타이틀 제목 글씨(assets/ui/title.png)는 뺌
 put('@@BLOB@@', model('chestnut'));
 put('@@NOIR@@', model('noir'));
 
