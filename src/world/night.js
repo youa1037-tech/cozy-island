@@ -212,7 +212,7 @@ function spawnMeteor() {
 }
 function canWish() {
   const d = state.daily;
-  return performance.now() < SKYN.wishUntil && isNightNow() && isOutdoors() && d && (d.wishes || 0) < 5;
+  return !!SKYN.view && performance.now() < SKYN.wishUntil && isNightNow() && isOutdoors() && d && (d.wishes || 0) < 5;
 }
 function tryWishAction(p) {
   if (!canWish()) return false;
@@ -418,7 +418,7 @@ function tickNight(dt, elapsed) {
     if (SKYN.notified !== key) {
       SKYN.notified = key;
       const notes = [`🌙 오늘 밤은 ${MOON_NAMES[ph]}`];
-      if (isShowerNight(state.day)) notes.push('🌠 유성우가 쏟아지는 밤! 별똥별에 E로 소원을 빌어요');
+      if (isShowerNight(state.day)) notes.push('🌠 유성우가 쏟아지는 밤! 하늘을 보면서 별똥별에 E로 소원을 빌어요');
       if (aur) notes.push('🌌 북쪽 하늘에 오로라가 떴어요');
       if (landscapeSeason() !== 3) notes.push('✨ 강가에 반딧불이가 날아요');
       showToast(notes.join(' · ') + ' (V로 하늘 보기)');

@@ -172,7 +172,7 @@ function focusSitDown(p) {
   if (state.insideShop || state.insideMuseum) return;
   // 바로 옆에 빈 작업 책상이 있으면 그 의자에 앉음 (systems/desk.js)
   { const dk = deskSeatTarget(p); if (dk && dist2D(p.x, p.z, dk.w.x, dk.w.z) < 1.3) { deskSit(p, dk); return; } }
-  actorSit(p, p.x, p.z, p.rotY, groundHeightAt(p.x, p.z) + 0.24);
+  actorSit(p, p.x, p.z, p.rotY, groundHeightAt(p.x, p.z) + 0.14); // 방석 윗면
   p.sit.cushion = true; // 바닥 방석 (일어나면 사라짐)
 }
 
@@ -284,6 +284,8 @@ function applyFocusPose(T, p, elapsed) {
       T.armL.x = -0.5; T.armL.z = -0.15; T.head.x = sip ? -0.12 : 0.05;
     }
   }
+  // 작업 책상: 책상이 무릎보다 높아서 팔을 조금 더 들어 책상 위에 올림 (systems/desk.js)
+  if (p.sit && p.sit.desk && (fp === 'type' || fp === 'write')) { T.armL.x -= 0.4; T.armR.x -= 0.4; }
 }
 
 // ---------------------------------------------------------------- 소품 (방석·좌식 책상·노트북·공책·책·머그)
@@ -350,13 +352,13 @@ function updateFocusProps(p, elapsed) {
   P.g.rotation.y = p.rotY;
   P.floor.visible = onFloor;
   const atDesk = !onFloor && !!p.sit.desk; // 작업 책상: 책상 위에 (systems/desk.js)
-  const deskY = onFloor ? 0.45 : atDesk ? DESK_TOP + 0.005 : SIT_HIP_HEIGHT + 0.12; // 바닥이면 좌식 책상 위, 의자면 무릎 위
-  const deskZ = onFloor ? 0.6 : atDesk ? 0.64 : 0.36;
+  const deskY = onFloor ? 0.45 : atDesk ? p.sit.y - DESK_SEAT_Y + DESK_TOP + 0.005 - gy : SIT_HIP_HEIGHT + 0.22; // 바닥이면 좌식 책상 위, 의자면 무릎 위
+  const deskZ = onFloor ? 0.6 : atDesk ? 0.45 : 0.36;
   P.laptop.visible = pose === 'type';
   P.laptop.position.set(0, deskY, deskZ);
   P.notebook.visible = pose === 'write';
   P.notebook.position.set(0, deskY + 0.01, deskZ - 0.04);
-  const chest = (onFloor ? 0.24 : SIT_HIP_HEIGHT) + 0.5;
+  const chest = onFloor ? 0.74 : SIT_HIP_HEIGHT + 0.6; // 캐릭터 발밑 기준 손 높이
   P.book.visible = pose === 'read';
   P.book.position.set(0, chest + 0.05, 0.42); P.book.rotation.x = -1.0;
   const c = (elapsed + p.id * 1.7) % 11, sip = c >= 3.5 && (c % 3) < 0.9;

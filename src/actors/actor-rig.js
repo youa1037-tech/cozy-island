@@ -17,7 +17,7 @@ const RIG_JOINTS = {
   noir: { armL: 'UpperArmL', armR: 'UpperArmR', legL: 'ThighL', legR: 'ThighR', head: 'Head', tail: 'Tail01' }
 };
 const RIG_JOINT_KEYS = ['armL', 'armR', 'legL', 'legR', 'head', 'tail'];
-const SIT_HIP_HEIGHT = 0.62; // 앉았을 때 발바닥에서 엉덩이까지 (캐릭터 키 1.85 기준)
+const SIT_HIP_HEIGHT = 0.52; // 앉을 때 캐릭터 발밑 = 방석 면 − 이 값 (0.62였을 땐 엉덩이가 방석 속으로 꺼졌음)
 
 function buildActorRig(charRoot, pivots) {
   const kind = pivots['Arm pivot | L'] ? 'chestnut' : 'noir';

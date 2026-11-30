@@ -5,7 +5,7 @@
 //    칸은 정해진 자리라서 소품이 서로 겹치지 않음
 //  - 소품을 손에 들고 책상 앞에서 E → 그 자리 빈 칸에 올려둠
 //    친구가 앉아 있는 자리에 올리면 '몰래 두기' → 포장된 상자로 놓였다가 친구가 집중을 마치면 풀림
-//  - 책상에 앉으면 책상 시점(어깨 너머)으로 바뀌고 🖊️ 책상 꾸미기(G)로 칸을 정리
+//  - 책상에 앉으면 책상 시점(건너편 비스듬히 위)으로 바뀌고 🖊️ 책상 꾸미기(G)로 칸을 정리
 //  - 탁상시계: 앉은 사람의 집중 타이머 (안 하면 현재 시각)
 //  - 소품 하나당 집중 보상 벨 +10%
 //  - 누가 앉아 있거나 소품이 있으면 책상을 치울 수 없음
@@ -16,8 +16,8 @@ const DESK_TYPES = {
   desk: { seats: [0], w: 1.75 },
   desk2: { seats: [-0.82, 0.82], w: 3.3 }
 };
-const DESK_TOP = 0.95;       // 책상 윗면 높이
-const DESK_CHAIR_Z = 0.86;   // 의자 자리 (책상 중심에서 +z 쪽)
+const DESK_TOP = 0.76;       // 책상 윗면 높이 (머리 큰 2등신: 앉은 어깨 높이쯤이어야 손이 책상에 닿음)
+const DESK_CHAIR_Z = 0.7;    // 의자 자리 (책상 중심에서 +z 쪽, 팔이 짧아서 바짝 붙임)
 const DESK_SEAT_Y = 0.62;    // 의자 방석 높이 (= 앉은 엉덩이 높이)
 const DESK_SLOTS = [
   { name: '왼쪽', icon: '◀', x: -0.6, z: 0.12, max: 0.34 },
@@ -323,7 +323,9 @@ function buildDeskMesh(type) {
     foot.position.set(lx + 0.04, DESK_TOP + 0.015, -0.3);
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.14), cl.mat);
     face.position.set(lx + 0.04, DESK_TOP + 0.12, -0.255);
-    g.add(body, foot, face);
+    const face2 = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.14), cl.mat); // 건너편(책상 시점 카메라)에서도 보이게
+    face2.position.set(lx + 0.04, DESK_TOP + 0.12, -0.345); face2.rotation.y = Math.PI;
+    g.add(body, foot, face, face2);
     drawDeskClock(cl, '--:--', 'idle');
     clocks.push(cl);
   });
@@ -483,16 +485,17 @@ function tickDesk(dt) {
   renderDeskChip();
 }
 
-// 책상 시점: 어깨 너머로 책상을 내려다봄 (main-loop에서 부름, 미니 뷰·하늘 보기가 우선)
+// 책상 시점: 책상 건너편 비스듬히 위에서 내려다봄 (main-loop에서 부름, 미니 뷰·하늘 보기가 우선)
 function deskViewCamera(dt) {
   const p = players && players[focusLocalPid() - 1];
   const sky = typeof SKYN !== 'undefined' && SKYN.view;
   const d = DESK.cam && !state.miniView && !title.on && !sky ? deskOf(p) : null;
   if (!d) { DESK.camOn = false; return; }
   const lx = DESK_TYPES[d.f.type].seats[p.sit.slot] || 0;
-  const side = lx < 0 ? -1 : 1;
-  const goal = deskLocal(d, lx + side * 1.15, DESK_CHAIR_Z + 1.55);
-  const look = deskLocal(d, lx - side * 0.05, -0.05);
+  const side = lx > 0 ? 1 : -1; // 조명 칸(오른쪽 안)이 가리지 않게 기본은 왼쪽에서
+  // 책상 건너편 비스듬히 위에서: 얼굴 · 책상 위 · 소품이 한 화면에 (어깨 너머는 큰 머리에 가려짐)
+  const goal = deskLocal(d, lx + side * 1.7, -3.0);
+  const look = deskLocal(d, lx + side * 0.1, 0.42);
   if (!DESK.camOn) {
     DESK.camOn = true;
     DESK.camPos.copy(camera.position);
@@ -500,8 +503,8 @@ function deskViewCamera(dt) {
     DESK.look.copy(camera.position).addScaledVector(DESK._v, 8);
   }
   const k = Math.min(1, dt * 3.5);
-  DESK.camPos.lerp(DESK._v.set(goal.x, d.y + 2.35, goal.z), k);
-  DESK.look.lerp(DESK._v.set(look.x, d.y + DESK_TOP, look.z), k);
+  DESK.camPos.lerp(DESK._v.set(goal.x, d.y + 1.7, goal.z), k);
+  DESK.look.lerp(DESK._v.set(look.x, d.y + 1.05, look.z), k);
   camera.position.copy(DESK.camPos);
   camera.lookAt(DESK.look);
 }
