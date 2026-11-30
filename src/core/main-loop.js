@@ -122,7 +122,6 @@ function tick(now) {
     mf.mesh.position.y = mf.baseY + Math.sin(elapsed * 1.6 + mf.phase) * 0.12;
     mf.mesh.rotation.y = Math.atan2(Math.cos(a) * 0.85, -Math.sin(a * 0.7) * 0.55 * 0.7);
   });
-  if (foamMesh) foamMesh.position.z = 29.35 + Math.sin(elapsed * 1.8) * 0.35;
 
   state.butterflies.forEach((b) => {
     const t = elapsed * 0.9 + b.phase;
@@ -152,14 +151,11 @@ function tick(now) {
     if (pt.life <= 0) { scene.remove(pt.mesh); particlePool.splice(i, 1); }
   }
 
-  if (waterTexRef) {
-    waterTexRef.offset.y = (elapsed * 0.14) % 1;
-    waterTexRef.offset.x = Math.sin(elapsed * 0.45) * 0.05;
-  }
   if (skyDomeMesh) {
     skyDomeMesh.visible = !state.insideHouse && !state.insideMuseum && !state.insideShop;
     if (skyDomeMesh.visible) skyDomeMesh.position.set(camTargetUniform.value.x, 0, camTargetUniform.value.z);
   }
+  updateWaterSky(elapsed, dt);
   if (waterfallTex) waterfallTex.offset.y = (elapsed * 1.25) % 1;
   if (waterfallFoam) {
     const sc = 1 + Math.sin(elapsed * 5.2) * 0.06;

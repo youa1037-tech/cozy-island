@@ -81,11 +81,7 @@ function setRenderMode(mode) {
     resizeRenderer();
   }
   // 하늘: 레트로는 띠 모양, 포근 모드는 부드러운 그라데이션
-  if (skyDomeMesh && skyDomeMesh.material.map) {
-    const f = state.dsRetro ? THREE.NearestFilter : THREE.LinearFilter;
-    skyDomeMesh.material.map.magFilter = f; skyDomeMesh.material.map.minFilter = f;
-    skyDomeMesh.material.map.needsUpdate = true;
-  }
+  SKY_U.uBands.value = state.dsRetro ? 1 : 0;
   const vg = document.getElementById('cozy-vignette');
   if (vg) vg.style.display = state.dsRetro ? 'none' : '';
 }
@@ -232,14 +228,17 @@ function batchStaticWorld(candidates, protectedMats) {
     root.traverse((o) => {
       if (!o.isMesh || !o.visible) return;
       const mat = o.material;
-      if (!mat || Array.isArray(mat) || mat.map || !mat.isMeshLambertMaterial) return;
-      const isProtected = protectedMats.has(mat) || mat.transparent;
+      if (!mat || Array.isArray(mat) || !mat.isMeshLambertMaterial) return;
+      // 텍스처 머티리얼은 합칠 수 있다고 표시한 것(나무껍질 등)만 머티리얼별로 합친다
+      const texBatch = !!(mat.map && mat.userData.batchTex);
+      if (mat.map && !texBatch) return;
+      const isProtected = texBatch || protectedMats.has(mat) || mat.transparent;
       // 공간을 약 26유닛 칸으로 나눠 칸별로 합친다 → 화면/그림자 범위 밖의 칸은 통째로 컬링됨
       o.getWorldPosition(_tmpV);
       const cell = Math.floor((_tmpV.x + 65) / 26) + ',' + Math.floor((_tmpV.z + 65) / 26);
       const key = cell + (isProtected ? '|m:' + mat.uuid : '|vc') + (o.castShadow ? ':c' : '');
       let b = buckets.get(key);
-      if (!b) { b = { mat: isProtected ? mat : null, cast: o.castShadow, pos: [], norm: [], col: [], n: 0 }; buckets.set(key, b); }
+      if (!b) { b = { mat: isProtected ? mat : null, cast: o.castShadow, pos: [], norm: [], col: [], uv: [], n: 0 }; buckets.set(key, b); }
       let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       g.applyMatrix4(o.matrixWorld);
       const p = g.attributes.position.array;
@@ -247,6 +246,11 @@ function batchStaticWorld(candidates, protectedMats) {
       for (let i = 0; i < p.length; i++) b.pos.push(p[i]);
       if (nAttr) { const na = nAttr.array; for (let i = 0; i < na.length; i++) b.norm.push(na[i]); }
       else { for (let i = 0; i < p.length; i++) b.norm.push(0); }
+      if (texBatch) {
+        const ua = g.attributes.uv;
+        if (ua) { for (let i = 0; i < ua.array.length; i++) b.uv.push(ua.array[i]); }
+        else { for (let i = 0; i < (p.length / 3) * 2; i++) b.uv.push(0); }
+      }
       if (!isProtected) {
         const c = mat.color;
         for (let i = 0; i < p.length / 3; i++) b.col.push(c.r, c.g, c.b);
@@ -271,6 +275,7 @@ function batchStaticWorld(candidates, protectedMats) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
     if (!b.mat) geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+    if (b.uv.length) geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, b.mat || vcMat);
     mesh.castShadow = b.cast;
@@ -319,15 +324,9 @@ function initThree() {
   scene.add(sunLight.target);
   sunOffset.set(28, 42, 22).normalize().multiplyScalar(48);
 
-  // Nintendo DS Dual-Screen Pastel Sky Gradient Dome (sky/d_2d_b_cld)
-  const skyGeo = new THREE.SphereGeometry(145, 24, 16);
-  const skyMat = new THREE.MeshBasicMaterial({
-    map: createDSSkyTexture(SEASONS[0].skyTop, SEASONS[0].skyMid, SEASONS[0].skyHoriz),
-    side: THREE.BackSide,
-    fog: false
-  });
-  skyDomeMesh = new THREE.Mesh(skyGeo, skyMat);
-  scene.add(skyDomeMesh);
+  // 하늘 돔 (셰이더 그라데이션 + 밤 별) — render/water-sky.js
+  createSkyDome();
+  setSkyColors(SEASONS[0].skyTop, SEASONS[0].skyMid, SEASONS[0].skyHoriz);
 
   resizeRenderer();
   window.addEventListener('resize', resizeRenderer);

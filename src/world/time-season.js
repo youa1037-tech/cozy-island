@@ -25,12 +25,13 @@ function applyTimeMode() {
   scene.fog.color.setHex(fogHex);
   if (skyDomeMesh) {
     skyDomeMesh.visible = true;
-    const tTop = state.timeIndex === 0 ? s.skyTop : state.timeIndex === 1 ? '#d96b52' : '#0f1833';
-    const tMid = state.timeIndex === 0 ? s.skyMid : state.timeIndex === 1 ? '#f4a27e' : '#1d2d57';
-    const tHor = state.timeIndex === 0 ? s.skyHoriz : state.timeIndex === 1 ? '#ffe3b3' : '#2f4273';
+    // 밤: 남색 → 보라 → 지평선 쪽 분홍빛 (동물의숲 여름밤 느낌)
+    const tTop = state.timeIndex === 0 ? s.skyTop : state.timeIndex === 1 ? '#d96b52' : '#14163a';
+    const tMid = state.timeIndex === 0 ? s.skyMid : state.timeIndex === 1 ? '#f4a27e' : '#33286a';
+    const tHor = state.timeIndex === 0 ? s.skyHoriz : state.timeIndex === 1 ? '#ffe3b3' : '#86497f';
     const st = weatherSkyStops(state.timeIndex, [tTop, tMid, tHor]);
-    skyDomeMesh.material.map = createDSSkyTexture(st[0], st[1], st[2]);
-    skyDomeMesh.material.needsUpdate = true;
+    setSkyColors(st[0], st[1], st[2]);
+    setWaterLook(state.timeIndex, wx, st[2]);
   }
   sunLight.color.setHex(tm.sunColor);
   sunLight.intensity = tm.sunInt * (wx === 'rain' ? 0.45 : wx === 'snow' ? 0.65 : wx === 'cloud' ? 0.75 : 1);

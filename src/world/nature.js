@@ -84,7 +84,7 @@ function tintCrownMats(type, s) {
 function buildTreeMesh(type) {
   const g = new THREE.Group();
   if (type === 'palm') {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 3.7, 7), makeMat(0xb08452));
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 3.7, 10), barkMat('palm'));
     trunk.position.y = 1.85; trunk.rotation.z = 0.08; trunk.castShadow = true;
     g.add(trunk);
     for (let i = 0; i < 6; i++) {
@@ -98,7 +98,7 @@ function buildTreeMesh(type) {
     // 코코넛은 하루 자원 모듈(rebuildDailyVisuals)이 개수에 맞춰 그린다
   } else if (type === 'cedar') {
     // 동물의숲 삼나무: 끝이 둥근 원뿔 3단
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 1.5, 10), makeMat(0x7a4e2e));
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 1.5, 12), barkMat('cedar'));
     trunk.position.y = 0.75; trunk.castShadow = true;
     g.add(trunk);
     const cm = getCrownMats('cedar');
@@ -113,9 +113,9 @@ function buildTreeMesh(type) {
     tip.position.y = 4.78; g.add(tip);
   } else {
     // 동물의숲 활엽수: 짧고 굵은 줄기 + 몽실몽실한 구름 모양 잎
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.4, 1.6, 10), makeMat(0x8a5733));
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.4, 1.6, 12), barkMat('broad'));
     trunk.position.y = 0.8; trunk.castShadow = true;
-    const root = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), makeMat(0x8a5733));
+    const root = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), barkMat('broad'));
     root.scale.y = 0.35; g.add(trunk, root);
     const cm = getCrownMats(type === 'fruit' ? 'fruit' : 'broad');
     const puffs = [[0, 2.6, 0, 1.25, 0], [0.75, 2.4, 0.35, 0.82, 1], [-0.72, 2.45, 0.3, 0.86, 1], [0.05, 2.35, -0.75, 0.88, 0], [0.1, 3.3, 0.05, 0.92, 1], [-0.05, 2.25, 0.78, 0.8, 0]];

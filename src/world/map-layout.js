@@ -34,6 +34,14 @@ const PIER = { x: -5, zStart: 28.4, zEnd: 34.2, halfW: 1.5 };
 const RIVER_Y = -0.5;      // 강 수면 높이
 const RIVER_BED_Y = -0.85; // 흙벽 아래 끝
 const POND = { x: 27, z: -7, rx: 4.5, rz: 3.3 };
+// [그래픽 2차] 모래사장은 SAND_SLOPE_Z0부터 바다 쪽으로 기울어 바닷물 아래로 들어간다 → 물가가 자연스럽게 생김
+const OCEAN_Y = -0.45;
+const SAND_Y = -0.31, SAND_DEEP_Y = -0.9, SAND_SLOPE_Z0 = 28.9, SAND_SLOPE_Z1 = 31.9;
+const SHORE_Z = SAND_SLOPE_Z0 + (SAND_SLOPE_Z1 - SAND_SLOPE_Z0) * (SAND_Y - OCEAN_Y) / (SAND_Y - SAND_DEEP_Y); // ≈ 29.61
+function sandYAt(z) {
+  const t = Math.max(0, Math.min(1, (z - SAND_SLOPE_Z0) / (SAND_SLOPE_Z1 - SAND_SLOPE_Z0)));
+  return SAND_Y + (SAND_DEEP_Y - SAND_Y) * t;
+}
 
 function isOnBridge(x, z) {
   for (const b of BRIDGES) {
@@ -130,7 +138,7 @@ function groundHeightAt(x, z) {
   }
   if (z >= 24.5) {
     const t = Math.min(1, (z - 24.5) / 2.2);
-    return -0.32 * t;
+    return Math.min(-0.32 * t, sandYAt(z));
   }
   return terrainHeight(x, z);
 }

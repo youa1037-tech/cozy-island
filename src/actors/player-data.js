@@ -42,7 +42,7 @@ const GRASS_PATTERNS = [
 const TIME_MODES = [
   { name: '낮', icon: '☀️', sky: 0x8fd3f5, fog: 0xbfe6f7, sunColor: 0xffefd2, sunInt: 0.74, ambColor: 0xe6ecf2, ambInt: 0.56, sunPos: [22, 44, 26] },
   { name: '노을', icon: '🌇', sky: 0xf4a27e, fog: 0xf5b18a, sunColor: 0xffb36b, sunInt: 1.0, ambColor: 0xffd5b5, ambInt: 0.6, sunPos: [-34, 18, 20] },
-  { name: '밤', icon: '🌙', sky: 0x1b2848, fog: 0x1f2e52, sunColor: 0xa9c6ff, sunInt: 0.55, ambColor: 0x3b4d7a, ambInt: 0.5, sunPos: [-18, 36, -14] }
+  { name: '밤', icon: '🌙', sky: 0x2a2152, fog: 0x30285a, sunColor: 0xa9c6ff, sunInt: 0.55, ambColor: 0x4a4a85, ambInt: 0.5, sunPos: [-18, 36, -14] }
 ];
 
 function getFurnitureIcon(fType) {

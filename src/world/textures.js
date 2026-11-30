@@ -1,9 +1,9 @@
 // ============================================================================
-// 5. NDS ROM-INSPIRED PIXEL-ART TEXTURES (bg/ct0..ct2, grd_anm, sky, shadow)
+// 5. 텍스처 — 바닥·나무껍질은 손으로 칠한 듯한 부드러운 캔버스 텍스처 (그래픽 2차)
+//    절벽·폭포는 DS풍 픽셀 텍스처 그대로
 // ============================================================================
 let grassMatRef = null;
 let cliffTopMatRef = null;
-let waterTexRef = null;
 let skyDomeMesh = null;
 const treeCrownMats = { broad: [], fruit: [], cedar: [], tuft: [] };
 
@@ -21,68 +21,222 @@ function makePixelCanvasTex(size, drawFn, repX, repY) {
   return tex;
 }
 
+// ---------------------------------------------------------------- 부드러운 칠 도구
+function makeSoftCanvasTex(w, h, drawFn, repX, repY) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  drawFn(ctx, w, h);
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  if (renderer) tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  tex.repeat.set(repX, repY);
+  return tex;
+}
+function seededRnd(seed) {
+  let s = seed;
+  return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+}
+function shadeHex(hex, dl) {
+  const c = new THREE.Color(hex);
+  c.offsetHSL(0, 0, dl);
+  return '#' + c.getHexString();
+}
+// 이음매 없이 반복되는 부드러운 노이즈 (0~1). octaves = [[가로 칸 수, 세로 칸 수, 세기], ...]
+function tileNoise(w, h, octaves, rnd) {
+  const out = new Float32Array(w * h);
+  let total = 0;
+  octaves.forEach(([cx, cy, amp]) => {
+    const g = new Float32Array(cx * cy);
+    for (let i = 0; i < g.length; i++) g[i] = rnd();
+    for (let y = 0; y < h; y++) {
+      const fy = (y / h) * cy, iy = Math.floor(fy), t0 = fy - iy, ty = t0 * t0 * (3 - 2 * t0);
+      const y0 = (iy % cy) * cx, y1 = ((iy + 1) % cy) * cx;
+      for (let x = 0; x < w; x++) {
+        const fx = (x / w) * cx, ix = Math.floor(fx), s0 = fx - ix, tx = s0 * s0 * (3 - 2 * s0);
+        const x0 = ix % cx, x1 = (ix + 1) % cx;
+        const a = g[y0 + x0], b = g[y0 + x1], c = g[y1 + x0], d = g[y1 + x1];
+        out[y * w + x] += amp * ((a + (b - a) * tx) * (1 - ty) + (c + (d - c) * tx) * ty);
+      }
+    }
+    total += amp;
+  });
+  for (let i = 0; i < out.length; i++) out[i] /= total;
+  return out;
+}
+// 노이즈 값으로 두 색 사이를 칠한다 (contrast가 클수록 얼룩이 또렷)
+function paintNoise(ctx, w, h, n, c0, c1, contrast) {
+  const img = ctx.createImageData(w, h), d = img.data;
+  const a = new THREE.Color(c0), b = new THREE.Color(c1), k = contrast || 1;
+  for (let i = 0; i < w * h; i++) {
+    const t = Math.max(0, Math.min(1, 0.5 + (n[i] - 0.5) * k));
+    d[i * 4] = (a.r + (b.r - a.r) * t) * 255;
+    d[i * 4 + 1] = (a.g + (b.g - a.g) * t) * 255;
+    d[i * 4 + 2] = (a.b + (b.b - a.b) * t) * 255;
+    d[i * 4 + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+// 가장자리에 걸친 무늬도 반대편에 이어 그려서 이음매 없이 반복되게
+function drawWrapped(w, h, x, y, r, fn) {
+  for (const ox of [-w, 0, w]) {
+    for (const oy of [-h, 0, h]) {
+      const px = x + ox, py = y + oy;
+      if (px < -r || px > w + r || py < -r || py > h + r) continue;
+      fn(px, py);
+    }
+  }
+}
+function ellipsePath(ctx, x, y, rx, ry) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+}
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+function grassShapePath(ctx, pat, x, y, sc) {
+  ctx.beginPath();
+  if (pat === 'tri') {
+    ctx.moveTo(x, y - 6 * sc); ctx.lineTo(x + 6 * sc, y + 5 * sc); ctx.lineTo(x - 6 * sc, y + 5 * sc); ctx.closePath();
+  } else if (pat === 'circle') {
+    ctx.arc(x, y, 5.5 * sc, 0, Math.PI * 2);
+  } else {
+    roundRectPath(ctx, x - 5 * sc, y - 5 * sc, 10 * sc, 10 * sc, 2 * sc);
+  }
+}
+
+// ---------------------------------------------------------------- 잔디 / 눈 덮인 땅
+// 동물의숲처럼 얼룩진 바탕 + 은은한 무늬(삼각·원·사각) + 풀잎 결. 겨울엔 눈 덩이와 반짝이
 function createACWWGrassTexture(seasonIdx, patternIdx) {
   const s = SEASONS[(seasonIdx || 0) % SEASONS.length];
   const pat = GRASS_PATTERNS[(patternIdx || 0) % GRASS_PATTERNS.length].id;
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = s.grassBase;
-    ctx.fillRect(0, 0, S, S);
-    const step = 16;
-    for (let y = 0; y < S; y += step) {
-      for (let x = 0; x < S; x += step) {
-        const off = ((y / step) % 2) * (step / 2);
-        const cx = (x + off) % S;
-        ctx.fillStyle = ((x + y) / step) % 2 === 0 ? s.grassLight : s.grassDark;
-        if (pat === 'tri') {
-          ctx.beginPath();
-          ctx.moveTo(cx + 8, y + 2);
-          ctx.lineTo(cx + 13, y + 12);
-          ctx.lineTo(cx + 3, y + 12);
-          ctx.closePath();
-          ctx.fill();
-        } else if (pat === 'circle') {
-          ctx.beginPath();
-          ctx.arc(cx + 8, y + 8, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillRect(cx + 4, y + 4, 8, 8);
+  const winter = s.id === 'winter';
+  return makeSoftCanvasTex(128, 128, (ctx, S) => {
+    const rnd = seededRnd(97 + (seasonIdx || 0) * 13 + (patternIdx || 0) * 5);
+    paintNoise(ctx, S, S, tileNoise(S, S, [[4, 4, 0.5], [8, 8, 0.3], [16, 16, 0.2]], rnd),
+      shadeHex(s.grassDark, -0.02), shadeHex(s.grassLight, 0.015), 1.7);
+    const step = 32;
+    if (winter) {
+      // 둥글게 쌓인 눈 덩이: 위쪽은 밝게, 아래쪽은 푸르스름한 그늘
+      for (let y = 0; y < S; y += step) {
+        for (let x = 0; x < S; x += step) {
+          const cx = x + ((y / step) % 2) * (step / 2) + step / 2, cy = y + step / 2;
+          drawWrapped(S, S, cx, cy, 18, (px, py) => {
+            ctx.globalAlpha = 0.32; ctx.fillStyle = '#a9bfd8';
+            ellipsePath(ctx, px + 2, py + 3, 13, 11); ctx.fill();
+            const g = ctx.createRadialGradient(px - 4, py - 5, 1, px, py, 14);
+            g.addColorStop(0, 'rgba(255,255,255,0.85)');
+            g.addColorStop(1, 'rgba(240,247,255,0)');
+            ctx.globalAlpha = 1; ctx.fillStyle = g;
+            ellipsePath(ctx, px, py, 14, 12); ctx.fill();
+          });
         }
       }
     }
-    ctx.fillStyle = s.grassLight;
-    for (let i = 0; i < 18; i++) {
-      ctx.fillRect((i * 19 + 5) % S, (i * 29 + 3) % S, 2, 2);
+    for (let y = 0; y < S; y += step) {
+      for (let x = 0; x < S; x += step) {
+        const cx = x + ((y / step) % 2) * (step / 2) + step / 2, cy = y + step / 2;
+        const lightTone = ((x + y) / step) % 2 === 0;
+        const sc = winter ? 0.75 : 1;
+        drawWrapped(S, S, cx, cy, 10, (px, py) => {
+          ctx.globalAlpha = winter ? 0.2 : 0.3;
+          ctx.fillStyle = winter ? '#9fb6cf' : shadeHex(s.grassDark, -0.09);
+          grassShapePath(ctx, pat, px + 1.5, py + 2, sc); ctx.fill();
+          ctx.globalAlpha = winter ? 0.45 : 0.6;
+          ctx.fillStyle = lightTone ? shadeHex(s.grassLight, 0.035) : shadeHex(s.grassBase, 0.045);
+          grassShapePath(ctx, pat, px, py, sc); ctx.fill();
+          ctx.globalAlpha = 0.35;
+          ctx.fillStyle = shadeHex(s.grassLight, winter ? 0.03 : 0.1);
+          grassShapePath(ctx, pat, px - 1, py - 1.2, sc * 0.5); ctx.fill();
+        });
+      }
+    }
+    if (winter) {
+      for (let i = 0; i < 90; i++) {
+        ctx.globalAlpha = i % 3 ? 0.55 : 0.95;
+        ctx.fillStyle = i % 3 ? '#c6d8ec' : '#ffffff';
+        ctx.fillRect(Math.floor(rnd() * S), Math.floor(rnd() * S), i % 3 ? 2 : 1, 1);
+      }
+    } else {
+      // 풀잎 결: 짧은 세로 획
+      const tones = [shadeHex(s.grassLight, 0.06), shadeHex(s.grassDark, -0.06), shadeHex(s.grassLight, 0.02)];
+      for (let i = 0; i < 340; i++) {
+        const x = Math.floor(rnd() * S), y = Math.floor(rnd() * S), h = 2 + Math.floor(rnd() * 3);
+        ctx.globalAlpha = 0.4; ctx.fillStyle = tones[i % 3];
+        ctx.fillRect(x, y, 1, h);
+        if (y + h > S) ctx.fillRect(x, 0, 1, y + h - S);
+      }
     }
   }, 16, 16);
 }
 
+// ---------------------------------------------------------------- 모래
 function createDSSandTexture() {
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#dec594';
-    ctx.fillRect(0, 0, S, S);
-    const tones = ['#eed5a4', '#cdb483', '#c5a473', '#eed5a4'];
-    for (let y = 0; y < S; y += 8) {
-      for (let x = 0; x < S; x += 8) {
-        ctx.fillStyle = tones[(x / 8 + y / 4) % tones.length];
-        ctx.fillRect(x + ((y / 8) % 2) * 3, y + 2, 4, 2);
-      }
+  return makeSoftCanvasTex(128, 128, (ctx, S) => {
+    const rnd = seededRnd(31);
+    paintNoise(ctx, S, S, tileNoise(S, S, [[3, 3, 0.45], [6, 6, 0.3], [24, 24, 0.25]], rnd), '#d8bd8b', '#efdeb3', 1.5);
+    // 모래알
+    const dots = [['#f9eed6', 0.8], ['#c8a673', 0.5], ['#b8956a', 0.4], ['#fff7e8', 0.7]];
+    for (let i = 0; i < 950; i++) {
+      const [c, a] = dots[i % 4];
+      ctx.globalAlpha = a; ctx.fillStyle = c;
+      ctx.fillRect(Math.floor(rnd() * S), Math.floor(rnd() * S), 1, 1);
     }
-  }, 14, 3);
-}
-
-// [그래픽] 흙길: 바랜 밤색 바탕에 작은 자갈·흙 알갱이 (월드 좌표 4유닛마다 반복)
-function createDirtPathTexture() {
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#d6bd8e';
-    ctx.fillRect(0, 0, S, S);
-    let seed = 11;
-    const r = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    const tones = ['#cdb282', '#e0caa0', '#c9ad7b', '#dcc394'];
-    for (let i = 0; i < 70; i++) { ctx.fillStyle = tones[i % 4]; ctx.fillRect(Math.floor(r() * S), Math.floor(r() * S), 2 + Math.floor(r() * 2), 2); }
-    ctx.fillStyle = '#bfa274';
-    for (let i = 0; i < 9; i++) { const x = Math.floor(r() * S), y = Math.floor(r() * S); ctx.fillRect(x, y, 3, 2); ctx.fillStyle = '#eadbb8'; ctx.fillRect(x, y, 2, 1); ctx.fillStyle = '#bfa274'; }
+    // 작은 조약돌
+    for (let i = 0; i < 10; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 1.2 + rnd() * 1.3, c = ['#c4a682', '#b7a08a', '#d2b893'][i % 3];
+      drawWrapped(S, S, x, y, 5, (px, py) => {
+        ctx.globalAlpha = 0.45; ctx.fillStyle = '#a88a63';
+        ellipsePath(ctx, px + 0.6, py + 0.9, r, r * 0.75); ctx.fill();
+        ctx.globalAlpha = 0.95; ctx.fillStyle = c;
+        ellipsePath(ctx, px, py, r, r * 0.75); ctx.fill();
+        ctx.globalAlpha = 0.6; ctx.fillStyle = '#f5e8d2';
+        ctx.fillRect(px - r * 0.5, py - r * 0.5, 1, 1);
+      });
+    }
+    // 조개 부스러기
+    for (let i = 0; i < 7; i++) {
+      ctx.globalAlpha = 0.85; ctx.fillStyle = i % 2 ? '#f6e3de' : '#fbf3ea';
+      ctx.fillRect(Math.floor(rnd() * (S - 2)), Math.floor(rnd() * S), 2, 1);
+    }
   }, 1, 1);
 }
+
+// ---------------------------------------------------------------- 흙길 (월드 좌표 4유닛마다 반복)
+function createDirtPathTexture() {
+  return makeSoftCanvasTex(128, 128, (ctx, S) => {
+    const rnd = seededRnd(11);
+    paintNoise(ctx, S, S, tileNoise(S, S, [[4, 4, 0.5], [8, 8, 0.3], [32, 32, 0.2]], rnd), '#c4a473', '#dfc69b', 1.6);
+    const dots = [['#ecdab4', 0.6], ['#a98a5c', 0.45], ['#b99a6a', 0.5]];
+    for (let i = 0; i < 700; i++) {
+      const [c, a] = dots[i % 3];
+      ctx.globalAlpha = a; ctx.fillStyle = c;
+      ctx.fillRect(Math.floor(rnd() * S), Math.floor(rnd() * S), 1 + (i % 7 === 0 ? 1 : 0), 1);
+    }
+    // 자갈
+    for (let i = 0; i < 18; i++) {
+      const x = rnd() * S, y = rnd() * S, r = 1.6 + rnd() * 2.2, c = ['#cbb79a', '#bfa889', '#d6c4a6', '#b09a7c'][i % 4];
+      drawWrapped(S, S, x, y, 6, (px, py) => {
+        ctx.globalAlpha = 0.45; ctx.fillStyle = '#8f7350';
+        ellipsePath(ctx, px + 0.8, py + 1.2, r, r * 0.72); ctx.fill();
+        ctx.globalAlpha = 1; ctx.fillStyle = c;
+        ellipsePath(ctx, px, py, r, r * 0.72); ctx.fill();
+        ctx.globalAlpha = 0.55; ctx.fillStyle = '#f1e6d2';
+        ellipsePath(ctx, px - r * 0.3, py - r * 0.3, r * 0.4, r * 0.25); ctx.fill();
+      });
+    }
+  }, 1, 1);
+}
+
 let _dirtMat = null;
 function dirtPathMat() {
   if (!_dirtMat) _dirtMat = applyCurveShader(new THREE.MeshLambertMaterial({ map: createDirtPathTexture() }));
@@ -122,38 +276,102 @@ function flushDirtPaths() {
   scene.add(m);
 }
 
-function createDSWaterTexture() {
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#58b2cf';
-    ctx.fillRect(0, 0, S, S);
-    ctx.fillStyle = '#4ea7c5';
-    for (let y = 0; y < S; y += 16) ctx.fillRect(0, y, S, 6);
-    ctx.fillStyle = '#78cbe2';
-    for (let y = 6; y < S; y += 16) ctx.fillRect(0, y, S, 3);
-    ctx.fillStyle = '#83bdde';
-    for (let y = 2; y < S; y += 16) {
-      const ox = ((y / 16) % 2) * 20;
-      ctx.fillRect((ox + 6) % S, y, 12, 2);
-      ctx.fillRect((ox + 36) % S, y + 8, 10, 2);
-    }
-    ctx.fillStyle = '#dff5ff';
-    ctx.fillRect(10, 3, 5, 2);
-    ctx.fillRect(42, 35, 6, 2);
-  }, 18, 18);
-}
-
+// ---------------------------------------------------------------- 광장 돌바닥: 둥근 돌 + 줄눈
 function createCobbleTexture() {
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#b49462';
-    ctx.fillRect(0, 0, S, S);
-    const colors = ['#eed5a4', '#dec594', '#e5d6b3', '#cdb483'];
-    for (let y = 0; y < 4; y++) {
-      for (let x = 0; x < 4; x++) {
-        ctx.fillStyle = colors[(x * 3 + y * 5) % colors.length];
-        ctx.fillRect(x * 16 + 2 + (y % 2 ? 2 : 0), y * 16 + 2, 12, 12);
+  return makeSoftCanvasTex(128, 128, (ctx, S) => {
+    const rnd = seededRnd(57);
+    paintNoise(ctx, S, S, tileNoise(S, S, [[8, 8, 1]], rnd), '#8a8070', '#a2988a', 1.2); // 줄눈
+    const tones = ['#d3cbbb', '#c4bba9', '#dcd5c6', '#bfb5a3', '#cdc4b2'];
+    const rows = 4, rh = S / rows, cols = 4, cw = S / cols;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const ix = rnd() * 3, iy = rnd() * 2.5, iw = rnd() * 3, ih = rnd() * 2.5;
+        const x = c * cw + (r % 2) * (cw / 2) + 2 + ix, y = r * rh + 2 + iy;
+        const w = cw - 4 - ix - iw, h = rh - 4 - iy - ih, tone = tones[(r * 3 + c * 2) % tones.length];
+        drawWrapped(S, S, x + w / 2, y + h / 2, cw, (px, py) => {
+          const x0 = px - w / 2, y0 = py - h / 2;
+          ctx.globalAlpha = 0.55; ctx.fillStyle = '#6f6556';
+          roundRectPath(ctx, x0 + 1, y0 + 1.8, w, h, 8); ctx.fill();
+          ctx.globalAlpha = 1; ctx.fillStyle = tone;
+          roundRectPath(ctx, x0, y0, w, h, 8); ctx.fill();
+          const g = ctx.createLinearGradient(x0, y0, x0 + w * 0.6, y0 + h);
+          g.addColorStop(0, 'rgba(255,255,255,0.32)');
+          g.addColorStop(0.55, 'rgba(255,255,255,0)');
+          g.addColorStop(1, 'rgba(70,60,45,0.18)');
+          ctx.fillStyle = g;
+          roundRectPath(ctx, x0, y0, w, h, 8); ctx.fill();
+        });
       }
     }
+    for (let i = 0; i < 500; i++) {
+      ctx.globalAlpha = 0.22; ctx.fillStyle = i % 2 ? '#ffffff' : '#5e5446';
+      ctx.fillRect(Math.floor(rnd() * S), Math.floor(rnd() * S), 1, 1);
+    }
   }, 6, 6);
+}
+
+// ---------------------------------------------------------------- 나무껍질
+// 세로 결 + 갈라진 홈 + 옹이. 원기둥 UV(가로 = 둘레, 세로 = 높이)에 맞춰 세로로 긴 캔버스
+function createBarkTexture() {
+  return makeSoftCanvasTex(64, 128, (ctx, W, H) => {
+    const rnd = seededRnd(71);
+    paintNoise(ctx, W, H, tileNoise(W, H, [[8, 2, 0.5], [16, 4, 0.3], [32, 8, 0.2]], rnd), '#6c4426', '#ad7d50', 1.6);
+    for (let k = 0; k < 7; k++) {
+      const x0 = k * (W / 7) + rnd() * 4, f = 1 + (k % 2), ph = rnd() * 6.28, amp = 1 + rnd() * 1.5;
+      const xAt = (y) => x0 + Math.sin((y / H) * Math.PI * 2 * f + ph) * amp;
+      for (const ox of [-W, 0, W]) {
+        ctx.beginPath();
+        for (let y = 0; y <= H; y += 4) { const x = xAt(y) + ox; if (y === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.globalAlpha = 0.55; ctx.strokeStyle = '#4b2c17'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.beginPath();
+        for (let y = 0; y <= H; y += 4) { const x = xAt(y) + ox + 1.8; if (y === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        ctx.globalAlpha = 0.28; ctx.strokeStyle = '#cfa070'; ctx.lineWidth = 1; ctx.stroke();
+      }
+    }
+    // 옹이
+    drawWrapped(W, H, 40, 84, 8, (px, py) => {
+      ctx.globalAlpha = 0.45; ctx.fillStyle = '#5a361d';
+      ellipsePath(ctx, px, py, 2.2, 3.2); ctx.fill();
+      ctx.globalAlpha = 0.6; ctx.strokeStyle = '#45280f'; ctx.lineWidth = 1.4;
+      ellipsePath(ctx, px, py, 3.8, 5.6); ctx.stroke();
+      ctx.globalAlpha = 0.3; ctx.strokeStyle = '#c99a69'; ctx.lineWidth = 1;
+      ellipsePath(ctx, px + 0.8, py + 0.8, 4.6, 6.4); ctx.stroke();
+    });
+  }, 2, 1);
+}
+// 야자수 줄기: 가로 마디 + 비늘 모양 그늘
+function createPalmBarkTexture() {
+  return makeSoftCanvasTex(64, 64, (ctx, W, H) => {
+    const rnd = seededRnd(83);
+    paintNoise(ctx, W, H, tileNoise(W, H, [[4, 4, 0.6], [16, 16, 0.4]], rnd), '#a67d50', '#cba375', 1.3);
+    const bands = 4, bh = H / bands;
+    for (let b = 0; b < bands; b++) {
+      const y = b * bh;
+      for (let i = 0; i < 4; i++) {
+        drawWrapped(W, H, i * 16 + (b % 2) * 8, y, 12, (px, py) => {
+          ctx.globalAlpha = 0.32; ctx.fillStyle = '#7a5532';
+          ctx.beginPath();
+          ctx.moveTo(px - 8, py + bh - 3); ctx.lineTo(px, py + bh * 0.45); ctx.lineTo(px + 8, py + bh - 3);
+          ctx.lineTo(px + 8, py + bh); ctx.lineTo(px - 8, py + bh); ctx.closePath(); ctx.fill();
+        });
+      }
+      ctx.globalAlpha = 0.6; ctx.fillStyle = '#6a472a'; ctx.fillRect(0, y + bh - 2, W, 2);
+      ctx.globalAlpha = 0.45; ctx.fillStyle = '#e4c292'; ctx.fillRect(0, y, W, 1.5);
+    }
+  }, 1, 4);
+}
+// 나무 줄기 머티리얼 (종류별 하나씩 공유, 정적 배칭에서 머티리얼별로 합쳐짐)
+const _barkMats = {}, _barkTex = {};
+function barkMat(kind) {
+  if (!_barkMats[kind]) {
+    const palm = kind === 'palm';
+    const key = palm ? 'palm' : 'wood';
+    if (!_barkTex[key]) _barkTex[key] = palm ? createPalmBarkTexture() : createBarkTexture();
+    const m = applyCurveShader(new THREE.MeshLambertMaterial({ map: _barkTex[key], color: kind === 'cedar' ? 0xcdbfb4 : 0xffffff }));
+    m.userData.batchTex = true;
+    _barkMats[kind] = m;
+  }
+  return _barkMats[kind];
 }
 
 function createCliffTexture() {
@@ -335,21 +553,3 @@ function addBlobShadow(parent, radius) {
   parent.add(m);
   return m;
 }
-
-function createDSSkyTexture(topCol, midCol, horizCol) {
-  const c = document.createElement('canvas');
-  c.width = 4; c.height = 24; // 낮은 해상도 + Nearest 필터 → 띠 모양 레트로 하늘
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 0, 24);
-  grad.addColorStop(0, topCol);
-  grad.addColorStop(0.42, midCol);
-  grad.addColorStop(0.56, horizCol);
-  grad.addColorStop(1, horizCol);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 4, 24);
-  const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  return tex;
-}
-

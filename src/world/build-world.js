@@ -37,7 +37,6 @@ function buildWorld() {
   const grassTex = createACWWGrassTexture(state.seasonIdx, state.grassPatternIdx);
   const cliffTex = createCliffTexture();
   const sandTex = createDSSandTexture();
-  waterTexRef = createDSWaterTexture();
   const cliffWallMat = applyCurveShader(new THREE.MeshLambertMaterial({ map: cliffTex }));
   cliffTopMatRef = applyCurveShader(new THREE.MeshLambertMaterial({ map: grassTex, color: 0xeafae2 }));
   const cliffTopMat = cliffTopMatRef;
@@ -50,20 +49,27 @@ function buildWorld() {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // 2. Surrounding Deep Ocean (NDS RGB555 animated pixel-art water)
-  waterMat = applyCurveShader(new THREE.MeshLambertMaterial({ map: waterTexRef, transparent: true, opacity: 0.94 }));
+  // 2. 바다: 셰이더 물결(render/water-sky.js). 강·연못도 같은 셰이더를 모드만 바꿔 쓴다
+  waterMat = makeWaterMaterial(1);
   // 바다는 해안 쪽에만 깐다 (마을 밑에 깔려 있으면 파낸 강바닥 위로 비쳐 보임)
-  const oceanGeo = new THREE.PlaneGeometry(260, 110, 44, 74);
+  const oceanGeo = new THREE.PlaneGeometry(260, 110, 52, 110);
   oceanGeo.rotateX(-Math.PI / 2);
-  oceanMesh = new THREE.Mesh(oceanGeo, waterMat);
-  oceanMesh.position.set(0, -0.45, 81);
+  oceanMesh = new THREE.Mesh(oceanGeo, makeWaterMaterial(0));
+  oceanMesh.position.set(0, OCEAN_Y, 81);
+  oceanMesh.renderOrder = -1;
   scene.add(oceanMesh);
 
   // 3. Southern Sandy Beach & Ledge
+  // 모래는 SAND_SLOPE_Z0부터 바다 쪽으로 기울어 물속으로 들어간다. UV는 월드 좌표(5유닛 = 텍스처 1장)
   sandTex.repeat.set(1, 1);
-  const beachGeo = buildCarvedPlane(-41, 41, 23.4, 33.4, 0, 1.0, riverHoleAt, (x, z) => [(x + 41) / 82 * 14, (33.4 - z) / 10 * 3]);
+  const beachGeo = buildCarvedPlane(-41, 41, 23.4, 33.4, 0, 0.5, riverHoleAt, (x, z) => [x / 5, -z / 5]);
+  {
+    const bp = beachGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) bp.setY(i, sandYAt(bp.getZ(i)) - SAND_Y);
+    beachGeo.computeBoundingSphere();
+  }
   const beach = new THREE.Mesh(beachGeo, applyCurveShader(new THREE.MeshLambertMaterial({ map: sandTex })));
-  beach.position.set(0, -0.31, 0);
+  beach.position.set(0, SAND_Y, 0);
   beach.receiveShadow = true;
   scene.add(beach);
 
@@ -84,12 +90,16 @@ function buildWorld() {
     });
   }
 
-  // Animated Shore Foam
-  const foamGeo = new THREE.PlaneGeometry(82, 0.85, 32, 1);
-  foamGeo.rotateX(-Math.PI / 2);
-  foamMesh = new THREE.Mesh(foamGeo, makeMat(0xffffff, { transparent: true, opacity: 0.72 }));
-  foamMesh.position.set(0, -0.29, 29.4);
-  scene.add(foamMesh);
+  // 물가: 모래 위로 밀려왔다 빠지는 물 + 거품 + 젖은 모래 (모래 경사를 따라 살짝 띄움)
+  {
+    const sg = buildCarvedPlane(-41, 41, 27.6, 30.6, 0, 0.2, riverHoleAt, () => [0, 0]);
+    const sp = sg.attributes.position;
+    for (let i = 0; i < sp.count; i++) sp.setY(i, Math.max(sandYAt(sp.getZ(i)) + 0.015, OCEAN_Y + 0.006));
+    sg.computeBoundingSphere();
+    foamMesh = new THREE.Mesh(sg, makeWaterMaterial(3));
+    foamMesh.renderOrder = 2;
+    scene.add(foamMesh);
+  }
 
   // 4. Wooden Beach Pier & Beach Umbrella Lounge
   buildPier(PIER.x, PIER.zStart, PIER.zEnd);
@@ -219,7 +229,7 @@ function buildWorld() {
     const hw = riverHalfWidth(z);
     rPos.push(cx - hw, RIVER_Y, z, cx + hw, RIVER_Y, z);
     // 흙벽: 땅 높이(해변 구간은 -0.31)에서 강바닥까지
-    const topY = z > 24.5 ? -0.31 : 0.0;
+    const topY = z > 24.5 ? Math.max(sandYAt(z), RIVER_Y) : 0.0;
     bPos.push(cx - hw, topY, z, cx - hw, RIVER_BED_Y, z, cx + hw, topY, z, cx + hw, RIVER_BED_Y, z);
     if (i < riverSegs) {
       const a = i * 2;
@@ -309,7 +319,7 @@ function buildWorld() {
   buildTownGate(0, -36.2);
 
   // 8. Holding Pond + Lily Pads, Stepping Stones & Reeds
-  const pond = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 24), waterMat);
+  const pond = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 24), makeWaterMaterial(2));
   pond.scale.set(POND.rx, 1, POND.rz);
   pond.position.set(POND.x, 0.024, POND.z);
   scene.add(pond);
