@@ -54,8 +54,12 @@ function addCliffSkin(axis, fixed, from, to, dir, top, opts) {
     if (cols[i].skip) { i++; continue; }
     let j = i; while (j < nu && !cols[j].skip) j++;
     const start = P.length / 3;
+    // 구간 끝(모서리·비탈길 옆)에선 껍데기를 몸통 쪽으로 눕혀서 판처럼 튀어나오지 않게
+    const uS = from + (to - from) * (i / nu), uE = from + (to - from) * (j / nu);
+    const taperAt = (u) => { const d = Math.min(u - uS, uE - u) / 0.9; const t = Math.max(0, Math.min(1, d)); return t * t * (3 - 2 * t); };
     for (let k = i; k <= j; k++) {
       const u = from + (to - from) * (k / nu);
+      const tp = taperAt(u);
       const base = Math.min(cols[Math.max(i, k - 1)].base, cols[Math.min(j - 1, k)].base);
       for (let r = 0; r <= NV; r++) {
         const y = base + (top - base) * (r / NV);
@@ -68,7 +72,7 @@ function addCliffSkin(axis, fixed, from, to, dir, top, opts) {
         const chunk = (cliffHash(blk, band + 13) - 0.5) * 0.3;
         const n = cliffFbm(u * 0.35 + seedOff, y * 0.45) * 0.5 + cliffNoise(u * 1.4 + seedOff, band * 3.1) * 0.12;
         const topRound = y > top - 0.4 ? -Math.pow((y - (top - 0.4)) / 0.4, 2) * 0.22 : 0;
-        P.push(...world(u, 0.12 + n + ledge + chunk + topRound, y));
+        P.push(...world(u, 0.02 + (0.1 + n + ledge + chunk + topRound) * tp, y));
         col.setHex(CLIFF_BAND[((band % 4) + 4) % 4]);
         if (groove) col.lerp(col2.setHex(CLIFF_GROOVE), 0.6 * (1 - f / 0.1));
         const shade = (0.68 + 0.32 * Math.min(1, (y - base) / 2.4)) * (1 + chunk * 0.35);
@@ -89,8 +93,10 @@ function addCliffSkin(axis, fixed, from, to, dir, top, opts) {
     for (let k = i; k <= j; k++) {
       const u = from + (to - from) * (k / nu);
       const wob = cliffNoise(u * 0.7 + seedOff, 5.5) * 0.14;
+      const tp = taperAt(u);
       prof.forEach(([o, dy, sh]) => {
-        P.push(...world(u, o + (o > 0 ? wob + 0.12 : 0), top + dy + (o > 0 ? wob * 0.3 : 0)));
+        const oo = o > 0 ? 0.02 + (o + wob + 0.1) * tp : o;
+        P.push(...world(u, oo, top + (o > 0 ? dy * tp + wob * 0.3 * tp : dy)));
         col.setHex(sh > 0.95 ? CLIFF_GRASS : CLIFF_GRASS_DARK);
         const s2 = sh > 0.95 ? 1 : 0.65 + sh * 0.5;
         C.push(col.r * s2, col.g * s2, col.b * s2);

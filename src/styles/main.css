@@ -95,6 +95,12 @@
     transition: opacity 0.2s, transform 0.2s;
   }
   .minimap-card.collapsed { display: none; }
+  /* 폰 세로: 위 상태 막대와 겹치지 않게 미니맵을 막대 아래로 내리고 조금 작게 */
+  @media (max-width: 560px) {
+    .hud-top-right { top: 74px; right: 10px; }
+    .minimap-card { transform: scale(0.8); transform-origin: top right; }
+    #net-badge { top: 196px; }
+  }
   #minimap { width: 104px; height: 104px; border-radius: 10px; display: block; border: 1px solid rgba(180, 162, 126, 0.7); }
 
   /* Floating Action Prompt */

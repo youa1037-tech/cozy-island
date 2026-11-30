@@ -21,7 +21,7 @@ function setupTouchJoy() {
   base.appendChild(knob); zone.appendChild(base); tc.appendChild(zone);
   JOY.el = base; JOY.knob = knob; JOY.zone = zone;
   const place = () => { base.style.left = JOY.ox + 'px'; base.style.top = JOY.oy + 'px'; };
-  const rest = () => { const r = zone.getBoundingClientRect(); JOY.ox = Math.min(110, r.width * 0.45); JOY.oy = r.height - 90; place(); knob.style.transform = 'translate(-50%,-50%)'; base.classList.remove('on'); };
+  const rest = () => { const w = window.innerWidth * 0.52, h = window.innerHeight * 0.58; JOY.ox = Math.min(92, w * 0.45); JOY.oy = h - 175; place(); knob.style.transform = 'translate(-50%,-50%)'; base.classList.remove('on'); };
   zone.addEventListener('pointerdown', (e) => {
     if (JOY.id !== null) return;
     e.preventDefault();
