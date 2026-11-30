@@ -35,6 +35,7 @@ function buildSavePayload() {
       museumDonations: state.museumDonations,
       shopToday: state.shopToday,
       daily: state.daily,
+      mail: state.mail,
       houses: {
         '1P': {
           wallIdx: state.houses['1P'].wallIdx,
@@ -109,6 +110,7 @@ function applySaveData(data) {
       });
     }
     if (data.museumDonations) state.museumDonations = data.museumDonations;
+    if (data.mail && typeof data.mail === 'object') state.mail = { 1: Array.isArray(data.mail[1]) ? data.mail[1] : [], 2: Array.isArray(data.mail[2]) ? data.mail[2] : [] };
     if (Array.isArray(data.drops)) {
       state.droppedItems.forEach((d) => { scene.remove(d.mesh); disposeGeometries(d.mesh); });
       state.droppedItems = [];

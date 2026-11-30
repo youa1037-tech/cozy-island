@@ -7,7 +7,7 @@ const touchDir = { up: false, down: false, left: false, right: false };
 function bindControls() {
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (title.on) {
       if (document.getElementById('help-modal').classList.contains('show')) {
         if (['escape', 'enter', 'e', ' '].includes(k)) document.getElementById('help-modal').classList.remove('show');
@@ -22,7 +22,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -106,6 +106,8 @@ function bindControls() {
   });
   document.getElementById('btn-open-donate').addEventListener('click', openMuseumModal);
   document.getElementById('btn-close-museum').addEventListener('click', closeMuseumModal);
+  document.getElementById('btn-close-mail').addEventListener('click', closeMailModal);
+  document.getElementById('mail-modal').addEventListener('click', (e) => { if (e.target.id === 'mail-modal') closeMailModal(); });
   document.getElementById('btn-wall-style').addEventListener('click', () => {
     if (!state.insideHouse) return;
     const h = state.houses[state.insideHouse];

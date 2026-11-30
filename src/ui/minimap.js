@@ -70,6 +70,14 @@ function drawMinimapBase(ctx, W, H, toM) {
   });
   ctx.fillStyle = '#e3c992';
   RAMPS.forEach((r) => ctx.fillRect(toM(r.x0), toM(r.z0), toM(r.x1) - toM(r.x0), toM(r.z1) - toM(r.z0)));
+  // 숲(진한 점) · 숲길
+  ctx.fillStyle = '#3a7d34';
+  FOREST_TREES.forEach((t) => { ctx.beginPath(); ctx.arc(toM(t.x), toM(t.z), 2.2, 0, Math.PI * 2); ctx.fill(); });
+  ctx.strokeStyle = '#e3c992'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  FOREST_PATHS.forEach((P) => {
+    ctx.lineWidth = Math.max(1.5, toM(P.w) - toM(0));
+    ctx.beginPath(); P.pts.forEach(([x, z], i) => (i ? ctx.lineTo(toM(x), toM(z)) : ctx.moveTo(toM(x), toM(z)))); ctx.stroke();
+  });
 
   // Plaza
   ctx.fillStyle = '#dfd5bc';
@@ -89,6 +97,13 @@ function drawMinimapDynamic(ctx, W, H, toM) {
   ctx.fillStyle = '#8b5a34';
   state.plots.forEach((pl) => {
     ctx.fillRect(toM(pl.gx * TILE_SIZE) - 1.5, toM(pl.gz * TILE_SIZE) - 1.5, 3, 3);
+  });
+
+  // 우편함 (안 읽은 편지가 있으면 빨강)
+  [1, 2].forEach((s) => {
+    const M = MAILBOXES[s];
+    ctx.fillStyle = unreadCount(s) ? '#e8443a' : '#fff6e0';
+    ctx.fillRect(toM(M.x) - 2, toM(M.z) - 2, 4, 4);
   });
 
   // Dropped Leaf Items

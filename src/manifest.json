@@ -9,6 +9,7 @@
   "world/build-world.js",
   "world/buildings.js",
   "world/nature.js",
+  "world/areas.js",
   "systems/dropped-items.js",
   "world/farm-furniture.js",
   "actors/actor-rig.js",
@@ -19,6 +20,7 @@
   "systems/cloud-save.js",
   "systems/interaction.js",
   "world/time-season.js",
+  "world/weather.js",
   "ui/pocket-shop-ui.js",
   "ui/minimap.js",
   "core/input.js",
@@ -26,6 +28,7 @@
   "systems/shop-interior.js",
   "systems/daily.js",
   "systems/bench.js",
+  "systems/mail.js",
   "actors/social.js",
   "online/net.js",
   "core/bootstrap.js"

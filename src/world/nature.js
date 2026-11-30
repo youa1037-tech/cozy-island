@@ -180,19 +180,20 @@ function buildGrassTuft(x, z) {
 
 function populateNature() {
   // Cedar trees along expanded northern ridge
-  [-34, -28, -21, -16, -6, 7, 14, 29, 34].forEach((tx) => buildTree(tx, -33.0, 'cedar'));
+  [-6, 7, 14, 29, 34].forEach((tx) => buildTree(tx, -33.0, 'cedar'));
+  buildForest(); // 북서쪽 언덕 숲 (숲길·전망대)
   const treeCoords = [
-    [-34, -22, 'fruit'], [-34, -6, 'broad'], [-34, 16, 'fruit'], [-20, -25, 'broad'],
+    [-34, -4.6, 'broad'], [-34, 16, 'fruit'],
     [11, -26, 'fruit'], [33, -24, 'broad'], [34, -6, 'fruit'], [34, 15, 'broad'],
     [18, 20, 'fruit'], [-11, 21, 'broad'], [33, -15, 'broad'], [-33, 6, 'fruit'],
-    [5, -26, 'broad'], [-33, -28, 'broad'], [16, -4, 'fruit'], [32, 19, 'broad']
+    [5, -26, 'broad'], [16, -4, 'fruit'], [32, 19, 'broad']
   ];
   treeCoords.forEach(([x, z, t]) => buildTree(x, z, t));
 
   // Flowering Hedges & Bushes near buildings, gate, museum & plaza
   [
     [-5.5, -35.2, 0xff9ec4], [5.5, -35.2, 0x8ec5ff],
-    [-29.2, -12.5, 0xffe066], [-19.8, -14.2, 0xff9ec4],
+    [-29.2, -12.5, 0xffe066], [-16.6, -14.4, 0xff9ec4],
     [20.5, 5.2, 0x8ec5ff], [30.5, 6.2, 0xffe066],
     [-29.2, 13.5, 0xff9ec4], [-18.8, 12.5, 0xffe066],
     [16.8, -20.5, 0x8ec5ff], [28.2, -20.5, 0xff9ec4],
@@ -235,18 +236,7 @@ function populateNature() {
     state.butterflies.push({ mesh: g, wL, wR, bx, bz, phase: i * 1.7 });
   }
 
-  // Collectible Beach Shells
-  const shellCoords = [[-28, 27.5], [-17, 28.0], [-7, 27.4], [4, 27.8], [15, 27.6], [26, 28.0], [34, 27.3]];
-  shellCoords.forEach(([sx, sz], i) => {
-    const mesh = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.28, 0),
-      makeMat(i % 2 === 0 ? 0xffc6d9 : 0xfff0c2)
-    );
-    mesh.scale.set(1.2, 0.55, 1.0);
-    mesh.position.set(sx, groundHeightAt(sx, sz) + 0.14, sz);
-    scene.add(mesh);
-    state.shells.push({ x: sx, z: sz, mesh, collected: false });
-  });
+  // 해변 조개는 날마다 자리가 바뀌므로 layoutShells()가 따로 놓음 (areas.js)
 
   // [맵 다듬기] 풀숲·꽃무리·강가 조약돌을 시드 고정 난수로 흩뿌려 단조로운 바닥에 변화를 준다
   // (정적 배칭으로 합쳐지므로 draw call은 늘지 않음)
@@ -261,6 +251,8 @@ function isClearForDecor(x, z, margin) {
   if (x < -36 || x > 36 || z < -34.2 || z > 23.2) return false;
   if (isWater(x, z) || isWater(x + m, z) || isWater(x - m, z) || isWater(x, z + m) || isWater(x, z - m)) return false;
   for (const r of PATH_RECTS) if (Math.abs(x - r.x) < r.hw + m && Math.abs(z - r.z) < r.hd + m) return false;
+  if (x < -14 && z < -20 && forestPathDist(x, z).d < m) return false;
+  if (FIXED_SEATS.some((s) => dist2D(s.x, s.z, x, z) < 1.5 + m)) return false;
   const px = LANDMARKS.plaza.x, pz = LANDMARKS.plaza.z;
   if (Math.abs(x - px) < 6.3 + m && Math.abs(z - pz) < 5.7 + m) return false;
   if (x > -21.5 && x < -14.5 && z > -3.5 && z < 1.5) return false; // 시작 밭

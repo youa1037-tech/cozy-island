@@ -33,6 +33,9 @@ window.onload = async () => {
     buildInteriorRoom();
     const loaded = loadGame();
     initDailyResources();
+    initWeatherFx();
+    buildMailboxes();
+    refreshDayWorld();
     const instantiateChar = await loadEmbeddedChestnutGLB();
 
     const p1 = createPlayer(1, -17.5, -4.2, 0xff6b6b, instantiateChar);

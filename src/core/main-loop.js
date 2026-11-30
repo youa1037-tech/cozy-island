@@ -170,6 +170,8 @@ function tick(now) {
   const outdoors = !state.insideHouse && !state.insideMuseum && !state.insideShop;
   if (state.insideShop) animateShop(dt, elapsed);
   animateDaily(dt);
+  updateWeather(dt, outdoors);
+  animateMailboxes(elapsed);
   if (staticWorldGroup) staticWorldGroup.visible = outdoors;
   if (interiorGroup) interiorGroup.visible = !!state.insideHouse;
 

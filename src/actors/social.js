@@ -59,8 +59,9 @@ function bothActive() { return state.coop && players[0] && players[1] && players
 function pairDist() { return dist2D(players[0].x, players[0].z, players[1].x, players[1].z); }
 
 // 호감도 올리기 (출처별 하루 상한)
-function addBond(src, amount, dailyCap) {
-  if (!bothActive()) return 0;
+// anyTime: 편지처럼 혼자 있을 때 해도 오르는 것
+function addBond(src, amount, dailyCap, anyTime) {
+  if (!bothActive() && !anyTime) return 0;
   if (state.bond.day !== state.day) { state.bond.day = state.day; state.bond.caps = {}; }
   const used = state.bond.caps[src] || 0;
   const add = Math.max(0, Math.min(amount, dailyCap - used));
@@ -75,7 +76,7 @@ function addBond(src, amount, dailyCap) {
     SFX.harvest();
     players.forEach((p) => spawnHeartBurst(p, 10));
     showToast(`💞 두 사람은 이제 '${L.name}'! ${BOND_UNLOCK_TEXT[after] || ''}`);
-    if (isHost()) netFx({ k: 'toast', msg: `💞 두 사람은 이제 '${L.name}'! ${BOND_UNLOCK_TEXT[after] || ''}` });
+    if (isHost() && bothActive()) netFx({ k: 'toast', msg: `💞 두 사람은 이제 '${L.name}'! ${BOND_UNLOCK_TEXT[after] || ''}` });
   }
   saveGameSoon();
   return add;
@@ -749,6 +750,9 @@ function startGame(duo) {
     setTimeout(() => {
       showToast(title.loaded ? '💾 다시 오신 걸 환영해요!' : '🌿 포근한 섬 마을에 오신 걸 환영해요!');
       if (duo) setTimeout(() => showToast('👥 1P: WASD·E·F(소셜)·B  /  2P: 방향키·Enter·/(소셜)·.(주머니)'), 900);
+      const wt = weatherMorningText(state.day);
+      if (wt) setTimeout(() => showToast(wt), duo ? 2200 : 1300);
+      mailMorningNotice();
     }, 300);
   }, 480);
 }

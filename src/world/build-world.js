@@ -359,6 +359,7 @@ function buildWorld() {
   boxColliders.push({ x: px, z: pz, hw: 1.75, hd: 1.75 });
 
   buildBulletinBoard(px + 4.4, pz - 4.3);
+  buildPlazaExtras();
   boxColliders.push({ x: px + 4.4, z: pz - 4.3, hw: 0.95, hd: 0.45 });
 
   // Cleanly Connected Dirt Paths (Never crossing open water!)
@@ -384,6 +385,9 @@ function buildWorld() {
   addPath(25.5, 10.5, 2.6, 5.5);     // Path up to 2P House door
   addPath(-5, 22.2, 3.2, 6.2);       // Beach Ramp to Pier
   addPath(0.6, -42.5, 3.0, 13.0);    // [맵 다듬기] 입구 너머 협곡으로 이어지는 길
+  addPath(-19.3, -12.7, 2.4, 9.4);   // [숲길] 동쪽 비탈길 아래 → 1P 집 앞 길
+  addPath(-34.8, -13.2, 2.6, 8.4);   // [숲길] 서쪽 비탈길 아래 → 남쪽
+  addPath(-30.75, -8.0, 10.1, 2.5);  // [숲길] 서쪽 길 → 1P 집 앞 길
 
   // Stepping stone accents along main paths
   const stepMat = makeMat(0xe5dbc5);
@@ -421,6 +425,8 @@ function buildWorld() {
 
   // 14. Rich Nature (Trees, Bushes, Flowers, Rocks, Grass Tufts, Butterflies, Clouds, Shells)
   populateNature();
+  buildBeachExtras();
+  buildFixedSeats();
   spawnFishShadows();
   spawnSkyClouds();
 
