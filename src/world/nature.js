@@ -11,7 +11,7 @@ function buildSignpost(x, z, color) {
 }
 
 function buildRock(x, z, scale) {
-  const r = new THREE.Mesh(new THREE.DodecahedronGeometry(scale || 0.6, 0), makeMat(0x9a9c9e));
+  const r = new THREE.Mesh(new THREE.DodecahedronGeometry(scale || 0.6, 1), surface('bluff',0xadadb7));
   r.scale.set(1.2, 0.72, 1.0);
   r.position.set(x, groundHeightAt(x, z) + (scale || 0.6) * 0.32, z);
   r.castShadow = true; r.receiveShadow = true;
@@ -21,11 +21,13 @@ function buildRock(x, z, scale) {
 
 function buildBush(x, z, bloomColor) {
   const g = new THREE.Group();
-  const b1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), makeMat(0x3f9b47));
+  const b1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), surface('leaves',0x88a78a));
   b1.scale.set(1.2, 0.85, 1.1); b1.position.y = 0.42; b1.castShadow = true;
-  const b2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 1), makeMat(0x52b458));
+  const b2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4, 1), surface('leaves',0xa1b490));
   b2.position.set(0.35, 0.36, 0.2);
   g.add(b1, b2);
+  const snow=sceneryMesh(g,new THREE.SphereGeometry(1,12,7,0,Math.PI*2,0,1.45),snowSurface(),.06,.46,0);
+  snow.scale.set(.71,.46,.61);
   if (bloomColor) {
     const flMat = makeMat(bloomColor);
     [[-0.25, 0.68, 0.25], [0.25, 0.62, 0.3], [0.05, 0.76, -0.15]].forEach(([fx, fy, fz]) => {
@@ -70,95 +72,56 @@ function getCrownMats(type) {
   const list = treeCrownMats[type];
   if (!list.length) {
     const n = type === 'cedar' ? 3 : type === 'tuft' ? 1 : 2;
-    for (let i = 0; i < n; i++) list.push(makeMatUnique(0xffffff));
+    for (let i = 0; i < n; i++) {
+      const m = makeMatUnique(0xffffff,type==='tuft' ? {} : {map: landscapeTexture('leaves',2,1)});
+      m.userData.landscapeBatch = true; list.push(m);
+    }
     tintCrownMats(type, SEASONS[state.seasonIdx % SEASONS.length]);
   }
   return list;
 }
 function tintCrownMats(type, s) {
   if (type === 'tuft') { treeCrownMats.tuft.forEach((m) => { m.color.setStyle(s.grassDark); m.color.offsetHSL(0, 0.04, -0.07); }); return; }
-  const base = type === 'cedar' ? s.treeCedar : type === 'fruit' ? s.treeFruit : s.treeBroad;
-  treeCrownMats[type].forEach((m, i) => { m.color.setHex(base); m.color.offsetHSL(0, 0, i * 0.045 - 0.02); });
+  const base = s.id === 'winter' ? 0x638b78 : s.id === 'autumn' ? (type==='fruit'?0xe4bd77:0xf2a66f) : (type==='fruit'?0xe4eda6:0xc7e1a4);
+  treeCrownMats[type].forEach((m, i) => { if(type==='broad' || type==='fruit')m.map=landscapeTexture(s.id==='winter'?'leaves':'cedar-scales',2,1); m.color.setHex(base); m.color.offsetHSL(0, 0, i * 0.045 - 0.02); });
 }
 
-function buildTreeMesh(type) {
-  const g = new THREE.Group();
-  if (type === 'palm') {
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 3.7, 7), makeMat(0xb08452));
-    trunk.position.y = 1.85; trunk.rotation.z = 0.08; trunk.castShadow = true;
-    g.add(trunk);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const frond = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), makeMat(0x66b15a));
-      frond.scale.set(0.32, 0.07, 1.05);
-      frond.position.set(Math.sin(a) * 0.98 + 0.15, 3.55, Math.cos(a) * 0.98);
-      frond.rotation.y = a; frond.rotation.x = 0.38; frond.castShadow = true;
-      g.add(frond);
-    }
-    // 코코넛은 하루 자원 모듈(rebuildDailyVisuals)이 개수에 맞춰 그린다
-  } else if (type === 'cedar') {
-    // 동물의숲 삼나무: 끝이 둥근 원뿔 3단
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 1.5, 10), makeMat(0x7a4e2e));
-    trunk.position.y = 0.75; trunk.castShadow = true;
-    g.add(trunk);
-    const cm = getCrownMats('cedar');
-    [[1.55, 2.0, 2.05], [1.22, 1.75, 3.15], [0.82, 1.35, 4.1]].forEach(([r, h, y], i) => {
-      const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 14, 1), cm[i]);
-      c.position.y = y; c.castShadow = true;
-      const skirt = new THREE.Mesh(new THREE.SphereGeometry(r * 0.98, 14, 6, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), cm[i]);
-      skirt.scale.y = 0.28; skirt.position.y = y - h / 2 + 0.02; skirt.castShadow = true;
-      g.add(c, skirt);
-    });
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), cm[2]);
-    tip.position.y = 4.78; g.add(tip);
-  } else {
-    // 동물의숲 활엽수: 짧고 굵은 줄기 + 몽실몽실한 구름 모양 잎
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.4, 1.6, 10), makeMat(0x8a5733));
-    trunk.position.y = 0.8; trunk.castShadow = true;
-    const root = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), makeMat(0x8a5733));
-    root.scale.y = 0.35; g.add(trunk, root);
-    const cm = getCrownMats(type === 'fruit' ? 'fruit' : 'broad');
-    const puffs = [[0, 2.6, 0, 1.25, 0], [0.75, 2.4, 0.35, 0.82, 1], [-0.72, 2.45, 0.3, 0.86, 1], [0.05, 2.35, -0.75, 0.88, 0], [0.1, 3.3, 0.05, 0.92, 1], [-0.05, 2.25, 0.78, 0.8, 0]];
-    puffs.forEach(([x, y, z, r, k]) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), cm[k]);
-      m.position.set(x, y, z); m.scale.y = 0.9; m.castShadow = true;
-      g.add(m);
-    });
-    // 사과는 하루 자원 모듈(rebuildDailyVisuals)이 개수에 맞춰 그린다
-  }
-  return g;
+function placeVillageTree(x,y,z,type){
+  const tree=sculptTree(type);
+  const r=sceneryRandom(50001+Math.abs(Math.round(x*499+z*173)));
+  const angle=r()*Math.PI*2, scale=.94+r()*.17;
+  tree.position.set(x,y,z);tree.rotation.y=angle;tree.scale.setScalar(scale);scene.add(tree);
+  if(type==='cedar' && (x>-32 || r()<.5))addFairyLights(x,y,z,scale,angle);
 }
 
+// 마을 나무: 자리 검사(비탈길·절벽·길·건물·물가)를 거쳐 world/trees.js가 그림. 베고 다시 심을 수 있음
 function buildTree(x, z, type) {
-  if (isInRiver(x, z) || isInPond(x, z) || isOnBridge(x, z)) return;
-  const g = buildTreeMesh(type);
-  g.position.set(x, groundHeightAt(x, z), z);
-  scene.add(g);
-  circleColliders.push({ x, z, r: 0.62 });
-  TREE_LIST.push({ idx: TREE_LIST.length, x, z, y: groundHeightAt(x, z), type });
+  TF.pending.push([x, z, type]); // 덤불·바위·의자까지 다 놓인 뒤 treeFieldInit에서 자리를 정함
 }
-const TREE_LIST = []; // 흔들 수 있는 나무 (과일은 매일 자원 모듈이 따로 그림)
+const TREE_LIST = []; // 기본 나무 기록 (world/trees.js). 과일·가지 상태는 state.daily.trees[idx]
 
 function buildElevatedTree(x, z, y, type) {
-  const g = buildTreeMesh(type);
-  g.position.set(x, y, z);
-  scene.add(g);
+  placeVillageTree(x,y,z,type);
 }
 
 function buildFlower(x, z, color) {
   FLOWER_SEEDS_SPOTS.push({ x, z, c: color });
   const g = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.34, 5), makeMat(0x3d9946));
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.03, 0.34, 5), makeMat(0x3d9946));
   stem.position.y = 0.17;
   const center = new THREE.Mesh(new THREE.SphereGeometry(0.1, 5, 3), makeMat(0xffe14d));
   center.position.y = 0.36;
   const pMat = makeMat(color);
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
     const petal = new THREE.Mesh(new THREE.SphereGeometry(0.11, 5, 3), pMat);
-    petal.scale.set(1, 0.55, 1);
+    petal.scale.set(.82, .42, 1.26);petal.rotation.y=Math.PI*.5-a;
     petal.position.set(Math.cos(a) * 0.13, 0.35, Math.sin(a) * 0.13);
     g.add(petal);
+  }
+  for(const side of [-1,1]){
+    const leaf=sceneryMesh(g,new THREE.SphereGeometry(.1,7,4),makeMat(0x5c8852),side*.055,.19,0);
+    leaf.scale.set(.59,1.3,.36);leaf.rotation.z=-side*.75;
   }
   g.add(stem, center);
   g.position.set(x, groundHeightAt(x, z), z);
@@ -190,10 +153,11 @@ function populateNature() {
   ];
   treeCoords.forEach(([x, z, t]) => buildTree(x, z, t));
 
+  // Evergreen framing for the two cottages. Added after all original resource trees are indexed below.
   // Flowering Hedges & Bushes near buildings, gate, museum & plaza
   [
     [-5.5, -35.2, 0xff9ec4], [5.5, -35.2, 0x8ec5ff],
-    [-29.2, -12.5, 0xffe066], [-16.6, -14.4, 0xff9ec4],
+    [-29.2, -12.5, 0xffe066], [-18.6, -14.7, 0xff9ec4],
     [20.5, 5.2, 0x8ec5ff], [30.5, 6.2, 0xffe066],
     [-29.2, 13.5, 0xff9ec4], [-18.8, 12.5, 0xffe066],
     [16.8, -20.5, 0x8ec5ff], [28.2, -20.5, 0xff9ec4],
@@ -202,6 +166,10 @@ function populateNature() {
 
   // Coconut palms on expanded southern beach
   [-32, -21, -11, 16, 24.5, 33].forEach((px) => buildTree(px, 26.8, 'palm'));
+
+  [[-30.4,-17.4],[-20.7,-17.9],[-14.5,-17.5],[-31.5,-9.7],[-14.4,-6.8],[18.0,3.1],[30.4,2.2],[11,-16.7],[10.6,-1.3]].forEach(([x,z])=>buildTree(x,z,'cedar'));
+  buildIgloo(-15.95,-13.05);
+  makeGarlands();
 
   // Scenic Village Rocks
   buildRock(-25, -12, 0.72);
@@ -335,27 +303,5 @@ function spawnSkyClouds() {
   }
 }
 
-function spawnFishShadows() {
-  const spots = [
-    { x: riverCenterX(-26), z: -26, zone: 'river', phase: 0 },
-    { x: riverCenterX(3), z: 3, zone: 'river', phase: 1.8 },
-    { x: POND.x, z: POND.z, zone: 'pond', phase: 3.1 },
-    { x: -18, z: 31.2, zone: 'ocean', phase: 0.7 },
-    { x: -2.0, z: 34.0, zone: 'ocean', phase: 1.4 },
-    { x: 18, z: 31.4, zone: 'ocean', phase: 2.5 }
-  ];
-  const mat = makeMat(0x14384f, { transparent: true, opacity: 0.55 });
-  spots.forEach((s) => {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 7, 6), mat);
-    body.scale.set(0.6, 0.25, 1.5);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.35, 4), mat);
-    tail.rotation.x = Math.PI / 2;
-    tail.position.z = -0.5;
-    g.add(body, tail);
-    g.position.set(s.x, s.zone === 'ocean' ? -0.36 : s.zone === 'river' ? RIVER_Y + 0.03 : 0.08, s.z);
-    scene.add(g);
-    state.fishEntities.push({ baseX: s.x, baseZ: s.z, zone: s.zone, phase: s.phase, mesh: g });
-  });
-}
+// spawnFishShadows → systems/fishing.js
 

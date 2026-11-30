@@ -11,7 +11,7 @@ const shopDisplays = []; // { kind:'seed'|'furniture'|'counter'|'sellbox'|'exit'
 let shopColliders = [];
 
 function getTodayFurniture() {
-  const ids = Object.keys(FURNITURE_CATALOG);
+  const ids = Object.keys(FURNITURE_CATALOG).filter((id) => !FURNITURE_CATALOG[id].limited); // 한정 가구는 안 팖
   let seed = (state.day * 7919 + 17) % 2147483647;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const pool = ids.slice();
@@ -58,12 +58,12 @@ function buildShopInterior() {
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
   // 바닥: 체크 무늬 나무 타일 (텍스처 없이 박스 타일로 → 레트로 + 배칭)
-  const floorA = makeMat(0xa77a4e), floorB = makeMat(0x8f6540);
+  const floorA = surface('boards',0xe0bc9a), floorB = surface('boards',0xd4af8d);
   for (let ix = 0; ix < 8; ix++) for (let iz = 0; iz < 6; iz++) {
     add(box(W / 8, 0.1, D / 6), (ix + iz) % 2 ? floorA : floorB, -SHOP_HALF_W + (ix + 0.5) * W / 8, -0.05, -SHOP_HALF_D + (iz + 0.5) * D / 6);
   }
   // 벽: 아래 판자 + 위 크림색
-  const wallLow = makeMat(0x7a4e2c), wallUp = makeMat(0xd9c9a3), trim = makeMat(0x5e3b20);
+  const wallLow = makeMat(0x7a4e2c), wallUp = surface('siding',0xd9c9a3), trim = makeMat(0x5e3b20);
   add(box(W + 0.4, 1.4, 0.3), wallLow, 0, 0.7, -SHOP_HALF_D);
   add(box(W + 0.4, 3.0, 0.3), wallUp, 0, 2.9, -SHOP_HALF_D);
   [-1, 1].forEach((sx) => {

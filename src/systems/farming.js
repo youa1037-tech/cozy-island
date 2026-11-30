@@ -42,7 +42,10 @@ function buildCropVisual(plot) {
   }
   const ripe = plot.stage >= days;
   const lf = def.leaf;
-  const leafCone = (x, z, h, r, rot) => { const m = add(new THREE.ConeGeometry(r, h, 5), lf, x, 0.08 + h / 2, z, 0, 0, 0, true); m.rotation.z = rot || 0; return m; };
+  const leafCone = (x,z,h,r,rot) => {
+    const leaf=add(new THREE.SphereGeometry(1,8,6),lf,x,.08+h*.48,z,r*.78,h*.56,r*.33,true);
+    leaf.rotation.z=(rot || .12)*1.7; leaf.rotation.x=.23;return leaf;
+  };
   if (!ripe) {
     // 자라는 중: 계절 작물 모양에 맞춰 키만 다르게
     const h = 0.3 + t * 0.55;

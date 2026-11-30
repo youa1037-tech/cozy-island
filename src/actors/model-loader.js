@@ -47,7 +47,7 @@ async function loadEmbeddedChestnutGLB() {
   const materials = (gltf.materials || []).map((m) => {
     const texIdx = m.pbrMetallicRoughness && m.pbrMetallicRoughness.baseColorTexture
       ? m.pbrMetallicRoughness.baseColorTexture.index : -1;
-    return new THREE.MeshBasicMaterial({ map: texIdx >= 0 ? textures[texIdx] : null, side: THREE.DoubleSide });
+    return new THREE.MeshLambertMaterial({ map: texIdx >= 0 ? textures[texIdx] : null, emissive:0x17131a, side: THREE.DoubleSide });
   });
 
   function readAccessor(accIdx) {

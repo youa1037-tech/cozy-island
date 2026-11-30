@@ -47,9 +47,14 @@ const FURNITURE_CATALOG = {
   plant: { id: 'plant', name: '실내 몬스테라', icon: '🌿', price: 130, desc: '집 안에 생기를 더하는 도자기 화분' },
   standlamp: { id: 'standlamp', name: '무드 스탠드', icon: '💡', price: 160, desc: '실내를 은은하게 비추는 원목 플로어 램프' },
   table_round: { id: 'table_round', name: '원목 티테이블', icon: '☕', price: 180, desc: '찻잔이 놓인 아담한 거실 원형 테이블' },
-  tv: { id: 'tv', name: '레트로 TV', icon: '📺', price: 320, desc: '안테나가 달린 정겨운 빈티지 텔레비전' },
+  tv: { id: 'tv', name: '레트로 TV', icon: '📺', price: 320, desc: '안테나가 달린 빈티지 텔레비전 · 앞에서 E로 유튜브를 같이 봐요' },
+  projector: { id: 'projector', name: '야외 빔프로젝터', icon: '📽️', price: 900, desc: '스크린과 세트 · 밖에 놓고 유튜브를 같이 봐요' },
   fireplace: { id: 'fireplace', name: '따뜻한 벽난로', icon: '🔥', price: 450, desc: '은은한 불빛이 감도는 클래식 벽돌 벽난로' },
   clock: { id: 'clock', name: '클래식 괘종시계', icon: '🕰️', price: 260, desc: '집 안의 품격을 높여주는 원목 괘종시계' },
+  // [집중 보상] 상점에서 안 팔고 집중으로만 얻음
+  tomato_timer: { id: 'tomato_timer', name: '토마토 타이머', icon: '🍅', price: 600, limited: true, desc: '집중 보상 한정 · 책상 위 귀여운 토마토 타이머' },
+  focus_lamp: { id: 'focus_lamp', name: '집중 스탠드', icon: '🪔', price: 600, limited: true, desc: '집중 보상 한정 · 따뜻한 불빛의 책상 스탠드' },
+  study_globe: { id: 'study_globe', name: '공부 지구본', icon: '🌐', price: 600, limited: true, desc: '집중 보상 한정 · 빙글 도는 원목 지구본' },
   // [가공] 밖에 놓고 작물을 넣으면 며칠 뒤 비싼 물건이 됨
   jar: { id: 'jar', name: '잼 병', icon: '🫙', price: 300, proc: { days: 2 }, desc: '과일은 잼, 채소는 피클로 (2일). 밖에 놓고 써요' },
   keg: { id: 'keg', name: '주스 통', icon: '🛢️', price: 500, proc: { days: 3 }, desc: '작물을 넣으면 주스가 돼요 (3일). 밖에 놓고 써요' }
@@ -89,12 +94,27 @@ const HOUSE_LEVELS = [
   { level: 3, name: '대저택', size: 14, cost: 1200, extScale: 1.24 }
 ];
 
+// 어종 (systems/fishing.js)
+//  zones: 사는 곳 river 강 · pond 연못 · mouth 하구 · ocean 바다
+//  cls: 그림자 크기 1(아주 작음)~6(아주 큼), fin: 등지느러미가 물 위로 보임
+//  time: 나오는 시간대 (0 낮 · 1 노을 · 2 밤), rare: 1 흔함 · 2 드묾 · 3 아주 드묾 (드물수록 입질 반응 시간이 짧음)
+//  cm: 낚았을 때 크기 범위
 const FISH_LIST = [
-  { id: 'crucian', name: '붕어', icon: '🐟', price: 90, zone: 'river', weight: 40 },
-  { id: 'bass', name: '농어', icon: '🐠', price: 160, zone: 'river', weight: 30 },
-  { id: 'koi', name: '비단잉어', icon: '🎏', price: 320, zone: 'pond', weight: 25 },
-  { id: 'snapper', name: '참돔', icon: '🐡', price: 280, zone: 'ocean', weight: 30 },
-  { id: 'golden', name: '황금잉어', icon: '✨', price: 650, zone: 'any', weight: 8 }
+  { id: 'minnow', name: '피라미', icon: '🐟', price: 70, zones: ['river'], cls: 1, rare: 1, weight: 40, cm: [6, 12], color: 0xa9c4cf },
+  { id: 'crucian', name: '붕어', icon: '🐟', price: 90, zones: ['river', 'pond'], cls: 2, rare: 1, weight: 38, cm: [14, 28], color: 0x7ca6b8 },
+  { id: 'sweetfish', name: '은어', icon: '🐟', price: 240, zones: ['river'], cls: 2, rare: 2, weight: 16, cm: [15, 26], time: [0, 1], color: 0xb7c9a0 },
+  { id: 'bass', name: '농어', icon: '🐠', price: 160, zones: ['river', 'mouth'], cls: 3, rare: 1, weight: 26, cm: [25, 48], color: 0x5ca46a },
+  { id: 'catfish', name: '메기', icon: '🐟', price: 400, zones: ['river', 'pond'], cls: 4, rare: 2, weight: 12, cm: [35, 72], time: [1, 2], color: 0x5b5446 },
+  { id: 'koi', name: '비단잉어', icon: '🎏', price: 320, zones: ['pond'], cls: 3, rare: 2, weight: 25, cm: [30, 62], color: 0xf46d43 },
+  { id: 'golden', name: '황금잉어', icon: '✨', price: 650, zones: ['river', 'pond'], cls: 3, rare: 3, weight: 4, cm: [28, 55], color: 0xf7c936 },
+  { id: 'salmon', name: '연어', icon: '🐟', price: 700, zones: ['mouth'], cls: 5, rare: 2, weight: 22, cm: [55, 88], color: 0xe58e74 },
+  { id: 'horse_mackerel', name: '전갱이', icon: '🐟', price: 120, zones: ['ocean', 'mouth'], cls: 2, rare: 1, weight: 36, cm: [15, 32], color: 0x9fb4c2 },
+  { id: 'mackerel', name: '고등어', icon: '🐟', price: 150, zones: ['ocean'], cls: 3, rare: 1, weight: 28, cm: [25, 42], color: 0x4f7d96 },
+  { id: 'snapper', name: '참돔', icon: '🐡', price: 280, zones: ['ocean'], cls: 3, rare: 1, weight: 26, cm: [30, 62], color: 0xe87d8a },
+  { id: 'flounder', name: '넙치', icon: '🐟', price: 300, zones: ['ocean'], cls: 4, rare: 2, weight: 14, cm: [30, 72], color: 0x8a7a5e },
+  { id: 'squid', name: '오징어', icon: '🦑', price: 400, zones: ['ocean'], cls: 3, rare: 2, weight: 12, cm: [20, 40], time: [1, 2], color: 0xf2c2b4 },
+  { id: 'tuna', name: '참다랑어', icon: '🐟', price: 3000, zones: ['ocean'], cls: 6, rare: 3, weight: 3, cm: [120, 230], color: 0x2f4f78 },
+  { id: 'shark', name: '상어', icon: '🦈', price: 4000, zones: ['ocean'], cls: 6, fin: true, rare: 3, weight: 2, cm: [200, 360], time: [2], color: 0x6f8798 }
 ];
 
 const FOSSILS = [
@@ -108,6 +128,16 @@ const MUSEUM_CATALOG = [
   { key: 'fish_bass', cat: 'fish', name: '농어', icon: '🐠', color: 0x5ca46a },
   { key: 'fish_koi', cat: 'fish', name: '비단잉어', icon: '🎏', color: 0xf46d43 },
   { key: 'fish_snapper', cat: 'fish', name: '참돔', icon: '🐡', color: 0xe87d8a },
+  { key: 'fish_minnow', cat: 'fish', name: '피라미', icon: '🐟', color: 0xa9c4cf },
+  { key: 'fish_sweetfish', cat: 'fish', name: '은어', icon: '🐟', color: 0xb7c9a0 },
+  { key: 'fish_catfish', cat: 'fish', name: '메기', icon: '🐟', color: 0x5b5446 },
+  { key: 'fish_salmon', cat: 'fish', name: '연어', icon: '🐟', color: 0xe58e74 },
+  { key: 'fish_horse_mackerel', cat: 'fish', name: '전갱이', icon: '🐟', color: 0x9fb4c2 },
+  { key: 'fish_mackerel', cat: 'fish', name: '고등어', icon: '🐟', color: 0x4f7d96 },
+  { key: 'fish_flounder', cat: 'fish', name: '넙치', icon: '🐟', color: 0x8a7a5e },
+  { key: 'fish_squid', cat: 'fish', name: '오징어', icon: '🦑', color: 0xf2c2b4 },
+  { key: 'fish_tuna', cat: 'fish', name: '참다랑어', icon: '🐟', color: 0x2f4f78 },
+  { key: 'fish_shark', cat: 'fish', name: '상어', icon: '🦈', color: 0x6f8798 },
   { key: 'fish_golden', cat: 'fish', name: '황금잉어', icon: '✨', color: 0xf7c936 },
   { key: 'fossil_ammonite', cat: 'fossil', name: '암모나이트 화석', icon: '🐚', color: 0xd9c29c },
   { key: 'fossil_trex_skull', cat: 'fossil', name: '티라노 두개골', icon: '🦖', color: 0xece3d0 },
@@ -133,6 +163,7 @@ const state = {
   tool: 'hoe',
   selectedSeed: 'turnip',
   selectedFert: 'fert_basic',
+  selectedSapling: 'sapling_broad',
   selectedFurniture: 'bench',
   decorRotation: 0,
   shopTab: 'seeds',
@@ -159,9 +190,13 @@ const state = {
   insideMuseum: false,
   insideShop: false,
   shopToday: { day: 0, sold: [] }, // 오늘의 가구 품절 기록 (날이 바뀌면 초기화)
+  trees: { base: {}, planted: [] }, // 벤 나무·심은 나무 (world/trees.js)
   daily: null, // 하루 자원: 나무 과일·나뭇가지, 바위 두드린 횟수, 잡초, 번진 꽃
   museumRoom: 'lobby',
   museumDonations: {},
+  fishDex: {},
+  focusStats: {}, // 집중 기록 { [자리]: { sessions, minutes, day, today } }
+  miniView: false, // 물고기 도감: { [어종 id]: { n: 낚은 수, best: 최고 cm, day: 처음 낚은 날 } }
   fossilSpots: [],
   museumFishMeshes: []
 };

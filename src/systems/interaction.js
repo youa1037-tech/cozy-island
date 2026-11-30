@@ -1,9 +1,10 @@
 
 function getContextPrompt(p) {
-  if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : '낚싯대 거두기';
+  if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
   { const sp = seatPrompt(p); if (sp) return sp; }
   { const mp = mailboxPrompt(p); if (mp) return mp; }
+  { const wp = watchPrompt(p); if (wp) return wp; }
   { const bp = boardPrompt(p); if (bp) return bp; }
   { const mp2 = machinePrompt(p); if (mp2) return mp2; }
   if (state.insideMuseum) {
@@ -54,6 +55,8 @@ function getContextPrompt(p) {
   for (const s of state.shells) {
     if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) return `${SHELL_KINDS[s.kind || 'pearl'].name} 줍기`;
   }
+  if (state.tool === 'axe') { const at = axeTarget(p); if (at) return at.label; }
+  if (state.tool === 'sapling') return saplingPrompt(p);
   { const dt = getDailyTarget(p); if (dt) return dt.label; }
 
   const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
@@ -86,29 +89,11 @@ function performAction(p) {
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   if (!p.fishing && tryMailboxAction(p)) return; // 우편함
+  if (!p.fishing && tryWatchAction(p)) return; // TV·빔프로젝터 리모컨 (systems/watch.js)
   if (!p.fishing && tryBoardAction(p)) return; // 게시판 (날씨 예보)
   if (!p.fishing && tryMachineAction(p)) return; // 잼 병 · 주스 통
   // 1. Fishing reel-in
-  if (p.fishing) {
-    if (p.fishing.state === 'bite') {
-      const zone = p.fishing.zone;
-      const pool = FISH_LIST.filter((f) => f.zone === zone || f.zone === 'any');
-      const totalW = pool.reduce((a, b) => a + b.weight, 0);
-      let roll = Math.random() * totalW;
-      let caught = pool[0];
-      for (const f of pool) { roll -= f.weight; if (roll <= 0) { caught = f; break; } }
-      addHarvestItem('fish_' + caught.id, caught.name, caught.icon, caught.price);
-      bondTogether(p);
-      SFX.catchFish();
-      spawnBurst(p.fishing.tx, 0.5, p.fishing.tz, 0x8be0ff, 12);
-      showToast(`🎣 ${caught.icon} ${caught.name}을(를) 낚았습니다! (가방에 보관됨)`);
-    } else {
-      showToast('낚싯대를 거두었습니다.');
-    }
-    p.fishing = null; p.bobber.visible = false;
-    document.getElementById('fish-alert').classList.remove('show');
-    return;
-  }
+  if (p.fishing) { reelIn(p); return; } // 간보기 중이면 도망, 입질 때면 낚음 (systems/fishing.js)
 
   // 1.5 상점 실내
   if (state.insideShop) { performShopAction(p); return; }
@@ -247,6 +232,9 @@ function performAction(p) {
       saveGame(); return;
     }
   }
+  // 도끼·묘목은 나무 흔들기·잡초 뽑기보다 먼저
+  if (state.tool === 'axe') { const at = axeTarget(p); if (at) { chopTree(p, at); return; } }
+  if (state.tool === 'sapling') { plantSapling(p); return; }
   { const dt = getDailyTarget(p); if (dt) { performDaily(p, dt); return; } }
 
   const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
@@ -304,15 +292,12 @@ function performAction(p) {
     return;
   }
 
+  if (state.tool === 'axe') { showToast('🪓 나무나 그루터기를 바라보고 휘둘러 주세요'); return; }
+
   if (state.tool === 'fish') {
     const w = getWaterZoneNearby(p.x, p.z, fx, fz);
     if (!w) { showToast('강·연못·바다(또는 부두 끝)를 바라보고 낚싯대를 던져주세요!'); return; }
-    p.swingTimer = 0.28; SFX.cast();
-    p.fishing = { state: 'waiting', timer: 1.5 + Math.random() * 2.3, zone: w.zone, tx: w.tx, tz: w.tz };
-    p.bobber.position.set(w.tx, w.zone === 'ocean' ? -0.35 : w.zone === 'river' ? RIVER_Y + 0.05 : 0.08, w.tz);
-    p.bobber.visible = true;
-    spawnBurst(w.tx, 0.2, w.tz, 0x9ce2ff, 6);
-    showToast('🎣 찌를 던졌습니다! 입질이 오면 다시 누르세요.');
+    castLine(p, w);
     return;
   }
 

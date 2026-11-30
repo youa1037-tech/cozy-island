@@ -128,6 +128,11 @@ function netSections() {
     houses: { '1P': H('1P'), '2P': H('2P') },
     shopToday: state.shopToday,
     daily: state.daily,
+    trees: state.trees,
+    focusStats: state.focusStats || {},
+    watch: watchState(),
+    school: fishNetPayload(),
+    dex: state.fishDex,
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
     mail: state.mail,
@@ -187,6 +192,11 @@ function netApplySnapshot(sn) {
     if (sn.museum) state.museumDonations = sn.museum;
     if (sn.shopToday) { state.shopToday = sn.shopToday; if (state.insideShop) buildShopInterior(); }
     if (sn.daily) { state.daily = sn.daily; rebuildDailyVisuals(); }
+    if (sn.trees) { state.trees = sn.trees; treeFieldSync(); }
+    if (sn.school) fishNetApply(sn.school);
+    if (sn.dex) state.fishDex = sn.dex;
+    if (sn.focusStats) state.focusStats = sn.focusStats;
+    if (sn.watch) watchOnSnapshot(sn.watch);
     if (NET.dayChanged) { NET.dayChanged = false; refreshDayWorld(); players.forEach((p) => { if (p.sit && p.sit.lie) actorStand(p); }); } // 날짜로 정해지는 조개·웅덩이·날씨 (조개 주운 표시는 아래 shells가 덮어씀)
     if (sn.mail) { state.mail = sn.mail; updateMailboxes(); if (mailUI.view !== 'write') renderMail(); }
     if (sn.bond) { state.bond = sn.bond; updateBondHUD(true); attachCoupleRings(); }
@@ -253,6 +263,7 @@ function netFollow(p, dt) {
   else { const k = Math.min(1, dt * 12); p.x += (t.x - p.x) * k; p.z += (t.z - p.z) * k; }
   turnToward(p, t.r, dt * 12);
   p.wasMoving = !!t.mv && d > 0.02 || !!t.mv;
+  p.running = !!t.rn && p.wasMoving;
 }
 
 // ---------------------------------------------------------------- 메시지 처리
@@ -272,10 +283,10 @@ function netOnMessage(t, p) {
   if (t === 'bye') { netPeerLost(true); return; }
 }
 function netPosePayload(both) {
-  const pack = (pl) => ({ x: +pl.x.toFixed(3), z: +pl.z.toFixed(3), r: +pl.rotY.toFixed(3), mv: pl.wasMoving ? 1 : 0 });
+  const pack = (pl) => ({ x: +pl.x.toFixed(3), z: +pl.z.toFixed(3), r: +pl.rotY.toFixed(3), mv: pl.wasMoving ? 1 : 0, rn: pl.running ? 1 : 0 });
   const me = players[LOCAL_PID - 1];
-  const sel = { tool: state.pdata[LOCAL_PID].tool, s: state.pdata[LOCAL_PID].selectedSeed, fe: state.pdata[LOCAL_PID].selectedFert, f: state.pdata[LOCAL_PID].selectedFurniture, rot: state.pdata[LOCAL_PID].decorRotation };
-  const out = { pid: LOCAL_PID, w: whereKey(), me: pack(me), in: NET.localInput || [0, 0], sel, sit: sitPayload(me) };
+  const sel = { tool: state.pdata[LOCAL_PID].tool, s: state.pdata[LOCAL_PID].selectedSeed, fe: state.pdata[LOCAL_PID].selectedFert, sp: state.pdata[LOCAL_PID].selectedSapling, f: state.pdata[LOCAL_PID].selectedFurniture, rot: state.pdata[LOCAL_PID].decorRotation };
+  const out = { pid: LOCAL_PID, w: whereKey(), me: pack(me), in: NET.localInput || [0, 0], sel, sit: sitPayload(me), fs: focusPosePayload() };
   if (both && isHost()) out.p2 = pack(players[1]);
   return out;
 }
@@ -284,7 +295,8 @@ function netOnPose(p) {
   const pl = players[other - 1];
   if (!pl) return;
   const sd = state.pdata[other];
-  sd.tool = p.sel.tool; sd.selectedSeed = p.sel.s; if (p.sel.fe) sd.selectedFert = p.sel.fe; sd.selectedFurniture = p.sel.f; sd.decorRotation = p.sel.rot;
+  sd.tool = p.sel.tool; sd.selectedSeed = p.sel.s; if (p.sel.fe) sd.selectedFert = p.sel.fe; if (p.sel.sp) sd.selectedSapling = p.sel.sp; sd.selectedFurniture = p.sel.f; sd.decorRotation = p.sel.rot;
+  if (p.fs) focusOnPose(p.fs); // 집중 상태·함께 집중·리액션 (systems/focus.js)
   if (p.w !== whereKey()) return; // 건물 드나드는 중엔 무시
   pl.netTarget = p.me;
   applyRemoteSit(pl, p.sit || null);
@@ -300,6 +312,7 @@ function netOnFx(f) {
     else if (f.k === 'burst') NET.orig.spawnBurst(...f.a);
     else if (f.k === 'anim') { const pl = players[f.pid - 1]; if (pl) NET.orig.playAnim(pl, f.type, f.dur, f.extra); }
     else if (f.k === 'bubble') NET.orig.setBubble(f.pid, f.text, f.sec);
+    else if (f.k === 'catch') showCatchFish(f.pid, f.color, f.len);
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
@@ -342,6 +355,12 @@ function hostRunRpc(m) {
       case 'decline': if (social.req && social.req.to === 2) declineRequest(); break;
       case 'unlink': unlink(); break;
       case 'advanceDay': advanceDay(); break;
+      case 'watch': watchApply(String(a[0] || ''), a[1] || {}); break;
+      case 'focusReward': { // 손님 집중 보상: 너무 자주 오는 요청은 무시
+        const min = Math.max(0, Math.min(120, a[0] | 0)), now = Date.now();
+        if (min && now - (NET.lastFocusReward || 0) > Math.min(min, 25) * 60000 * 0.8) { NET.lastFocusReward = now; applyFocusReward(2, min, !!a[1]); }
+        break;
+      }
       case 'click': { const el = a[0].startsWith('mroom:') ? document.querySelector(`[data-mroom="${a[0].slice(6)}"]`) : document.getElementById(a[0]); if (el) NET.orig.click.call(el); break; }
     }
   } catch (e) { console.warn('[net] rpc 실패', m.fn, e); }
@@ -379,6 +398,7 @@ function netInstallGuestHooks() {
     if (!p || p.id !== 2) return;
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
+    if (!p.fishing && tryWatchAction(p)) return; // 리모컨 창도 내 기기에서 (명령은 방장에게)
     if (!p.fishing && tryBoardAction(p)) return;
     if (!p.fishing && tryMachineAction(p)) return; // 기계: 고르는 창은 내 기기, 넣기·꺼내기는 방장에게
     netRpc('act');

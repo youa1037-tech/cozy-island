@@ -3,10 +3,19 @@
 // ============================================================================
 const keys = {};
 const touchDir = { up: false, down: false, left: false, right: false };
+const RUN_SPEED = 1.75; // 달리기 속도 배수 (Shift)
+let touchRun = false;   // 터치 패드 '달리기' 버튼 (누를 때마다 켜고 끔)
+// 달리는 중인가: 혼자/온라인은 아무 Shift, 한 화면 2인은 1P = 왼쪽 Shift · 2P = 오른쪽 Shift
+function wantsRun(p) {
+  if (isOnline()) return p.id === LOCAL_PID && (keys['shiftleft'] || keys['shiftright'] || touchRun);
+  if (p.id === 1) return (state.coop ? keys['shiftleft'] : (keys['shiftleft'] || keys['shiftright'])) || touchRun;
+  return state.coop && !!keys['shiftright'];
+}
 
 function bindControls() {
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys[e.code.toLowerCase()] = true;
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (title.on) {
       if (document.getElementById('help-modal').classList.contains('show')) {
@@ -22,7 +31,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -38,14 +47,18 @@ function bindControls() {
     if (k === '.' && state.coop && !isOnline()) { e.preventDefault(); openBagModal('normal', 2); return; }
     keys[k] = true;
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-    if (['1', '2', '3', '4', '5', 'q', 'r'].includes(k)) ACTIVE_PID = LP;
+    if (['1', '2', '3', '4', '5', '6', 'q', 'r'].includes(k)) ACTIVE_PID = LP;
     if (k === '1') selectTool('hoe');
     if (k === '2') selectTool('seed');
     if (k === '3') selectTool('water');
     if (k === '4') selectTool('fish');
     if (k === '5') selectTool('decor');
+    if (k === '6') selectTool('axe');
     if (k === 'q') selectTool('none');
     if (k === 'b' || k === 'i') { openBagModal('normal', LP); return; }
+    if (k === 'k') { openDexModal(); return; }
+    if (k === 'p') { openFocusModal(); return; }
+    if (k === 'm' && state.miniView) { setMiniView(false); return; }
     if (k === 'r') {
       state.decorRotation = (state.decorRotation + Math.PI / 2) % (Math.PI * 2);
       SFX.ui();
@@ -55,7 +68,12 @@ function bindControls() {
     if (k === 'enter' && state.coop && players[1] && !isOnline()) performAction(players[1]);
   });
 
-  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('keyup', (e) => {
+    keys[e.key.toLowerCase()] = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys[e.code.toLowerCase()] = false;
+  });
+  // 창을 벗어나면 눌린 키를 모두 뗀 것으로 (Shift가 눌린 채로 남아 계속 달리는 것 방지)
+  window.addEventListener('blur', () => { Object.keys(keys).forEach((k) => { keys[k] = false; }); });
 
   document.querySelectorAll('.tool-slot').forEach((btn) => {
     btn.addEventListener('click', () => selectTool(btn.dataset.tool));
@@ -106,6 +124,8 @@ function bindControls() {
   });
   document.getElementById('btn-open-donate').addEventListener('click', openMuseumModal);
   document.getElementById('btn-close-museum').addEventListener('click', closeMuseumModal);
+  document.getElementById('btn-dex').addEventListener('click', openDexModal);
+  document.getElementById('btn-close-dex').addEventListener('click', closeDexModal);
   document.getElementById('btn-close-mail').addEventListener('click', closeMailModal);
   document.getElementById('btn-close-board').addEventListener('click', closeBoardModal);
   document.getElementById('btn-close-proc').addEventListener('click', closeProcModal);
@@ -216,6 +236,13 @@ function bindControls() {
     const s = SEASONS[seasonOf(state.day)], next = SEASONS[(seasonOf(state.day) + 1) % 4];
     showToast(`${s.icon} 지금은 ${s.name} ${seasonDay(state.day)}일째예요 · ${SEASON_DAYS - seasonDay(state.day) + 1}일 뒤 ${next.name}`);
   });
+  document.getElementById('btn-scenery').addEventListener('click', () => {
+    const order = [-1, 3, 0, 1, 2];
+    sceneryOverride = order[(order.indexOf(sceneryOverride) + 1) % order.length];
+    try { localStorage.setItem('cozy-landscape-season', String(sceneryOverride)); } catch (e) {}
+    applySeasonAndGrass();
+    SFX.ui();
+  });
   document.getElementById('btn-grass').addEventListener('click', () => {
     state.grassPatternIdx = (state.grassPatternIdx + 1) % GRASS_PATTERNS.length;
     applySeasonAndGrass();
@@ -266,6 +293,11 @@ function bindControls() {
     btn.addEventListener('pointerdown', setD(true));
     btn.addEventListener('pointerup', setD(false));
     btn.addEventListener('pointerleave', setD(false));
+  });
+  document.getElementById('touch-run').addEventListener('click', (e) => {
+    touchRun = !touchRun;
+    e.currentTarget.classList.toggle('active', touchRun);
+    e.currentTarget.textContent = touchRun ? '🏃 달리는 중' : '🚶 걷기';
   });
   document.getElementById('touch-act').addEventListener('click', () => { const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
   document.getElementById('touch-social').addEventListener('click', () => openSocialMenu(isOnline() ? LOCAL_PID : 1));

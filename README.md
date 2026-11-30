@@ -6,7 +6,7 @@
 ```bash
 node tools/build.mjs      # → dist/index.html (한 장짜리, 아티팩트에 그대로 올림)
 ```
-외부 패키지 없이 Node 18 이상이면 됩니다. three.js r128은 실행할 때 cdnjs에서 불러옵니다.
+외부 패키지 없이 Node 18 이상이면 됩니다. 실행 파일에는 three.js r128과 게임 텍스처, 캐릭터 모델이 들어 있습니다.
 
 ## 폴더
 | 경로 | 내용 |

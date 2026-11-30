@@ -50,7 +50,7 @@ float retroBayer4(vec2 p) {
 }`;
 const RETRO_FRAG = `
 gl_FragColor.rgb = floor(clamp(gl_FragColor.rgb, 0.0, 1.0) * 31.0 + retroBayer4(gl_FragCoord.xy)) / 31.0;`;
-THREE.Material.prototype.customProgramCacheKey = function () { return state.dsRetro ? 'retro' : 'hd'; };
+THREE.Material.prototype.customProgramCacheKey = function () { return (this.userData.program || this.onBeforeCompile.toString()) + (state.dsRetro ? ':retro' : ':hd'); };
 function applyRetroChunks() {
   THREE.ShaderChunk.dithering_pars_fragment = _ditherParsOrig + (state.dsRetro ? RETRO_PARS : '');
   THREE.ShaderChunk.dithering_fragment = _ditherFragOrig + (state.dsRetro ? RETRO_FRAG : '');
@@ -69,7 +69,7 @@ function setRenderMode(mode) {
   }
   if (renderer) {
     // 레트로: 계단 모양의 딱딱한 그림자 / 고해상도: 부드러운 그림자
-    const t = state.dsRetro ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
+    const t = THREE.PCFSoftShadowMap;
     if (renderer.shadowMap.type !== t || wasRetro !== state.dsRetro) {
       renderer.shadowMap.type = t;
       if (sunLight && sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
@@ -232,14 +232,14 @@ function batchStaticWorld(candidates, protectedMats) {
     root.traverse((o) => {
       if (!o.isMesh || !o.visible) return;
       const mat = o.material;
-      if (!mat || Array.isArray(mat) || mat.map || !mat.isMeshLambertMaterial) return;
-      const isProtected = protectedMats.has(mat) || mat.transparent;
+      if (!mat || Array.isArray(mat) || (mat.map && !mat.userData.landscapeBatch) || !mat.isMeshLambertMaterial) return;
+      const isProtected = protectedMats.has(mat) || mat.transparent || !!mat.map;
       // 공간을 약 26유닛 칸으로 나눠 칸별로 합친다 → 화면/그림자 범위 밖의 칸은 통째로 컬링됨
       o.getWorldPosition(_tmpV);
       const cell = Math.floor((_tmpV.x + 65) / 26) + ',' + Math.floor((_tmpV.z + 65) / 26);
       const key = cell + (isProtected ? '|m:' + mat.uuid : '|vc') + (o.castShadow ? ':c' : '');
       let b = buckets.get(key);
-      if (!b) { b = { mat: isProtected ? mat : null, cast: o.castShadow, pos: [], norm: [], col: [], n: 0 }; buckets.set(key, b); }
+      if (!b) { b = { mat: isProtected ? mat : null, cast: o.castShadow, pos: [], norm: [], col: [], uv: [] }; buckets.set(key, b); }
       let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
       g.applyMatrix4(o.matrixWorld);
       const p = g.attributes.position.array;
@@ -247,6 +247,7 @@ function batchStaticWorld(candidates, protectedMats) {
       for (let i = 0; i < p.length; i++) b.pos.push(p[i]);
       if (nAttr) { const na = nAttr.array; for (let i = 0; i < na.length; i++) b.norm.push(na[i]); }
       else { for (let i = 0; i < p.length; i++) b.norm.push(0); }
+      if (mat.map && g.attributes.uv) for (const v of g.attributes.uv.array) b.uv.push(v);
       if (!isProtected) {
         const c = mat.color;
         for (let i = 0; i < p.length / 3; i++) b.col.push(c.r, c.g, c.b);
@@ -270,6 +271,7 @@ function batchStaticWorld(candidates, protectedMats) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
+    if (b.uv.length) geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
     if (!b.mat) geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
     geo.computeBoundingSphere();
     const mesh = new THREE.Mesh(geo, b.mat || vcMat);
@@ -340,7 +342,7 @@ function resizeRenderer() {
   camera.updateProjectionMatrix();
   if (state.dsRetro) {
     // 화면 크기와 상관없이 세로 해상도를 고정 → 폰·PC 어디서나 같은 굵기의 픽셀
-    const targetH = state.renderMode === 'ds' ? 216 : 360;
+    const targetH = state.renderMode === 'ds' ? 250 : (h > w ? 670 : 486);
     const sc = Math.min(1, targetH / h);
     renderer.setPixelRatio(1);
     renderer.setSize(Math.max(160, Math.round(w * sc)), Math.max(120, Math.round(h * sc)), false);

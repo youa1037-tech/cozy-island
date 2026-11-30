@@ -42,11 +42,11 @@ function buildMuseumInterior() {
   document.getElementById('acre-display').textContent = roomLabels[rm] || '🏛️ 박물관';
 
   if (rm === 'lobby') {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.5, 13.0), new THREE.MeshLambertMaterial({ color: 0xeae2ce }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.5, 13.0), new THREE.MeshLambertMaterial({ color: 0xeae2ce, map:landscapeTexture('fieldstone',4,3) }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
     museumGroup.add(floor);
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0x3b635b });
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0x3b635b, map:landscapeTexture('siding',2,1) });
     const backW = new THREE.Mesh(new THREE.BoxGeometry(16.9, 5.2, 0.4), wallMat);
     backW.position.set(0, 2.6, -6.4);
     const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, 13.2), wallMat);
@@ -89,11 +89,11 @@ function buildMuseumInterior() {
       museumGroup.add(stUp, stDn);
     }
   } else if (rm === 'fish') {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 13.0), new THREE.MeshLambertMaterial({ color: 0xd5dfe3 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 13.0), new THREE.MeshLambertMaterial({ color: 0xd5dfe3, map:landscapeTexture('fieldstone',4,3) }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
     museumGroup.add(floor);
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0x244c63 });
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0x244c63, map:landscapeTexture('siding',2,1) });
     const backW = new THREE.Mesh(new THREE.BoxGeometry(17.6, 5.2, 0.4), wallMat);
     backW.position.set(0, 2.6, -6.4);
     const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, 13.2), wallMat);
@@ -122,10 +122,12 @@ function buildMuseumInterior() {
     coral.position.set(5.3, 1.0, 0.8);
     museumGroup.add(rBase, rGlass, coral);
 
-    const fishItems = MUSEUM_CATALOG.filter((m) => m.cat === 'fish');
-    fishItems.forEach((f, idx) => {
-      if (!state.museumDonations[f.key]) return;
-      const isOcean = f.key === 'fish_snapper';
+    const fishItems = MUSEUM_CATALOG.filter((m) => m.cat === 'fish' && state.museumDonations[m.key]);
+    const tankCount = { fresh: 0, sea: 0 };
+    fishItems.forEach((f) => {
+      const sp = FISH_LIST.find((s) => 'fish_' + s.id === f.key);
+      const isOcean = !!sp && (sp.zones.includes('ocean') || sp.zones.includes('mouth'));
+      const idx = tankCount[isOcean ? 'sea' : 'fresh']++; // 수조 안에 6칸 × 줄로 놓음
       const tankX = isOcean ? 5.3 : -5.3;
       const fg = new THREE.Group();
       const fMat = new THREE.MeshLambertMaterial({ color: f.color });
@@ -134,17 +136,17 @@ function buildMuseumInterior() {
       const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.35, 5), fMat);
       tail.rotation.x = Math.PI / 2; tail.position.z = -0.45;
       fg.add(body, tail);
-      const bz = -2.6 + idx * 1.1;
-      fg.position.set(MUSEUM_ORIGIN.x + tankX, 1.5 + (idx % 3) * 0.45, MUSEUM_ORIGIN.z + bz);
+      const bz = -3.3 + (idx % 6) * 1.1;
+      fg.position.set(MUSEUM_ORIGIN.x + tankX, 1.25 + Math.floor(idx / 6) * 0.7 + (idx % 2) * 0.2, MUSEUM_ORIGIN.z + bz);
       scene.add(fg);
       state.museumFishMeshes.push({ mesh: fg, baseX: MUSEUM_ORIGIN.x + tankX, baseZ: MUSEUM_ORIGIN.z + bz, baseY: fg.position.y, phase: idx * 1.4 });
     });
   } else if (rm === 'fossil') {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 12.0), new THREE.MeshLambertMaterial({ color: 0x5c6066 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 12.0), new THREE.MeshLambertMaterial({ color: 0x5c6066, map:landscapeTexture('fieldstone',4,3) }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
     museumGroup.add(floor);
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0x3b4048 });
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0x3b4048, map:landscapeTexture('siding',2,1) });
     const backW = new THREE.Mesh(new THREE.BoxGeometry(16.4, 5.2, 0.4), wallMat);
     backW.position.set(0, 2.6, -5.9);
     const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, 12.2), wallMat);
@@ -183,11 +185,11 @@ function buildMuseumInterior() {
       }
     });
   } else if (rm === 'art') {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 12.0), new THREE.MeshLambertMaterial({ color: 0x8f5e3b }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(16.0, 12.0), new THREE.MeshLambertMaterial({ color: 0x8f5e3b, map:landscapeTexture('boards',4,3) }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
     museumGroup.add(floor);
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xf0e8d4 });
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xf0e8d4, map:landscapeTexture('siding',2,1) });
     const backW = new THREE.Mesh(new THREE.BoxGeometry(16.4, 5.0, 0.4), wallMat);
     backW.position.set(0, 2.5, -5.9);
     const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.0, 12.2), wallMat);
@@ -214,11 +216,11 @@ function buildMuseumInterior() {
     rope.rotation.z = Math.PI / 2; rope.position.set(0, 0.72, -4.1);
     museumGroup.add(rope);
   } else if (rm === 'cafe') {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14.0, 11.0), new THREE.MeshLambertMaterial({ color: 0x5e3d28 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14.0, 11.0), new THREE.MeshLambertMaterial({ color: 0x5e3d28, map:landscapeTexture('boards',4,3) }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
     museumGroup.add(floor);
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0x452d1e });
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0x452d1e, map:landscapeTexture('siding',2,1) });
     const backW = new THREE.Mesh(new THREE.BoxGeometry(14.4, 4.8, 0.4), wallMat);
     backW.position.set(0, 2.4, -5.4);
     const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.8, 11.2), wallMat);
@@ -250,11 +252,11 @@ function buildMuseumInterior() {
       museumGroup.add(tbl, leg);
     });
   } else if (rm === 'astro') {
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(15.0, 11.5), new THREE.MeshLambertMaterial({ color: 0x263252 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(15.0, 11.5), new THREE.MeshLambertMaterial({ color: 0x263252, map:landscapeTexture('fieldstone',4,3) }));
     floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
     museumGroup.add(floor);
 
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0x1a223b });
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0x1a223b, map:landscapeTexture('siding',2,1) });
     const backW = new THREE.Mesh(new THREE.BoxGeometry(15.4, 5.2, 0.4), wallMat);
     backW.position.set(0, 2.6, -5.6);
     const leftW = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.2, 11.8), wallMat);
@@ -391,7 +393,7 @@ function donateMuseum(key) {
       const newCount = Object.keys(state.museumDonations).length;
       if (newCount === MUSEUM_CATALOG.length) {
         state.bells += 1000;
-        showToast('🏆 축하합니다! 박물관 12종 도감을 완성해 +1,000벨 보너스를 받았습니다!');
+        showToast(`🏆 축하합니다! 박물관 ${MUSEUM_CATALOG.length}종 도감을 완성해 +1,000벨 보너스를 받았습니다!`);
       } else {
         showToast(`🏛️ ${item.icon} ${item.name}을(를) 박물관에 기증했습니다! (+100벨)`);
       }

@@ -10,6 +10,7 @@ const RES = {
   apple: { id: 'res_apple', name: '사과', icon: '🍎', price: 100, color: 0xe8443a },
   coconut: { id: 'res_coconut', name: '코코넛', icon: '🥥', price: 250, color: 0x7a4b2a },
   branch: { id: 'res_branch', name: '나뭇가지', icon: '🪵', price: 5, color: 0x8a5a33 },
+  wood: { id: 'res_wood', name: '목재', icon: '🪵', price: 60, color: 0xb07a45 },
   stone: { id: 'res_stone', name: '돌', icon: '🪨', price: 75, color: 0xa4a8ad },
   clay: { id: 'res_clay', name: '점토', icon: '🧱', price: 100, color: 0xc4774c },
   iron: { id: 'res_iron', name: '철광석', icon: '🔩', price: 375, color: 0x6f7b86 },
@@ -82,12 +83,13 @@ function ensureDailyShape() {
 function sproutMushrooms(day) {
   const d = state.daily, rnd = dayRand(day, 71);
   d.mush = [];
-  if (!FOREST_TREES.length) return;
+  const forest = allTreeRecords().filter((t) => isTreeGrown(t) && isInForest(t.x, t.z)); // 베어 낸 나무 밑엔 안 남
+  if (!forest.length) return;
   let tries = 0;
   const n = 4 + Math.floor(rnd() * 3);
   while (d.mush.length < n && tries < 120) {
     tries++;
-    const t = FOREST_TREES[Math.floor(rnd() * FOREST_TREES.length)];
+    const t = forest[Math.floor(rnd() * forest.length)];
     const a = rnd() * Math.PI * 2, r = 0.95 + rnd() * 0.5;
     const x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r;
     if (!isInForest(x, z) || x < -36.3 || z < -34.3 || isCliffEdge(x, z, 0.5) || isBlocked(x, z, 0.55)) continue;
@@ -104,6 +106,11 @@ function dailyNewDay() {
   d.day = state.day;
   d.trees.forEach((t, i) => {
     if (t.fruit === 0 && state.day - t.emptiedDay >= 2) t.fruit = 3;
+  });
+  // 심은 나무: 다 자란 뒤부터 열매가 열림 (심을 때 emptiedDay = 심은 날 + 3 → 5일째 첫 열매)
+  treesState().planted.forEach((p) => {
+    const t = p.st || (p.st = { fruit: 0, emptiedDay: p.day + 3, branchDay: -1 });
+    if (!p.cut && t.fruit === 0 && state.day - t.emptiedDay >= 2) t.fruit = 3;
   });
   d.rocks = RES_ROCKS.map(() => 0);
   d.moneyRock = Math.floor(dayRand(state.day, 3)() * RES_ROCKS.length);
@@ -158,8 +165,9 @@ function rebuildDailyVisuals() {
   };
   const appleOff = [[-1.15, 2.45, 0.95], [1.25, 2.55, 0.8], [0.2, 2.2, -1.5]];
   const cocoOff = [[-0.2, 3.25, 0.2], [0.22, 3.22, 0.1], [0.04, 3.2, -0.26]];
-  TREE_LIST.forEach((t, i) => {
-    const st = d.trees[i];
+  allTreeRecords().forEach((t) => {
+    if (!isTreeGrown(t)) return;
+    const st = treeDailyState(t);
     if (!st || !st.fruit) return;
     if (t.type === 'fruit') appleOff.slice(0, st.fruit).forEach(([ox, oy, oz]) => add(new THREE.SphereGeometry(0.24), RES.apple.color, t.x + ox, t.y + oy, t.z + oz));
     if (t.type === 'palm') cocoOff.slice(0, st.fruit).forEach(([ox, oy, oz]) => add(new THREE.SphereGeometry(0.17), RES.coconut.color, t.x + ox, t.y + oy, t.z + oz));
@@ -219,10 +227,11 @@ function getDailyTarget(p) {
     }
   }
   // 나무 흔들기
-  for (const t of TREE_LIST) {
+  for (const t of allTreeRecords()) {
+    if (!isTreeGrown(t)) continue;
     if (Math.abs(t.y - groundHeightAt(p.x, p.z)) > 0.5) continue;
     if (dist2D(p.x, p.z, t.x, t.z) < 1.55) {
-      const st = d.trees[t.idx];
+      const st = treeDailyState(t);
       const what = (t.type === 'fruit' || t.type === 'palm') && st.fruit > 0 ? (t.type === 'palm' ? ' (코코넛)' : ' (사과)') : '';
       return { kind: 'tree', t, label: `나무 흔들기${what}` };
     }
@@ -309,7 +318,7 @@ function performDaily(p, t) {
     return;
   }
   if (t.kind === 'tree') {
-    const tr = t.t, st = d.trees[tr.idx];
+    const tr = t.t, st = treeDailyState(tr);
     p.swingTimer = 0.3; SFX.shake();
     spawnBurst(tr.x, tr.y + 2.6, tr.z, tr.type === 'cedar' ? 0x2f7d47 : 0x57b958, 10);
     let dropped = 0;

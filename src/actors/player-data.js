@@ -4,12 +4,12 @@
 //  → 기존 코드는 그대로 두고, 누가 행동하는지만 ACTIVE_PID로 바꿔 주면 된다.
 // ============================================================================
 let ACTIVE_PID = 1;
-const PER_PLAYER_KEYS = ['inventory', 'bells', 'tool', 'selectedSeed', 'selectedFert', 'selectedFurniture', 'decorRotation', 'selectedBagKey'];
+const PER_PLAYER_KEYS = ['inventory', 'bells', 'tool', 'selectedSeed', 'selectedFert', 'selectedSapling', 'selectedFurniture', 'decorRotation', 'selectedBagKey'];
 state.pdata = { 1: {}, 2: {} };
 PER_PLAYER_KEYS.forEach((k) => { state.pdata[1][k] = state[k]; });
 state.pdata[2] = {
   inventory: { seeds: { turnip: 3, potato: 1, strawberry: 1 }, furniture: { flowerpot: 1, plant: 1 }, harvest: {} },
-  bells: 500, tool: 'hoe', selectedSeed: 'turnip', selectedFert: 'fert_basic', selectedFurniture: 'flowerpot', decorRotation: 0, selectedBagKey: null
+  bells: 500, tool: 'hoe', selectedSeed: 'turnip', selectedFert: 'fert_basic', selectedSapling: 'sapling_broad', selectedFurniture: 'flowerpot', decorRotation: 0, selectedBagKey: null
 };
 Object.keys(FURNITURE_CATALOG).forEach((id) => { if (state.pdata[2].inventory.furniture[id] === undefined) state.pdata[2].inventory.furniture[id] = 0; });
 PER_PLAYER_KEYS.forEach((k) => {
@@ -28,9 +28,9 @@ function withPid(pid, fn) {
 }
 
 const SEASONS = [
-  { id: 'spring', name: '봄', icon: '🌸', grassBase: '#86bd66', grassLight: '#94c773', grassDark: '#79b05b', treeBroad: 0x6db862, treeFruit: 0x79c26b, treeCedar: 0x3b7a52, skyTop: '#3e96e8', skyMid: '#7bc6f7', skyHoriz: '#eef9ff', skyHex: 0x7bc6f7, fogHex: 0xb6e3fa },
-  { id: 'summer', name: '여름', icon: '🌿', grassBase: '#6aa95a', grassLight: '#77b466', grassDark: '#5f9d50', treeBroad: 0x4f9e4c, treeFruit: 0x5aa957, treeCedar: 0x2f6a46, skyTop: '#2482e0', skyMid: '#5bb4f2', skyHoriz: '#dff5ff', skyHex: 0x5bb4f2, fogHex: 0x9cd6f7 },
-  { id: 'autumn', name: '가을', icon: '🍁', grassBase: '#bda05e', grassLight: '#c8ad6b', grassDark: '#ae9152', treeBroad: 0xd58a4a, treeFruit: 0xdd9e50, treeCedar: 0x5f7745, skyTop: '#4c8fd6', skyMid: '#8ec0eb', skyHoriz: '#fff2db', skyHex: 0x8ec0eb, fogHex: 0xd9e6f0 },
+  { id: 'spring', name: '봄', icon: '🌸', grassBase: '#86bd66', grassLight: '#94c773', grassDark: '#79b05b', treeBroad: 0x6db862, treeFruit: 0x79c26b, treeCedar: 0x3b7a52, skyTop: '#268ae3', skyMid: '#379de9', skyHoriz: '#56baf1', skyHex: 0x7bc6f7, fogHex: 0xb6e3fa },
+  { id: 'summer', name: '여름', icon: '🌿', grassBase: '#6aa95a', grassLight: '#77b466', grassDark: '#5f9d50', treeBroad: 0x4f9e4c, treeFruit: 0x5aa957, treeCedar: 0x2f6a46, skyTop: '#1c83df', skyMid: '#319ce6', skyHoriz: '#50baee', skyHex: 0x5bb4f2, fogHex: 0x9cd6f7 },
+  { id: 'autumn', name: '가을', icon: '🍁', grassBase: '#bda05e', grassLight: '#c8ad6b', grassDark: '#ae9152', treeBroad: 0xd58a4a, treeFruit: 0xdd9e50, treeCedar: 0x5f7745, skyTop: '#4c8fd6', skyMid: '#8ec0eb', skyHoriz: '#a1d6e6', skyHex: 0x8ec0eb, fogHex: 0xd9e6f0 },
   { id: 'winter', name: '겨울', icon: '❄️', grassBase: '#e4eff7', grassLight: '#f4faff', grassDark: '#cde0ee', treeBroad: 0xcbe0ed, treeFruit: 0xd8e9f5, treeCedar: 0x4f7a72, skyTop: '#6c9fd4', skyMid: '#a7c8eb', skyHoriz: '#f5f9ff', skyHex: 0xa7c8eb, fogHex: 0xd8e8f5 }
 ];
 const GRASS_PATTERNS = [

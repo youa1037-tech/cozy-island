@@ -63,12 +63,15 @@ function tick(now) {
   } else {
     // 세로 화면(모바일)에서는 시야가 좁으므로 카메라를 조금 더 뒤·위로 뺀다
     const portrait = camera.aspect < 0.9 ? Math.min(1, (0.9 - camera.aspect) / 0.45) : 0;
+    const openSky = landscapeSeason() !== 3 ? 1 : 0;
     camera.position.lerp(
-      _camGoal.set(cx, camHeight + 12.2 + extraZoom * 0.65 + portrait * 5.5, cz + 13.8 + extraZoom * 0.72 + portrait * 5.0),
+      _camGoal.set(cx, camHeight + 7.5 - 1.45*openSky + extraZoom * 0.65 + portrait * 2.7, cz + 11.8 + extraZoom * 0.84 + portrait * 4.6),
       Math.min(1, dt * 6)
     );
-    camera.lookAt(camTargetUniform.value.x, camHeight + 0.8, camTargetUniform.value.z - 0.5);
+    camera.lookAt(camTargetUniform.value.x, camHeight + 1.58 + .32*openSky, camTargetUniform.value.z - 0.65);
   }
+
+  miniViewCamera(dt); // 미니 뷰: 캐릭터를 가까이 (systems/focus.js)
 
   // 타일 미리보기 커서 (플레이어마다)
   players.forEach((p, i) => {
@@ -100,6 +103,8 @@ function tick(now) {
     }
   }
   updateSocialLayer(dt, modalOpen);
+  tickFocus(dt, elapsed); // 집중 타이머·자세·소품·머리 위 태그
+  tickWatch(dt); // TV·빔프로젝터 같이 보기
   netTick(dt);
 
   // Animate Dropped Leaves (gentle bob + spin)
@@ -109,12 +114,8 @@ function tick(now) {
   });
 
   // Animate Fish, Ocean Foam, Butterflies & Clouds
-  state.fishEntities.forEach((f) => {
-    const a = elapsed * 0.7 + f.phase;
-    f.mesh.position.x = f.baseX + Math.cos(a) * 1.1;
-    f.mesh.position.z = f.baseZ + Math.sin(a) * 0.8;
-    f.mesh.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
-  });
+  updateFishSchool(dt, elapsed); // 물고기 그림자 (systems/fishing.js)
+
   state.museumFishMeshes.forEach((mf) => {
     const a = elapsed * 0.9 + mf.phase;
     mf.mesh.position.x = mf.baseX + Math.sin(a) * 0.85;
@@ -122,7 +123,12 @@ function tick(now) {
     mf.mesh.position.y = mf.baseY + Math.sin(elapsed * 1.6 + mf.phase) * 0.12;
     mf.mesh.rotation.y = Math.atan2(Math.cos(a) * 0.85, -Math.sin(a * 0.7) * 0.55 * 0.7);
   });
-  if (foamMesh) foamMesh.position.z = 29.35 + Math.sin(elapsed * 1.8) * 0.35;
+  waterClock.value=elapsed;
+  treeFieldFlush(); // 베거나 심어서 바뀐 나무 칸만 다시 그림
+  if(garlandMesh){
+    garlandMesh.material.uniforms.scale.value=renderer.domElement.height;
+    garlandMesh.material.uniforms.time.value=elapsed;
+  }
 
   state.butterflies.forEach((b) => {
     const t = elapsed * 0.9 + b.phase;
@@ -175,6 +181,8 @@ function tick(now) {
   animateMailboxes(elapsed);
   animateMachines(elapsed);
   if (staticWorldGroup) staticWorldGroup.visible = outdoors;
+  if (iglooGroup) iglooGroup.visible = outdoors && landscapeSeason()===3;
+  if (garlandMesh) garlandMesh.visible = outdoors && landscapeSeason()===3;
   if (interiorGroup) interiorGroup.visible = !!state.insideHouse;
 
   // [최적화] 그림자 카메라가 플레이어를 따라다님 (텍셀 단위로 스냅해 흔들림 방지)

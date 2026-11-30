@@ -21,68 +21,62 @@ function makePixelCanvasTex(size, drawFn, repX, repY) {
   return tex;
 }
 
-function createACWWGrassTexture(seasonIdx, patternIdx) {
-  const s = SEASONS[(seasonIdx || 0) % SEASONS.length];
-  const pat = GRASS_PATTERNS[(patternIdx || 0) % GRASS_PATTERNS.length].id;
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = s.grassBase;
-    ctx.fillRect(0, 0, S, S);
-    const step = 16;
-    for (let y = 0; y < S; y += step) {
-      for (let x = 0; x < S; x += step) {
-        const off = ((y / step) % 2) * (step / 2);
-        const cx = (x + off) % S;
-        ctx.fillStyle = ((x + y) / step) % 2 === 0 ? s.grassLight : s.grassDark;
-        if (pat === 'tri') {
-          ctx.beginPath();
-          ctx.moveTo(cx + 8, y + 2);
-          ctx.lineTo(cx + 13, y + 12);
-          ctx.lineTo(cx + 3, y + 12);
-          ctx.closePath();
-          ctx.fill();
-        } else if (pat === 'circle') {
-          ctx.beginPath();
-          ctx.arc(cx + 8, y + 8, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        } else {
-          ctx.fillRect(cx + 4, y + 4, 8, 8);
-        }
+const meadowVariants = new Map();
+function createACWWGrassTexture(season, pattern) {
+  const key = season + '/' + pattern;
+  if (meadowVariants.has(key)) return meadowVariants.get(key);
+  const image = landscapeImages[season === 3 ? 'powder' : 'meadow'];
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(image, 0, 0, size, size);
+  if (season === 1 || season === 2) {
+    ctx.fillStyle = season === 1 ? 'rgba(55,127,54,.34)' : 'rgba(197,130,55,.56)';
+    ctx.fillRect(0, 0, size, size);
+  }
+  if(season!==3) {
+    const palettes=[
+      ['#73b449','#a2c941','#8fc441','#b8d342','#57a947','#68b24c','#8fbd36'],
+      ['#60ac48','#96c444','#81ba3b','#a9cd45','#48a254','#5caa49','#84b83b'],
+      ['#b99043','#d1ab46','#cda044','#ddba55','#a7883e','#b18e42','#c4a347']
+    ];
+    const palette=palettes[season],random=sceneryRandom(6137);
+    ctx.fillStyle=palette[0];ctx.fillRect(0,0,size,size);
+    ctx.save();ctx.globalAlpha=.16;ctx.globalCompositeOperation='multiply';ctx.drawImage(image,0,0,size,size);ctx.restore();
+    const cell=32;
+    for(let j=0;j<8;j++)for(let i=0;i<8;i++){
+      const x=(i+.5*(j%2))*cell+random()*5,y=j*cell+random()*5;
+      const w=11+random()*5,h=13+random()*7,tilt=random()*9-4;
+      ctx.fillStyle=palette[1+Math.floor(random()*6)];
+      for(const dx of [-size,0,size])for(const dy of [-size,0,size]){
+        const a=x+dx,b=y+dy;ctx.beginPath();
+        if(pattern===1)ctx.ellipse(a,b,w*.75,h*.62,0,0,Math.PI*2);
+        else if(pattern===2)ctx.rect(a-w*.6,b-h*.58,w*1.2,h*1.1);
+        else {ctx.moveTo(a+tilt,b-h*.6);ctx.lineTo(a+w,b+h*.46);ctx.lineTo(a-w,b+h*.53);ctx.closePath();}
+        ctx.fill();
       }
     }
-    ctx.fillStyle = s.grassLight;
-    for (let i = 0; i < 18; i++) {
-      ctx.fillRect((i * 19 + 5) % S, (i * 29 + 3) % S, 2, 2);
-    }
-  }, 16, 16);
+    const tex=textureFromImage(canvas,14,11.5);meadowVariants.set(key,tex);return tex;
+  }
+  const rnd = sceneryRandom(714);
+  for (let i = 0; i < 110; i++) {
+    const x = rnd()*size, y = rnd()*size, r = 1 + rnd()*2.8;
+    ctx.fillStyle = i%3 ? (season === 3 ? 'rgba(248,246,255,.23)' : 'rgba(226,234,151,.31)') :
+      (season === 3 ? 'rgba(142,153,191,.20)' : 'rgba(86,122,63,.26)');
+    ctx.beginPath();
+    if (pattern === 1) ctx.arc(x,y,r,0,Math.PI*2);
+    else if (pattern === 2) ctx.rect(x,y,r*1.5,r*1.5);
+    else { ctx.moveTo(x-r,y+r*.6); ctx.lineTo(x+.2*r,y-r); ctx.lineTo(x+r,y+r*.8); }
+    ctx.fill();
+  }
+  const tex = textureFromImage(canvas,11,9);
+  meadowVariants.set(key,tex);
+  return tex;
 }
+function createDSSandTexture() { return landscapeTexture('beach'); }
+function createDirtPathTexture() { return landscapeTexture('loam'); }
 
-function createDSSandTexture() {
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#dec594';
-    ctx.fillRect(0, 0, S, S);
-    const tones = ['#eed5a4', '#cdb483', '#c5a473', '#eed5a4'];
-    for (let y = 0; y < S; y += 8) {
-      for (let x = 0; x < S; x += 8) {
-        ctx.fillStyle = tones[(x / 8 + y / 4) % tones.length];
-        ctx.fillRect(x + ((y / 8) % 2) * 3, y + 2, 4, 2);
-      }
-    }
-  }, 14, 3);
-}
-
-// [그래픽] 흙길: 바랜 밤색 바탕에 작은 자갈·흙 알갱이 (월드 좌표 4유닛마다 반복)
-function createDirtPathTexture() {
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#d6bd8e';
-    ctx.fillRect(0, 0, S, S);
-    let seed = 11;
-    const r = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-    const tones = ['#cdb282', '#e0caa0', '#c9ad7b', '#dcc394'];
-    for (let i = 0; i < 70; i++) { ctx.fillStyle = tones[i % 4]; ctx.fillRect(Math.floor(r() * S), Math.floor(r() * S), 2 + Math.floor(r() * 2), 2); }
-    ctx.fillStyle = '#bfa274';
-    for (let i = 0; i < 9; i++) { const x = Math.floor(r() * S), y = Math.floor(r() * S); ctx.fillRect(x, y, 3, 2); ctx.fillStyle = '#eadbb8'; ctx.fillRect(x, y, 2, 1); ctx.fillStyle = '#bfa274'; }
-  }, 1, 1);
-}
 let _dirtMat = null;
 function dirtPathMat() {
   if (!_dirtMat) _dirtMat = applyCurveShader(new THREE.MeshLambertMaterial({ map: createDirtPathTexture() }));
@@ -117,69 +111,12 @@ function mergeSimpleGeos(geos) {
 const DIRT_GEOS = []; // 흙길 조각을 모았다가 월드를 다 만든 뒤 한 메시로 합침
 function flushDirtPaths() {
   if (!DIRT_GEOS.length) return;
-  const m = new THREE.Mesh(mergeSimpleGeos(DIRT_GEOS.splice(0)), dirtPathMat());
-  m.receiveShadow = true;
-  scene.add(m);
+  DIRT_GEOS.splice(0).forEach(g=>g.dispose());
+  paintIslandPaths();
 }
 
-function createDSWaterTexture() {
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#58b2cf';
-    ctx.fillRect(0, 0, S, S);
-    ctx.fillStyle = '#4ea7c5';
-    for (let y = 0; y < S; y += 16) ctx.fillRect(0, y, S, 6);
-    ctx.fillStyle = '#78cbe2';
-    for (let y = 6; y < S; y += 16) ctx.fillRect(0, y, S, 3);
-    ctx.fillStyle = '#83bdde';
-    for (let y = 2; y < S; y += 16) {
-      const ox = ((y / 16) % 2) * 20;
-      ctx.fillRect((ox + 6) % S, y, 12, 2);
-      ctx.fillRect((ox + 36) % S, y + 8, 10, 2);
-    }
-    ctx.fillStyle = '#dff5ff';
-    ctx.fillRect(10, 3, 5, 2);
-    ctx.fillRect(42, 35, 6, 2);
-  }, 18, 18);
-}
-
-function createCobbleTexture() {
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#b49462';
-    ctx.fillRect(0, 0, S, S);
-    const colors = ['#eed5a4', '#dec594', '#e5d6b3', '#cdb483'];
-    for (let y = 0; y < 4; y++) {
-      for (let x = 0; x < 4; x++) {
-        ctx.fillStyle = colors[(x * 3 + y * 5) % colors.length];
-        ctx.fillRect(x * 16 + 2 + (y % 2 ? 2 : 0), y * 16 + 2, 12, 12);
-      }
-    }
-  }, 6, 6);
-}
-
-function createCliffTexture() {
-  // 둥근 바위 덩어리가 엇갈려 쌓인 DS풍 절벽 (월드 좌표 UV 기준 1타일 = 4유닛)
-  return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#8a6e50';
-    ctx.fillRect(0, 0, S, S);
-    const rows = [[0, 14], [14, 18], [32, 16], [48, 16]];
-    rows.forEach(([y0, h], r) => {
-      let x = (r % 2) * 9 - 6;
-      let k = r * 3;
-      while (x < S) {
-        const w = 13 + ((k * 7) % 3) * 4;
-        for (const ox of [0, -S, S]) {
-          ctx.fillStyle = ['#a88a67', '#9c7f5d', '#b0926e'][k % 3];
-          ctx.fillRect(x + ox + 1, y0 + 2, w - 2, h - 3);
-          ctx.fillStyle = 'rgba(255,240,210,0.22)';
-          ctx.fillRect(x + ox + 2, y0 + 2, w - 5, 2);
-          ctx.fillStyle = 'rgba(60,40,20,0.28)';
-          ctx.fillRect(x + ox + 1, y0 + h - 3, w - 2, 2);
-        }
-        x += w; k++;
-      }
-    });
-  }, 1, 1);
-}
+function createCobbleTexture() { return landscapeTexture('fieldstone',3.5,3.1); }
+function createCliffTexture() { return landscapeTexture('bluff'); }
 
 function createWaterfallTexture() {
   const tex = makePixelCanvasTex(32, (ctx, S) => {
@@ -334,22 +271,5 @@ function addBlobShadow(parent, radius) {
   m.position.y = 0.035;
   parent.add(m);
   return m;
-}
-
-function createDSSkyTexture(topCol, midCol, horizCol) {
-  const c = document.createElement('canvas');
-  c.width = 4; c.height = 24; // 낮은 해상도 + Nearest 필터 → 띠 모양 레트로 하늘
-  const ctx = c.getContext('2d');
-  const grad = ctx.createLinearGradient(0, 0, 0, 24);
-  grad.addColorStop(0, topCol);
-  grad.addColorStop(0.42, midCol);
-  grad.addColorStop(0.56, horizCol);
-  grad.addColorStop(1, horizCol);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 4, 24);
-  const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  return tex;
 }
 

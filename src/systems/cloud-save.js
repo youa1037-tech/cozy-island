@@ -30,7 +30,8 @@ function withTimeout(promise, ms) {
 const ISLAND_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const LEGACY_CODE = 'FIRST';
 const CODE_KEY = 'cozy-island-code';
-function ipath(name) { return CLOUD.code === LEGACY_CODE ? `island/${name}` : `islands/${CLOUD.code}/${name}`; }
+// ⚠ 아티팩트 db의 문서 경로는 칸 수가 짝수여야 함 (홀수는 컬렉션) → islands/<코드>/parts/<이름> (4칸)
+function ipath(name) { return CLOUD.code === LEGACY_CODE ? `island/${name}` : `islands/${CLOUD.code}/parts/${name}`; }
 function normIslandCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
 function newIslandCode() { let s = ''; for (let i = 0; i < 5; i++) s += ISLAND_CODE_CHARS[Math.floor(Math.random() * ISLAND_CODE_CHARS.length)]; return s; }
 

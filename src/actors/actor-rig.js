@@ -87,20 +87,33 @@ function animatePlayer(p, moving, dt, elapsed) {
     T.head.x = 0.06;
     T.tail.y = Math.sin(elapsed * 2 + p.id) * 0.25;
   } else if (moving) {
-    p.walkTime += dt * 11;
+    const run = !!p.running;
+    p.walkTime += dt * (run ? 17 : 11);
     const s = Math.sin(p.walkTime);
-    T.legL.x = s * 0.58; T.legR.x = -s * 0.58;
-    T.armL.x = -s * 0.45; T.armR.x = s * 0.45;
-    T.tail.y = Math.sin(p.walkTime * 1.4) * 0.35;
+    const leg = run ? 0.9 : 0.58, arm = run ? 0.8 : 0.45;
+    T.legL.x = s * leg; T.legR.x = -s * leg;
+    T.armL.x = -s * arm; T.armR.x = s * arm;
+    if (run) { T.armL.z = 0.25; T.armR.z = -0.25; T.head.x = 0.12; } // 팔을 살짝 벌리고 앞으로 숙임
+    T.tail.y = Math.sin(p.walkTime * 1.4) * (run ? 0.55 : 0.35);
     T.head.z = Math.sin(p.walkTime * 0.5) * 0.05;
-    bob = Math.abs(Math.cos(p.walkTime)) * 0.08;
+    bob = Math.abs(Math.cos(p.walkTime)) * (run ? 0.14 : 0.08);
     p.stepAccum += dt;
-    if (p.stepAccum > 0.28) { p.stepAccum = 0; SFX.step(); }
+    if (p.stepAccum > (run ? 0.18 : 0.28)) {
+      p.stepAccum = 0; SFX.step();
+      // 달릴 때 발밑 흙먼지 (각 기기에서만 그림 → 온라인으로 보내지 않음)
+      if (run && !state.insideHouse && !state.insideMuseum && !state.insideShop) {
+        const puff = (typeof NET !== 'undefined' && NET.orig && NET.orig.spawnBurst) || spawnBurst;
+        puff(p.x - Math.sin(p.rotY) * 0.3, groundHeightAt(p.x, p.z) + 0.1, p.z - Math.cos(p.rotY) * 0.3, landscapeSeason() === 3 ? 0xf2f6ff : 0xd9c59a, 3);
+      }
+    }
   } else {
     T.tail.y = Math.sin(elapsed * 2.5 + p.id) * 0.16;
     T.head.z = Math.sin(elapsed * 1.3 + p.id) * 0.03;
     bob = Math.sin(elapsed * 2.2 + p.id) * 0.006;
   }
+
+  // 집중 모드: 앉아서 타이핑·필기·독서, 쉬는 시간엔 기지개·차 (systems/focus.js)
+  if (p.sit && !p.sit.lie && p.focusPose) applyFocusPose(T, p, elapsed);
 
   // 손잡기·업기
   if (p.link && p.link.type === 'hand' && !p.sit) {

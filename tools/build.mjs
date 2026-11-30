@@ -7,7 +7,7 @@
 //   (지금은 파일을 나눈 '일반 스크립트'라서 서로의 함수를 전역으로 부른다. ES 모듈 전환은 다음 단계)
 // - assets/models/*.glb 는 gzip → base64 로 넣고, 게임이 브라우저에서 DecompressionStream 으로 푼다.
 // - vendor/ 의 GLTFLoader, supabase-js 는 그대로 인라인한다.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,8 +28,18 @@ const put = (key, value) => {
 };
 put('/*@@CSS@@*/', css);
 put('/*@@APP@@*/', inlineScript(app));
+const textures = Object.fromEntries(readdirSync(join(ROOT, 'assets/textures')).filter(name => name.endsWith('.png')).map(name =>
+  [name.slice(0, -4), read('assets/textures/' + name, null).toString('base64')]));
+put('@@THREE@@', inlineScript(read('vendor/three.r128.min.js')));
+put('@@PIGMENTS@@', JSON.stringify(textures));
 put('@@GLTFLOADER@@', inlineScript(read('vendor/GLTFLoader.r128.js')));
-put('@@SUPABASE@@', inlineScript(read('vendor/supabase-js.2.45.4.umd.js')));
+// The embedded UMD script has no script.src from which webpack could derive its chunk path.
+const sb = read('vendor/supabase-js.2.45.4.umd.js').replace(
+  'if(!e)throw new Error("Automatic publicPath is not supported in this browser");',
+  'if(!e)e="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js";'
+);
+put('@@SUPABASE@@', inlineScript(sb));
+put('@@LOGO@@',read('assets/ui/title.png',null).toString('base64'));
 put('@@BLOB@@', model('chestnut'));
 put('@@NOIR@@', model('noir'));
 

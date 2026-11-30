@@ -1,7 +1,7 @@
 
 // [최적화] 월드 생성 직후, 움직이거나 나중에 바뀌는 것을 뺀 나머지를 정적 배치로 합친다
 function optimizeStaticWorld(preWorld) {
-  const dynamic = new Set([skyDomeMesh, oceanMesh, foamMesh, waterfallMesh, waterfallFoam, previewMesh]);
+  const dynamic = new Set([TF.group, skyDomeMesh, iglooGroup, garlandMesh, oceanMesh, foamMesh, waterfallMesh, waterfallFoam, previewMesh]);
   Object.values(houseExteriorRefs).forEach((r) => dynamic.add(r.group));
   state.droppedItems.forEach((d) => dynamic.add(d.mesh));
   state.shells.forEach((sh) => dynamic.add(sh.mesh));
@@ -23,9 +23,10 @@ function optimizeStaticWorld(preWorld) {
 // ============================================================================
 window.onload = async () => {
   try {
+    await loadLandscapeTextures();
     initThree();
     // 동물의숲 느낌: 둥글고 매끈한 도형 (enableLowPoly()를 켜면 각진 로우폴리)
-    setRenderMode('hd');
+    setRenderMode('retro');
     initNightPool();
     const preWorld = new Set(scene.children);
     buildWorld();
@@ -49,9 +50,11 @@ window.onload = async () => {
     updateBondHUD();
 
     bindControls();
+    bindFocusUI();
+    bindWatchUI();
     updateHUD();
     renderSubBar();
-    applyTimeMode();
+    applySeasonAndGrass();
 
     if (rafId) cancelAnimationFrame(rafId);
     prevTime = performance.now();

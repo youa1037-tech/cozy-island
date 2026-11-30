@@ -1,7 +1,7 @@
 
 function buildPier(x, zStart, zEnd) {
   const g = new THREE.Group();
-  const wood = makeMat(0xb67d47);
+  const wood = surface('boards',0xe6c9ab,1,2);
   const plankAlt = makeMat(0x9e6937);
   const darkWood = makeMat(0x7e5028);
   const len = zEnd - zStart;
@@ -91,62 +91,53 @@ function buildTownGate(x, z) {
   scene.add(g);
 }
 
-function buildBridge(x, z, w, l) {
-  const g = new THREE.Group();
-  const wood = makeMat(0xb9824b);
-  const plankAlt = makeMat(0xa16b38);
-  const darkWood = makeMat(0x754922);
-  const stone = makeMat(0xbdb4a0);
+// Arch profile shared by the visible stonework and walking surface.
+function bridgeDeckHeight(t) {
+  return .035 + .88 * Math.cos(Math.min(1,Math.abs(t)) * Math.PI/2);
+}
 
-  // Stone riverbank abutments
-  [-w / 2 - 0.15, w / 2 + 0.15].forEach((ax) => {
-    const ab = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.42, l + 0.4), stone);
-    ab.position.set(ax, 0.14, 0); ab.receiveShadow = true;
-    g.add(ab);
-  });
-
-  // Arched wooden plank deck segments
-  const segs = 10;
-  const segW = w / segs;
-  for (let i = 0; i < segs; i++) {
-    const px = -w / 2 + (i + 0.5) * segW;
-    const t = Math.abs(px) / (w / 2);
-    const archY = 0.22 + (1 - t * t) * 0.22;
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(segW - 0.04, 0.22, l), i % 2 === 0 ? wood : plankAlt);
-    plank.position.set(px, archY, 0);
-    plank.receiveShadow = true; plank.castShadow = true;
-    g.add(plank);
+function buildBridge(x,z,w,l) {
+  const group=new THREE.Group(),half=w/2,depth=l/2,n=20;
+  const top=surface('bridge-slate',0xf7f7eb),edge=surface('bridge-slate',0xcbd6dd);
+  const pos=[],uv=[];
+  function quad(a,b,c,d) {
+    for(const v of [a,b,c,a,c,d]) {pos.push(v[0],v[1],v[2]);uv.push(v[3],v[4]);}
   }
-
-  // Side railings + corner lantern posts
-  [-l / 2 + 0.15, l / 2 - 0.15].forEach((rz) => {
-    for (let i = 0; i < 6; i++) {
-      const px = -w / 2 + 0.25 + (i / 5) * (w - 0.5);
-      const t = Math.abs(px) / (w / 2);
-      const archY = 0.22 + (1 - t * t) * 0.22;
-      const isCorner = (i === 0 || i === 5);
-      const post = new THREE.Mesh(new THREE.BoxGeometry(isCorner ? 0.28 : 0.2, isCorner ? 1.12 : 0.85, isCorner ? 0.28 : 0.2), darkWood);
-      post.position.set(px, archY + (isCorner ? 0.52 : 0.42), rz);
-      post.castShadow = true;
-      g.add(post);
-      if (isCorner) {
-        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 7), makeMat(0xffeaa0));
-        bulb.position.set(px, archY + 1.18, rz);
-        g.add(bulb);
+  for(let i=0;i<n;i++){
+    const a=-half+w*i/n,b=-half+w*(i+1)/n,h0=bridgeDeckHeight(a/half),h1=bridgeDeckHeight(b/half);
+    quad([a,h0,-depth,i/n*2.2,0],[a,h0,depth,i/n*2.2,1.1],[b,h1,depth,(i+1)/n*2.2,1.1],[b,h1,-depth,(i+1)/n*2.2,0]);
+  }
+  const deck=new THREE.BufferGeometry();
+  deck.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  deck.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  deck.computeVertexNormals();sceneryMesh(group,deck,top,0,0,0);
+  const lower=t=>-.77+1.28*Math.sqrt(Math.max(0,1-t*t));
+  const sides=[],sideUv=[];
+  for(const sd of [-1,1]) {
+    for(let i=0;i<n;i++){
+      const a=-1+i*2/n,b=-1+(i+1)*2/n;
+      const face=[[a,lower(a)],[b,lower(b)],[b,bridgeDeckHeight(b)],[a,bridgeDeckHeight(a)]];
+      for(const k of (sd>0?[0,1,2,0,2,3]:[0,2,1,0,3,2])){
+        const [t,h]=face[k];sides.push(t*half,h,sd*depth);sideUv.push(t*1.2,h*.55);
       }
     }
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.14, 0.14), darkWood);
-    rail.position.set(0, 1.05, rz);
-    g.add(rail);
-  });
-
-  const pt = new THREE.PointLight(0xffd275, 0, 8);
-  pt.position.set(x, 1.5, z);
-  scene.add(pt);
-  state.nightLights.push(pt);
-
-  g.position.set(x, 0, z);
-  scene.add(g);
+    for(let i=0;i<13;i++){
+      const a=-half+i*w/13,b=a+w/13;
+      const ha=bridgeDeckHeight(a/half),hb=bridgeDeckHeight(b/half);
+      const mat=surface('granite',[0xc0cdd7,0xcad4dc,0xd0dadd][i%3]);
+      const width=Math.hypot(b-a,hb-ha)-.018;
+      const block=new THREE.BoxGeometry(width,.255,.315,1,2,1);
+      const v=block.attributes.position;
+      for(let k=0;k<v.count;k++) if(v.getY(k)>.1) v.setXYZ(k,v.getX(k)*.92,.1275,v.getZ(k)*.74);
+      block.computeVertexNormals();
+      const cap=sceneryMesh(group,block,mat,(a+b)/2,(ha+hb)/2+.115,sd*(depth-.13));
+      cap.rotation.z=Math.atan2(hb-ha,b-a);
+    }
+  }
+  const fascia=new THREE.BufferGeometry();
+  fascia.setAttribute('position',new THREE.Float32BufferAttribute(sides,3));fascia.setAttribute('uv',new THREE.Float32BufferAttribute(sideUv,2));
+  fascia.computeVertexNormals();sceneryMesh(group,fascia,edge,0,0,0);
+  group.position.set(x,0,z);scene.add(group);
 }
 
 function buildPlazaLamp(x, z) {
@@ -241,12 +232,12 @@ function buildBulletinBoard(x, z) {
 function buildHouse(x, z, roofColor, wallColor) {
   const g = new THREE.Group();
   const stone = makeMat(0xb8ad97);
-  const wood = makeMat(0x7c4f2b);
+  const wood = surface('bark',0xbda186);
 
   const foundation = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.42, 5.0), stone);
   foundation.position.y = 0.21; foundation.receiveShadow = true;
 
-  const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.1, 4.6), makeMat(wallColor));
+  const body = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.1, 4.6), surface('siding',wallColor));
   body.position.y = 1.9; body.castShadow = true; body.receiveShadow = true;
 
   // Corner timber posts
@@ -256,12 +247,14 @@ function buildHouse(x, z, roofColor, wallColor) {
     g.add(post);
   });
 
-  const roofMat = makeMatUnique(roofColor);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.65, 2.65, 4), roofMat);
-  roof.rotation.y = Math.PI / 4;
-  roof.scale.set(1.14, 1, 0.94);
-  roof.position.y = 4.72; roof.castShadow = true;
-
+  const roofMat = makeMatUnique(roofColor,{map:landscapeTexture('shingles',1.2,.85),side:THREE.DoubleSide});
+  const roof = new THREE.Mesh(cottageRoof(3.41,2.9,2.56),roofMat);
+  roof.position.y=3.35; roof.castShadow=roof.receiveShadow=true;
+  cottageGable(g,2.32);cottageGable(g,-2.32);
+  const snowRoof=sceneryMesh(g,cottageRoof(3.35,2.87,2.54),snowSurface(),0,3.49,0);
+  snowRoof.material.side=THREE.DoubleSide;
+  const ridge=sceneryMesh(g,new THREE.CylinderGeometry(.12,.12,5.9,9),surface('bark',0xb5987d),0,5.94,0);
+  ridge.rotation.x=Math.PI/2;
   const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.9, 0.8), makeMat(0xa55b4b));
   chimney.position.set(1.65, 4.8, -0.7); chimney.castShadow = true;
   const chimCap = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.18, 0.98), stone);
@@ -281,7 +274,7 @@ function buildHouse(x, z, roofColor, wallColor) {
   doorstep.position.set(0, 0.11, 2.7);
 
   // Multi-pane Windows with Flower Boxes
-  const winMat = makeMat(0xfff0a6);
+  const winMat = applyCurveShader(new THREE.MeshBasicMaterial({color:0xffd581}));
   [-1.72, 1.72].forEach((wx) => {
     const wf = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.18, 0.12), wood);
     wf.position.set(wx, 2.02, 2.31);
@@ -322,7 +315,7 @@ function buildShop(x, z) {
   const wood = makeMat(0x744723);
   const base = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.38, 5.3), makeMat(0xb8ad97));
   base.position.y = 0.19;
-  const body = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.35, 4.9), makeMat(0xebd09b));
+  const body = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.35, 4.9), surface('siding',0xf5dda9));
   body.position.y = 1.95; body.castShadow = true; body.receiveShadow = true;
 
   // Timber frame beams
@@ -332,9 +325,9 @@ function buildShop(x, z) {
     g.add(post);
   });
 
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(7.25, 0.85, 5.65), makeMat(0x3a8b49));
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(7.25, 0.85, 5.65), surface('shingles',0x689e8a));
   roof.position.y = 3.98; roof.castShadow = true;
-  const roofTop = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.5, 4.6), makeMat(0x4ba35b));
+  const roofTop = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.5, 4.6), surface('shingles',0x78a48c));
   roofTop.position.y = 4.55; roofTop.castShadow = true;
 
   for (let i = -2; i <= 2; i++) {
@@ -347,6 +340,7 @@ function buildShop(x, z) {
     g.add(stripe);
   }
 
+  const snowTop=sceneryMesh(g,new THREE.BoxGeometry(6.23,.15,4.65),snowSurface(),0,4.85,0);
   const sign = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.0, 0.22), makeMat(0xfff4d2));
   sign.position.set(0, 4.78, 2.5);
   const leafBadge = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 8), makeMat(0x4fa85b));
@@ -383,7 +377,7 @@ function buildShop(x, z) {
 
 function buildMuseum(x, z) {
   const g = new THREE.Group();
-  const brickMat = makeMat(0xb96a52);     // m_ms_ww: warm ACWW museum brick
+  const brickMat = surface('bluff',0xe0ada0,2,1);     // m_ms_ww: warm ACWW museum brick
   const stoneMat = makeMat(0xf0e8d5);     // m_ms_pl / m_ms_pd: cream limestone
   const plinthMat = makeMat(0xd4cbb5);    // m_ms_sd: stone foundation & stairs
   const domeMat = makeMat(0x2f7d73);      // m_ms_rf: copper-teal dome & side roofs

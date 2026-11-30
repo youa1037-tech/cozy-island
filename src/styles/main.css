@@ -1,4 +1,3 @@
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;600;700;800&display=swap');
   :root {
     --cream: rgba(255, 252, 240, 0.93);
     --cream-solid: #fffcf0;
@@ -16,7 +15,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   html, body {
     width: 100%; height: 100%; overflow: hidden;
-    font-family: 'Noto Sans KR', 'Inter', system-ui, sans-serif;
+    font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans CJK KR', system-ui, sans-serif;
     background: #87ceeb; color: var(--ink);
   }
   #game-wrap { position: relative; width: 100%; height: 100%; overflow: hidden; }
@@ -627,3 +626,103 @@
   .proc-row:hover { border-color: #ffb3a3; background: #fff6f1; }
   .pr-ico { font-size: 24px; }
   .pr-main small { color: var(--ink-soft); font-weight: 700; }
+/* A night-time title screen with room to see the two villagers. */
+#title-screen {
+  padding:clamp(18px,6vh,62px) 0 clamp(18px,6vh,62px) clamp(16px,5vw,100px);
+  align-items:flex-start;justify-content:center;gap:clamp(8px,2.5vh,30px);
+  background:linear-gradient(90deg,rgba(40,44,71,.37),rgba(42,45,72,.05) 46%,transparent 65%);
+}
+.island-logo { width:clamp(214px,31vw,420px);line-height:0;text-align:center;filter:drop-shadow(0 4px 4px #27324a5c); }
+.island-logo img { width:100%;height:auto; }
+.title-menu { width:clamp(214px,31vw,420px); gap:6px; }
+#title-items {width:min(93%,288px);}
+#title-items>div {width:100%;gap:6px!important;}
+#title-items .title-btn {
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;min-width:0;min-height:40px;padding:9px 17px 9px 31px;text-align:left;
+  color:#3b4f54;background:#edead9;border:1px solid #f9f1db;border-radius:5px 15px 5px 13px;
+  box-shadow:0 3px #677577,0 5px 9px #25354450;transform:none;font-size:14px;font-family:inherit;
+}
+#title-items .title-btn small {color:#657476;font-size:10px;font-weight:650;}
+#title-items .title-btn.on {background:#ffe5a2;border-color:#fff3cd;box-shadow:0 3px #a48a55,0 5px 9px #25354450;}
+#title-items .title-btn.on::before {content:'◆';position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#8d6846;font-size:10px;}
+.title-row{justify-content:center;flex-wrap:wrap;gap:5px;}
+.title-link {background:#374759cf;color:#fff2d8;border:1px solid #c1c0aa68;border-radius:6px;padding:4px 10px;font:600 11px inherit;}
+.title-link.on {color:#634f3b;}
+.title-foot {letter-spacing:.04em;font-size:10px;color:#fffae4;text-shadow:0 1px 3px #273145;animation:none;margin-top:3px;}
+.hud-bar,.minimap-card,.holding-pill,.pocket-btn {backdrop-filter:none;background:#f7f0dcf0;border-color:#c6baa2;box-shadow:0 2px #736d6c85,0 3px 8px #51483d33;}
+.hud-menu {max-height:calc(100dvh - 100px);overflow-y:auto;}
+#loading{background:linear-gradient(160deg,#424d78,#8985a6 65%,#c6a7b5);}
+@media (max-aspect-ratio: 4/5) {
+ #title-screen {padding: max(14px,env(safe-area-inset-top)) 12px max(26px,env(safe-area-inset-bottom));align-items:center;justify-content:space-between;gap:0;background:linear-gradient(180deg,#45496727,transparent 34%,transparent 53%,#41445966);}
+ .island-logo {width:clamp(195px,58vw,305px);margin-top:2vh;}
+ .title-menu {width:min(86vw,320px);}
+ #title-items .title-btn{min-height:42px;}
+}
+@media(max-height:450px) and (min-aspect-ratio:4/5){
+ #title-screen{padding:6px 0 6px 3vw;gap:2px;}
+ .island-logo{width:182px;margin-inline:17px;}
+ .title-menu{width:216px;gap:2px;}
+ #title-items .title-btn{min-height:29px;padding-block:4px;}
+ #title-items>div{gap:3px!important;}
+ .title-foot{margin:0;}
+}
+
+  /* 물고기 도감 */
+  .dex-head { font-weight: 800; color: #6e5b47; font-size: 13px; }
+  .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+  .dex-card { background: #fffaf0; border: 2px solid #e8d8b8; border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .dex-card.unknown { background: #f1ece2; border-style: dashed; }
+  .dex-ico { font-size: 26px; line-height: 1.1; }
+  .dex-name { font-weight: 800; color: #4b3a2a; font-size: 14px; }
+  .dex-info { font-size: 12px; color: #6e5b47; }
+  .dex-hint { font-size: 11px; color: #8f7b62; }
+
+  .touch-act-btn.active { background: var(--leaf); color: #fff; }
+
+  /* 집중 타이머 */
+  #focus-chip { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 30; border: 0; border-radius: 999px;
+    padding: 7px 16px; font-weight: 800; font-size: 14px; line-height: 1.2; font-family: inherit; color: #fff; background: #d9534a; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer; white-space: nowrap; }
+  #focus-chip.rest { background: #4f9b6a; }
+  .focus-tag { position: fixed; left: 0; top: 0; z-index: 24; pointer-events: none; display: none; white-space: nowrap;
+    padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: rgba(217,83,74,.92); }
+  .focus-tag.rest { background: rgba(79,155,106,.92); }
+  .focus-sec { display: flex; flex-direction: column; gap: 6px; }
+  .focus-h { font-weight: 800; color: #6e5b47; font-size: 13px; }
+  .focus-big { font-size: 22px; font-weight: 900; color: #4b3a2a; }
+  .focus-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .focus-btn { border: 2px solid #e2cfa9; background: #fffaf0; color: #4b3a2a; border-radius: 999px; padding: 7px 13px; font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer; min-height: 36px; }
+  .focus-btn.on { background: #ffe9b8; border-color: #e0a93a; }
+  .focus-btn.primary { background: #4f9b6a; border-color: #4f9b6a; color: #fff; }
+  .focus-btn.warn { color: #c24130; }
+  .focus-input { flex: 1; min-width: 0; font-size: 16px; padding: 7px 10px; border-radius: 10px; border: 2px solid #e2cfa9; }
+  .focus-check { font-size: 13px; color: #4b3a2a; display: flex; align-items: center; gap: 4px; }
+  .focus-hint { font-size: 12px; color: #8f7b62; }
+  .focus-todos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+  .focus-todos li { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #4b3a2a; min-width: 0; }
+  .focus-todos li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .focus-todos li.done span { text-decoration: line-through; color: #a8977f; }
+  .focus-todos li.empty { color: #a8977f; font-size: 12px; }
+  .todo-check, .todo-del { border: 0; background: none; font-size: 16px; cursor: pointer; padding: 2px 4px; color: inherit; }
+  .todo-del { color: #c24130; font-size: 13px; }
+  /* 미니 뷰: 조작 버튼·미니맵을 숨기고 캐릭터·타이머·할 일만 */
+  body.mini-view .hud-top-left, body.mini-view .hud-top-right, body.mini-view .hud-bottom, body.mini-view #touch-controls,
+  body.mini-view #action-prompt, body.mini-view #bond-hud, body.mini-view #cloud-badge, body.mini-view #net-badge,
+  body.mini-view #focus-chip, body.mini-view [id^="ptag-"] { display: none !important; }
+  #focus-mini { position: fixed; left: 12px; bottom: 12px; z-index: 30; width: min(240px, calc(100vw - 24px)); background: rgba(255,250,240,.94);
+    border: 2px solid #e2cfa9; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; color: #4b3a2a; }
+  .fm-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 13px; gap: 6px; }
+  .fm-top button { border: 0; background: none; font-size: 16px; cursor: pointer; color: #8f7b62; }
+  .fm-clock { font-size: 40px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  .fm-row { display: flex; gap: 6px; }
+  .fm-row button, .fm-reacts button { border: 2px solid #e2cfa9; background: #fff; border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 14px; font-family: inherit; cursor: pointer; min-height: 34px; }
+  .fm-reacts { display: flex; gap: 4px; flex-wrap: wrap; }
+  .fm-reacts button { padding: 4px 8px; font-size: 18px; }
+
+  /* 같이 보기 */
+  #watch-overlay { position: fixed; left: 0; top: 0; display: none; z-index: 22; background: #000; border-radius: 3px; overflow: hidden; }
+  #watch-overlay.big { z-index: 45; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+  #watch-overlay iframe, #yt-player { width: 100%; height: 100%; display: block; border: 0; }
+  #watch-card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px;
+    background: #14181f; color: #fff; font-weight: 800; font-size: 12px; text-decoration: none; line-height: 1.3; }
+  body.mini-view #watch-overlay:not(.big) { display: none !important; }

@@ -35,6 +35,9 @@ function buildSavePayload() {
       museumDonations: state.museumDonations,
       shopToday: state.shopToday,
       daily: state.daily,
+      trees: state.trees,
+      fishDex: state.fishDex,
+      focusStats: state.focusStats || {},
       mail: state.mail,
       houses: {
         '1P': {
@@ -111,6 +114,8 @@ function applySaveData(data) {
       refreshMachineMarks();
     }
     if (data.museumDonations) state.museumDonations = data.museumDonations;
+    if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
+    if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.mail && typeof data.mail === 'object') state.mail = { 1: Array.isArray(data.mail[1]) ? data.mail[1] : [], 2: Array.isArray(data.mail[2]) ? data.mail[2] : [] };
     if (Array.isArray(data.drops)) {
       state.droppedItems.forEach((d) => { scene.remove(d.mesh); disposeGeometries(d.mesh); });
@@ -135,6 +140,10 @@ function applySaveData(data) {
         }
       });
     }
+    if (data.trees && typeof data.trees === 'object') {
+      state.trees = { base: data.trees.base && typeof data.trees.base === 'object' ? data.trees.base : {}, planted: Array.isArray(data.trees.planted) ? data.trees.planted : [] };
+    }
+    if (typeof treeFieldSync === 'function' && TF.ready) treeFieldSync();
     return true;
   } catch (e) {
     return false;

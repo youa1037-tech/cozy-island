@@ -34,6 +34,15 @@ const PIER = { x: -5, zStart: 28.4, zEnd: 34.2, halfW: 1.5 };
 const RIVER_Y = -0.5;      // 강 수면 높이
 const RIVER_BED_Y = -0.85; // 흙벽 아래 끝
 const POND = { x: 27, z: -7, rx: 4.5, rz: 3.3 };
+// [하구] 모래사장 높이 · 강 수면 높이. 강물은 해변을 지나며 바다 높이 쪽으로 천천히 올라간다
+const OCEAN_SURFACE_Y = -0.286;
+const MOUTH_WATER_Y = -0.40;
+const RIVER_MOUTH_X = riverCenterX(28);
+function beachYAt(z) { return -0.009 - 0.31 * Math.max(0, Math.min(1, (z - 24.5) / 2.2)); }
+function riverSurfaceY(z) {
+  const t = Math.max(0, Math.min(1, (z - 24.5) / 3));
+  return RIVER_Y + (MOUTH_WATER_Y - RIVER_Y) * t * t * (3 - 2 * t);
+}
 
 function isOnBridge(x, z) {
   for (const b of BRIDGES) {
@@ -124,7 +133,7 @@ function groundHeightAt(x, z) {
     for (const b of BRIDGES) {
       if (Math.abs(x - b.x) <= b.halfW && Math.abs(z - b.z) <= b.halfL) {
         const t = Math.abs(x - b.x) / b.halfW;
-        return 0.24 + (1 - t * t) * 0.22;
+        return bridgeDeckHeight(t);
       }
     }
   }
@@ -200,6 +209,7 @@ function isBlocked(x, z, radius) {
     if (Math.abs(x - b.x) < b.hw + r && Math.abs(z - b.z) < b.hd + r) return true;
   }
   for (const c of circleColliders) {
+    if (c.off || (c.seasonal && landscapeSeason() !== 3)) continue;
     const dx = x - c.x, dz = z - c.z;
     if (dx * dx + dz * dz < (c.r + r) * (c.r + r)) return true;
   }

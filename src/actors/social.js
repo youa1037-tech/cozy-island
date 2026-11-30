@@ -165,7 +165,11 @@ function canControl(p, modalOpen) {
 function updatePlayersMovement(dt, elapsed, modalOpen) {
   const a = players[0], b = players[1];
   const inputs = {};
-  players.forEach((p) => { inputs[p.id] = p.visible && canControl(p, modalOpen) ? readInput(p) : [0, 0]; p.wasMoving = false; });
+  players.forEach((p) => {
+    inputs[p.id] = p.visible && canControl(p, modalOpen) ? readInput(p) : [0, 0];
+    if (!isOnline() || p.id === LOCAL_PID) p.running = !!(inputs[p.id][0] || inputs[p.id][1]) && wantsRun(p);
+    p.wasMoving = false;
+  });
   if (isOnline()) {
     NET.localInput = inputs[LOCAL_PID];
     // 연결된(손잡기·업기) 상태에선 방장이 두 사람을 함께 움직이고, 손님 입력은 네트워크로 받음
@@ -181,7 +185,8 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
     let cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2;
     if (len > 0.01) {
       dx /= len; dz /= len;
-      const sp = Math.min(a.speed, b.speed) * 0.88 * dt;
+      const sp = Math.min(a.speed, b.speed) * 0.88 * (a.running || b.running ? RUN_SPEED * 0.85 : 1) * dt; // 손잡고 달리기는 조금 느리게
+      a.running = b.running = a.running || b.running;
       turnToward(a, Math.atan2(dx, dz), dt * 10); b.rotY = a.rotY;
       const ncx = cx + dx * sp, ncz = cz + dz * sp;
       const ok = (x, z) => !isBlocked(x, z, 0.45);
@@ -200,7 +205,7 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
     const [dx0, dz0] = inputs[carrier.id];
     if (dx0 || dz0) {
       const len = Math.hypot(dx0, dz0), dx = dx0 / len, dz = dz0 / len;
-      const sp = carrier.speed * 0.82 * dt;
+      const sp = carrier.speed * 0.82 * (carrier.running ? RUN_SPEED * 0.8 : 1) * dt;
       const nx = carrier.x + dx * sp, nz = carrier.z + dz * sp;
       if (!isBlocked(nx, carrier.z, 0.52)) carrier.x = nx;
       if (!isBlocked(carrier.x, nz, 0.52)) carrier.z = nz;
@@ -222,8 +227,9 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       if (dx || dz) {
         const len = Math.hypot(dx, dz);
         dx /= len; dz /= len;
-        const nx = p.x + dx * p.speed * dt;
-        const nz = p.z + dz * p.speed * dt;
+        const sp = p.speed * (p.running ? RUN_SPEED : 1);
+        const nx = p.x + dx * sp * dt;
+        const nz = p.z + dz * sp * dt;
         if (!isBlocked(nx, p.z, 0.52)) p.x = nx;
         if (!isBlocked(p.x, nz, 0.52)) p.z = nz;
         turnToward(p, Math.atan2(dx, dz), dt * 14);
@@ -244,27 +250,11 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
     animatePlayer(p, p.wasMoving, dt, elapsed);
     animateSocialPose(p, dt, elapsed);
     if (!isGuest()) updateFishing(p, elapsed, dt);
-    else if (p.fishing) p.bobber.position.y = (p.fishing.zone === 'ocean' ? -0.35 : p.fishing.zone === 'river' ? RIVER_Y + 0.05 : 0.08) + Math.sin(elapsed * 6) * 0.05;
+    else if (p.fishing) p.bobber.position.y = bobberY(p, elapsed);
   });
 }
 
-function updateFishing(p, elapsed, dt) {
-  if (!p.fishing) return;
-  p.fishing.timer -= dt;
-  p.bobber.position.y = (p.fishing.zone === 'ocean' ? -0.35 : p.fishing.zone === 'river' ? RIVER_Y + 0.05 : 0.08) + Math.sin(elapsed * 6) * 0.05;
-  if (p.fishing.state === 'waiting' && p.fishing.timer <= 0) {
-    p.fishing.state = 'bite';
-    p.fishing.timer = 1.65;
-    SFX.bite();
-    spawnBurst(p.fishing.tx, 0.25, p.fishing.tz, 0xffffff, 8);
-    if (state.coop) setBubble(p.id, '❗', 1.65); else document.getElementById('fish-alert').classList.add('show');
-    if (isHost() && p.id === 2) netToastFor(2, '❗ 입질! 지금 당기세요!');
-  } else if (p.fishing.state === 'bite' && p.fishing.timer <= 0) {
-    p.fishing = null; p.bobber.visible = false;
-    document.getElementById('fish-alert').classList.remove('show');
-    netToastFor(p.id, `💦 ${state.coop && !isOnline() ? p.id + 'P가 ' : ''}물고기를 놓쳤어요!`);
-  }
-}
+// updateFishing → systems/fishing.js
 
 // 감정표현·스킨십 포즈와 playAnim은 src/actors/actor-rig.js 로 옮김
 function faceEachOther() {
@@ -635,9 +625,8 @@ function setupTitle(loaded) {
   title.loaded = loaded;
   title.startPos = players.map((p) => [p.x, p.z, p.rotY]);
   // 분수 앞에 1P·2P를 세워 둠
-  const px = LANDMARKS.plaza.x, pz = LANDMARKS.plaza.z;
-  players[0].x = px - 0.7; players[0].z = pz + 3.4;
-  players[1].x = px + 0.7; players[1].z = pz + 3.4;
+  players[0].x=-18.6; players[0].z=-9.25;
+  players[1].x=-17.25; players[1].z=-9.57;
   players[1].group.visible = true;
   title.items = [];
   const shared = typeof CLOUD !== 'undefined' && CLOUD.ok;
@@ -703,7 +692,10 @@ function renderTitle() {
   title.items.forEach((it, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'title-btn' + (title.idx === i ? ' on' : '');
-    b.innerHTML = it.label + (it.sub ? ` <small>${it.sub}</small>` : '');
+    const label = document.createElement('span');
+    label.textContent = it.label.slice(it.label.indexOf(' ')+1);
+    b.appendChild(label);
+    if (it.sub) { const detail=document.createElement('small'); detail.textContent=it.sub; b.appendChild(detail); }
     b.addEventListener('mouseenter', () => { if (title.idx !== i) { title.idx = i; renderTitle(); } });
     b.addEventListener('click', () => titleChoose(it.id));
     wrap.appendChild(b);
@@ -800,6 +792,7 @@ function titleChoose(id) {
 function startGame(duo) {
   if (!title.on) return;
   title.on = false;
+  applySeasonAndGrass();
   const cover = document.getElementById('fade-cover');
   cover.classList.add('on');
   SFX.harvest();
@@ -829,12 +822,21 @@ function startGame(duo) {
 }
 function updateTitleScene(dt, elapsed) {
   title.t += dt;
-  const px = LANDMARKS.plaza.x, pz = LANDMARKS.plaza.z;
-  const a = title.t * 0.07 + 0.35;
-  const R = 21 + Math.sin(title.t * 0.13) * 2;
-  camTargetUniform.value.set(px + Math.sin(a) * 6, 0, pz + Math.cos(a) * 6);
-  camera.position.set(px + Math.sin(a) * R, 12.5 + Math.sin(title.t * 0.2) * 1.2, pz + Math.cos(a) * R);
-  camera.lookAt(px, 1.2, pz + 2.6);
+  const drift = Math.sin(title.t*.095), portrait=camera.aspect<.85;
+  if(landscapeSeason()===3){
+    const tx=portrait?-18.55:-20.4;
+    players[0].x=-18.6;players[0].z=-9.25;players[1].x=-17.25;players[1].z=-9.57;
+    camTargetUniform.value.set(tx,0,-10.7);
+    camera.position.set(tx+.6+drift*.45,portrait?4.5:3.45,portrait?1.15:.1);
+    camera.lookAt(tx+drift*.15,portrait?2.35:2.0,-11.2);
+  } else {
+    const bridge=BRIDGES[0], targetZ=bridge.z+(portrait?.15:1.52);
+    players[0].x=bridge.x-.35;players[0].z=bridge.z+.6;
+    players[1].x=bridge.x-.25;players[1].z=bridge.z-.60;
+    camTargetUniform.value.set(bridge.x,0,bridge.z);
+    camera.position.set(bridge.x+(portrait?11.4:9.7),portrait?3.65:3.15,targetZ+1.7+drift*.24);
+    camera.lookAt(bridge.x-.5,portrait?1.83:1.99,targetZ);
+  }
   // 두 사람: 가끔 손 흔들고 하트
   title.emoteT -= dt;
   if (title.emoteT <= 0) {

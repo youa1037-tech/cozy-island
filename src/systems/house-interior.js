@@ -77,6 +77,10 @@ function getPatternTexture(style, repeatN) {
     ctx.strokeRect(3, 65, 122, 60);
   }
 
+  ctx.save();
+  ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=style.pattern==='plank'?.78:.32;
+  ctx.drawImage(landscapeImages[style.pattern==='plank'?'boards':'siding'],0,0,128,128);
+  ctx.restore();
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatN, repeatN);
@@ -156,6 +160,8 @@ function buildInteriorRoom(size) {
   interiorMatMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 1.1), new THREE.MeshLambertMaterial({ color: 0xd85545 }));
   interiorMatMesh.position.set(0, 0.025, half - 0.85);
   interiorGroup.add(interiorMatMesh);
+
+  addFocusPoster(interiorGroup, half); // 내 그림을 거는 액자 (systems/focus.js)
 
   const roomLight = new THREE.PointLight(0xfff2d6, 1.1, S * 2.2);
   roomLight.position.set(0, 4.4, 0.5);

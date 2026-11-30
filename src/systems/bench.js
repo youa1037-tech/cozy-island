@@ -104,11 +104,11 @@ function applyRemoteSit(p, s) {
   if (p.sit && Math.abs(p.sit.x - s.x) < 0.01 && Math.abs(p.sit.z - s.z) < 0.01) return;
   const f = allSeats().find((q) => dist2D(q.x, q.z, s.fx, s.fz) < 0.05) || null;
   actorSit(p, s.x, s.z, s.r, s.y);
-  p.sit.furn = f; p.sit.slot = s.slot; p.sit.lie = !!s.lie;
+  p.sit.furn = f; p.sit.slot = s.slot; p.sit.lie = !!s.lie; p.sit.cushion = !!s.c;
 }
 function sitPayload(p) {
   if (!p.sit) return null;
-  return { x: p.sit.x, z: p.sit.z, r: p.sit.rotY, y: p.sit.y, slot: p.sit.slot, lie: p.sit.lie ? 1 : 0, fx: p.sit.furn ? p.sit.furn.x : 0, fz: p.sit.furn ? p.sit.furn.z : 0 };
+  return { x: p.sit.x, z: p.sit.z, r: p.sit.rotY, y: p.sit.y, slot: p.sit.slot, lie: p.sit.lie ? 1 : 0, c: p.sit.cushion ? 1 : 0, fx: p.sit.furn ? p.sit.furn.x : 0, fz: p.sit.furn ? p.sit.furn.z : 0 };
 }
 
 // 잠자기: 섬에 있는 사람이 모두 침대에 누우면 잠깐 뒤 다음 날 (온라인 손님은 방장이 판단)

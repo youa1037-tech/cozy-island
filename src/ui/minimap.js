@@ -19,7 +19,7 @@ function drawMinimap() {
 
 function drawMinimapBase(ctx, W, H, toM) {
   // Grass
-  ctx.fillStyle = '#7acc5e';
+  ctx.fillStyle = ['#a1b782','#89ab76','#c6a474','#d0d3e8'][landscapeSeason()];
   ctx.fillRect(0, 0, W, H);
 
   // West, East, and North Cliff Edges
@@ -70,9 +70,7 @@ function drawMinimapBase(ctx, W, H, toM) {
   });
   ctx.fillStyle = '#e3c992';
   RAMPS.forEach((r) => ctx.fillRect(toM(r.x0), toM(r.z0), toM(r.x1) - toM(r.x0), toM(r.z1) - toM(r.z0)));
-  // 숲(진한 점) · 숲길
-  ctx.fillStyle = '#3a7d34';
-  FOREST_TREES.forEach((t) => { ctx.beginPath(); ctx.arc(toM(t.x), toM(t.z), 2.2, 0, Math.PI * 2); ctx.fill(); });
+  // 숲길 (나무 점은 베고 심을 수 있어서 drawMinimapDynamic에서 그림)
   ctx.strokeStyle = '#e3c992'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   FOREST_PATHS.forEach((P) => {
     ctx.lineWidth = Math.max(1.5, toM(P.w) - toM(0));
@@ -93,6 +91,13 @@ function drawMinimapBase(ctx, W, H, toM) {
 }
 
 function drawMinimapDynamic(ctx, W, H, toM) {
+  // 서 있는 나무 (숲은 크게, 마을 나무는 작게)
+  ctx.fillStyle = '#3a7d34';
+  allTreeRecords().forEach((t) => {
+    const st = treeStage(t);
+    if (st !== 'grown' && st !== 'teen') return;
+    ctx.beginPath(); ctx.arc(toM(t.x), toM(t.z), isInForest(t.x, t.z) ? 2.2 : 1.6, 0, Math.PI * 2); ctx.fill();
+  });
   // Farm plots
   ctx.fillStyle = '#8b5a34';
   state.plots.forEach((pl) => {

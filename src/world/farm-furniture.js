@@ -23,8 +23,8 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
     disposeGeometries(c);
   }
 
-  const soilColor = plot.watered ? 0x5c3c24 : 0x9b6b43;
-  const soil = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.12, 1.75), makeMat(soilColor));
+
+  const soil = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.12, 1.75), surface('furrows',plot.watered?0x806c5e:0xc3a388));
   soil.receiveShadow = true;
   plot.group.add(soil);
 
@@ -207,6 +207,7 @@ function buildFurnitureMesh(type) {
     cab.position.y = 0.68; cab.castShadow = true;
     const scr = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.62, 0.08), new THREE.MeshBasicMaterial({ color: 0x8be0ff }));
     scr.position.set(-0.08, 0.7, 0.34);
+    scr.userData.watchScreen = { w: 0.84, h: 0.62, front: 0.045 }; // 같이 보기 화면 (systems/watch.js)
     const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 8), makeMat(0xe8d5b5));
     dial.rotation.x = Math.PI / 2; dial.position.set(0.44, 0.78, 0.36);
     const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.55, 6), makeMat(0x4a4f55));
@@ -243,6 +244,76 @@ function buildFurnitureMesh(type) {
     const pend = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 10), makeMat(0xf2b738));
     pend.rotation.x = Math.PI / 2; pend.position.set(0, 0.85, 0.24);
     g.add(body, crown, face, pend);
+  } else if (type === 'projector') {
+    // 뒤쪽(-z)에 스크린, 앞쪽(+z) 받침대 위에 프로젝터 → 스크린은 +z(카메라 쪽)를 봄
+    const pole = makeMat(0x4a4f55);
+    [-1.36, 1.36].forEach((x) => {
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.45, 8), pole);
+      p.position.set(x, 1.22, -0.8); p.castShadow = true;
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.12), pole);
+      foot.position.set(x, 0.03, -0.8);
+      g.add(p, foot);
+    });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.66, 1.58, 0.05), makeMat(0x2b2f36));
+    frame.position.set(0, 1.62, -0.84); frame.castShadow = true;
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.35), new THREE.MeshBasicMaterial({ color: 0xf3f2ea }));
+    scr.position.set(0, 1.62, -0.81);
+    scr.userData.watchScreen = { w: 2.4, h: 1.35, front: 0.001 };
+    const stool = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.56, 0.5), makeMat(0xb98a5a));
+    stool.position.set(0, 0.28, 0.95); stool.castShadow = true;
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.34), makeMat(0xe6e9ec));
+    box.position.set(0, 0.65, 0.95); box.castShadow = true;
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 10), makeMat(0x2b2f36));
+    lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.66, 0.76);
+    // 재생 중에만 보이는 빛줄기
+    // 원뿔 꼭짓점(+y)이 렌즈 쪽, 넓은 밑면이 스크린 쪽이 되도록 눕힘 (렌즈 → 스크린 가운데)
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.84, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }));
+    beam.rotation.x = 2.11; beam.position.set(0, 1.14, -0.03);
+    beam.userData.beam = true; beam.visible = false;
+    g.add(frame, scr, stool, box, lens, beam);
+  } else if (type === 'tomato_timer') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.12, 14), makeMat(0xb98a5a));
+    base.position.y = 0.06;
+    const tomato = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), makeMat(0xe8483a));
+    tomato.scale.y = 0.82; tomato.position.y = 0.38; tomato.castShadow = true;
+    const dial = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.025, 6, 20), makeMat(0xfff4e0));
+    dial.position.set(0, 0.38, 0.27); dial.rotation.y = 0;
+    const hand = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.14, 0.02), makeMat(0x3a2a20));
+    hand.position.set(0, 0.42, 0.3); hand.rotation.z = -0.6;
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.08, 6), makeMat(0x4f9b3a));
+    leaf.position.y = 0.66; leaf.rotation.x = Math.PI;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.12, 6), makeMat(0x3f7f31));
+    stem.position.y = 0.72;
+    g.add(base, tomato, dial, hand, leaf, stem);
+  } else if (type === 'focus_lamp') {
+    const brass = makeMat(0xd9a64a);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.08, 14), makeMat(0x3d4a5a));
+    base.position.y = 0.04;
+    const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 6), brass);
+    arm1.position.set(0, 0.42, -0.05); arm1.rotation.x = -0.25;
+    const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 6), brass);
+    arm2.position.set(0, 0.86, 0.12); arm2.rotation.x = 1.0;
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.28, 14, 1, true), makeMat(0x3d4a5a, { side: THREE.DoubleSide }));
+    shade.position.set(0, 0.86, 0.36); shade.rotation.x = 0.5;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe7a3 }));
+    bulb.position.set(0, 0.8, 0.42);
+    g.add(base, arm1, arm2, shade, bulb);
+  } else if (type === 'study_globe') {
+    const wood = makeMat(0x8d5b32);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.1, 12), wood);
+    base.position.y = 0.05;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 6), wood);
+    post.position.y = 0.28;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.02, 6, 24), makeMat(0xd9a64a));
+    ring.position.y = 0.72; ring.rotation.z = 0.4;
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), makeMat(0x5aa3d6));
+    globe.position.y = 0.72; globe.castShadow = true;
+    [[0.2, 0.1, 0.2], [-0.15, 0.18, 0.22], [0.05, -0.15, 0.27], [-0.25, -0.05, -0.15]].forEach(([x, y, z]) => {
+      const land = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), makeMat(0x6cbf5a));
+      land.scale.set(1.2, 0.8, 0.5); land.position.set(x, 0.72 + y, z); land.lookAt(0, 0.72, 0);
+      g.add(land);
+    });
+    g.add(base, post, ring, globe);
   }
   return g;
 }

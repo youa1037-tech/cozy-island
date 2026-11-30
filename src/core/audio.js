@@ -48,6 +48,8 @@ const SFX = (() => {
     rock() { tone(140, 0.09, 'square', 0.13, 70); setTimeout(() => tone(95, 0.08, 'square', 0.08), 40); },
     splash() { tone(900 + Math.random() * 200, 0.05, 'sine', 0.05, 420); },
     mail() { tone(660, 0.07, 'triangle', 0.09, 880); setTimeout(() => tone(990, 0.12, 'sine', 0.09), 90); },
+    bell() { [1046, 1318, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'sine', 0.09), i * 140)); },
+    nibble() { tone(1250, 0.03, 'sine', 0.05, 950); },
     pluck() { tone(700, 0.05, 'sine', 0.08, 1100); }
   };
 })();

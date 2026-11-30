@@ -92,7 +92,7 @@ function initWeatherFx() {
   const g2 = c.getContext('2d'); const gr = g2.createRadialGradient(16, 16, 2, 16, 16, 15);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
   g2.fillStyle = gr; g2.fillRect(0, 0, 32, 32);
-  snowMesh = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.32, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  snowMesh = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.16, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
   snowMesh.frustumCulled = false;
   snowMesh.visible = false;
   scene.add(snowMesh);
@@ -140,8 +140,9 @@ function inPuddle(x, z) {
 }
 
 function updateWeather(dt, outdoors) {
+  if (springPetals) springPetals.visible=outdoors && landscapeSeason()===0 && !isRainingNow();
   if (!rainMesh) return;
-  const raining = outdoors && isRainingNow();
+  const raining = outdoors && !title.on && landscapeSeason()!==3 && isRainingNow();
   rainMesh.visible = raining;
   if (raining) {
     const cx = camTargetUniform.value.x, cz = camTargetUniform.value.z;
@@ -159,7 +160,7 @@ function updateWeather(dt, outdoors) {
     }
     rainMesh.geometry.attributes.position.needsUpdate = true;
   }
-  const snowing = outdoors && isSnowingNow();
+  const snowing = outdoors && ((title.on && landscapeSeason()===3) || (landscapeSeason()===3 && (sceneryOverride===3 || isSnowingNow() || isRainingNow())));
   if (snowMesh) {
     snowMesh.visible = snowing;
     if (snowing) {
@@ -196,6 +197,7 @@ function refreshDayWorld() {
   try {
     if (typeof ensureDailyShape === 'function') ensureDailyShape();
     syncSeasonToDay();
+    if (typeof treeFieldNewDay === 'function') treeFieldNewDay();
     layoutShells();
     layoutPuddles();
     if (!state.insideHouse && !state.insideMuseum && !state.insideShop) applyTimeMode();
@@ -213,4 +215,33 @@ function weatherLine(day, w) {
   if (w === 'rain') return '☔ 오늘은 비가 와요. 밭에 물을 안 줘도 돼요';
   if (isAfterRain(day)) return '🌈 비 갠 아침! 숲에 버섯이 돋고 해변에 조개가 잔뜩 밀려왔어요';
   return '';
+}
+
+// One draw call for nearby drifting petals. The loop wraps beyond the camera view.
+let springPetals;
+function buildSpringPetals() {
+  const rng=sceneryRandom(4103), n=85;
+  const pos=[], uv=[], seed=[], phase=[], index=[];
+  for(let i=0;i<n;i++){
+    const x=(rng()-.5)*28,y=rng()*10,z=(rng()-.62)*25,p=rng()*6.28,r=.047+rng()*.04;
+    for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      pos.push(x,y,z);uv.push(u,v);seed.push(p);phase.push(r);
+    }
+    const a=4*i;index.push(a,a+1,a+2,a,a+2,a+3);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('petalUV',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('seed',new THREE.Float32BufferAttribute(seed,1));geo.setAttribute('radius',new THREE.Float32BufferAttribute(phase,1));geo.setIndex(index);
+  const mat=new THREE.ShaderMaterial({side:THREE.DoubleSide,transparent:true,depthWrite:false,uniforms:{t:waterClock,focus:camTargetUniform},
+    vertexShader:`attribute vec2 petalUV;attribute float seed,radius;uniform vec3 focus;uniform float t;varying vec2 vPetal;
+      void main(){vPetal=petalUV;float a=t*.8+seed;vec3 center=position;
+        center.x=mod(center.x+t*.39+14.,28.)-14.+.45*sin(a);center.y=mod(center.y-t*(.28+.065*seed),10.)-.3;
+        center.z+=.23*cos(a*.82);center+=focus;
+        vec4 mv=viewMatrix*vec4(center,1.);float c=cos(a),s=sin(a);vec2 leaf=petalUV*vec2(.72,.99);
+        leaf.x*=.30+.70*abs(sin(seed+t*1.53));mv.xy+=mat2(c,-s,s,c)*leaf*radius;
+        gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`varying vec2 vPetal;void main(){vec2 p=vPetal;
+      float outline=length(vec2(p.x*(1.+.35*p.y),p.y+.15*exp(-12.*p.x*p.x)));
+      if(outline>.97)discard;gl_FragColor=vec4(mix(vec3(.94,.57,.68),vec3(1.,.91,.87),.58+.34*p.y+.12*p.x),.90);}`});
+  springPetals=new THREE.Mesh(geo,mat);springPetals.frustumCulled=false;springPetals.visible=false;scene.add(springPetals);
 }

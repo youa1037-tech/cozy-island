@@ -23,7 +23,8 @@ let POCKET_COLS = 10; // 좁은 화면에선 8열 (renderBag에서 갱신)
 const TOOL_ITEMS = [
   { id: 'hoe', name: '괭이', icon: '⛏️', desc: '밭을 갈아요' },
   { id: 'water', name: '물뿌리개', icon: '💧', desc: '작물에 물을 줘요' },
-  { id: 'fish', name: '낚싯대', icon: '🎣', desc: '강·연못·바다에서 낚시' }
+  { id: 'fish', name: '낚싯대', icon: '🎣', desc: '강·연못·바다에서 낚시' },
+  { id: 'axe', name: '도끼', icon: '🪓', desc: '나무를 3번 찍으면 쓰러져요. 그루터기도 치워요' }
 ];
 const pocketUI = { mode: 'normal', cursor: 0, menuOpen: false, menuIdx: 0, picked: new Set() };
 
@@ -52,7 +53,8 @@ function getBagEntries() {
     if (it.count <= 0) return;
     const q = /_q(\d)$/.exec(it.id);
     const F = FERTILIZERS[it.id];
-    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : '' });
+    const SP = SAPLINGS[it.id];
+    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
   });
   return list.slice(0, POCKET_SLOTS);
 }
@@ -61,6 +63,7 @@ function isEquipped(e) {
   if (e.category === 'tool') return state.tool === e.itemId;
   if (e.category === 'seed') return state.tool === 'seed' && state.selectedSeed === e.itemId;
   if (FERTILIZERS[e.itemId]) return state.tool === 'fert' && state.selectedFert === e.itemId;
+  if (SAPLINGS[e.itemId]) return state.tool === 'sapling' && state.selectedSapling === e.itemId;
   if (e.category === 'furniture') return state.tool === 'decor' && state.selectedFurniture === e.itemId;
   return false;
 }
@@ -116,6 +119,12 @@ function pocketActions(e) {
       showToast(`🪑 ${e.name}: 놓을 곳 앞에서 E · R로 회전`);
     } });
     acts.push({ label: state.leafFurnitureMode ? '나뭇잎으로 내려놓기' : '바닥에 내려놓기', run: () => dropPocketItem(e) });
+  } else if (SAPLINGS[e.itemId]) {
+    acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (심기)', run: () => {
+      if (isEquipped(e)) selectTool('none'); else { state.selectedSapling = e.itemId; selectTool('sapling'); }
+      closeBagModal();
+    } });
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else if (FERTILIZERS[e.itemId]) {
     acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (밭에 뿌리기)', run: () => {
       if (isEquipped(e)) selectTool('none'); else { state.selectedFert = e.itemId; selectTool('fert'); }
@@ -348,6 +357,9 @@ function renderHoldingPill(ico, nm) {
   } else if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) {
     const F = FERTILIZERS[state.selectedFert], it = state.inventory.harvest[F.id];
     icon = F.icon; name = F.name; sub = `×${it ? it.count : 0}`;
+  } else if (state.tool === 'sapling' && SAPLINGS[state.selectedSapling]) {
+    const S = SAPLINGS[state.selectedSapling], it = state.inventory.harvest[S.id];
+    icon = S.icon; name = S.name; sub = `×${it ? it.count : 0}`;
   } else if (state.tool === 'decor') {
     const f = FURNITURE_CATALOG[state.selectedFurniture];
     icon = state.leafFurnitureMode ? '🍃' : getFurnitureIcon(f.id); name = f.name; sub = `×${state.inventory.furniture[f.id] || 0}`;
@@ -366,6 +378,10 @@ function selectTool(tool) {
   if (tool === 'fert') {
     const has = (id) => state.inventory.harvest[id] && state.inventory.harvest[id].count > 0;
     if (!has(state.selectedFert)) { const any = Object.keys(FERTILIZERS).find(has); if (!any) { showToast('비료가 없어요. 상점에서 사 오세요!'); return; } state.selectedFert = any; }
+  }
+  if (tool === 'sapling') {
+    const has = (id) => state.inventory.harvest[id] && state.inventory.harvest[id].count > 0;
+    if (!has(state.selectedSapling)) { const any = Object.keys(SAPLINGS).find(has); if (!any) { showToast('묘목이 없어요. 상점에서 사 오세요!'); return; } state.selectedSapling = any; }
   }
   if (tool === 'decor' && !(state.inventory.furniture[state.selectedFurniture] > 0)) {
     const has = Object.keys(FURNITURE_CATALOG).find((id) => state.inventory.furniture[id] > 0);
@@ -389,6 +405,15 @@ function closeShopModal() {
 }
 
 function shopBuy(kind, id) {
+  if (kind === 'sapling') {
+    const S = SAPLINGS[id];
+    if (!S) return;
+    if (state.bells < S.price) { showToast('벨이 부족해요!'); return; }
+    state.bells -= S.price;
+    addHarvestItem(S.id, S.name, S.icon, Math.round(S.price / 2));
+    SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
+    return;
+  }
   if (kind === 'fert') {
     const F = FERTILIZERS[id];
     if (state.bells < F.price) { showToast('벨이 부족해요!'); return; }
@@ -453,6 +478,23 @@ function renderShop() {
       row.querySelector('button').addEventListener('click', () => shopBuy('fert', F.id));
       body.appendChild(row);
     });
+    // 묘목: 도끼로 벤 자리나 빈 땅에 심기
+    Object.values(SAPLINGS).forEach((S) => {
+      const owned = state.inventory.harvest[S.id] ? state.inventory.harvest[S.id].count : 0;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `
+        <div class="shop-info">
+          <div class="shop-icon">${S.icon}</div>
+          <div>
+            <div class="shop-name">${S.name} <span style="color:#6e5b47;font-size:12px;">(보유 ${owned}개)</span></div>
+            <div class="shop-desc">${S.desc}</div>
+          </div>
+        </div>
+        <button class="shop-btn" type="button" ${state.bells < S.price ? 'disabled' : ''}>${S.price}벨 구매</button>`;
+      row.querySelector('button').addEventListener('click', () => shopBuy('sapling', S.id));
+      body.appendChild(row);
+    });
   } else if (state.shopTab === 'furniture') {
     // [2인] 약속의 반지: 호감도 '특별한 사이'부터
     {
@@ -470,7 +512,7 @@ function renderShop() {
       row.querySelector('button').addEventListener('click', buyRing);
       body.appendChild(row);
     }
-    Object.values(FURNITURE_CATALOG).forEach((f) => {
+    Object.values(FURNITURE_CATALOG).filter((f) => !f.limited).forEach((f) => {
       const owned = state.inventory.furniture[f.id] || 0;
       const row = document.createElement('div');
       row.className = 'shop-row';
