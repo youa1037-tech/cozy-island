@@ -338,7 +338,9 @@ function donateMuseum(key) {
     {
       if (!item || isDonated || !inv || inv.count <= 0) return;
       inv.count -= 1;
+      const aqBefore = aqDonatedCount();
       state.museumDonations[item.key] = true;
+      if (item.cat === 'fish') aqTierToast(aqBefore, aqDonatedCount()); // 수조가 자람 (systems/aquarium.js)
       if (!state.museumTags || typeof state.museumTags !== 'object') state.museumTags = {};
       state.museumTags[item.key] = tagNow(); // 누가 · 언제 · 날씨 (systems/together.js)
       islandLog(`🏛️ ${tgWho()}P가 ${item.icon} ${item.name}을(를) 기증`);
