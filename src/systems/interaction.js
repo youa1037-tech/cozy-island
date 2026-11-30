@@ -2,6 +2,7 @@
 function getContextPrompt(p) {
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
+  { const sp = seatPrompt(p); if (sp) return sp; }
   if (state.insideMuseum) {
     const rm = state.museumRoom || 'lobby';
     if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z + 5.2) < 1.9) {
@@ -45,10 +46,10 @@ function getContextPrompt(p) {
   { const rf = getFacingRock(p); if (rf) return rf.label; }
   // Nearby dropped leaf/item
   const nearDrop = state.droppedItems.find((d) => dist2D(p.x, p.z, d.x, d.z) < 1.85);
-  if (nearDrop) return `${nearDrop.label} 줍기`;
+  if (nearDrop) return nearDrop.gift ? `🎁 ${nearDrop.gift.from}P의 선물 열기` : `${nearDrop.label} 줍기`;
 
   for (const s of state.shells) {
-    if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) return '조개 줍기 (+25벨)';
+    if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) return '조개 줍기';
   }
   { const dt = getDailyTarget(p); if (dt) return dt.label; }
 
@@ -78,6 +79,7 @@ function addHarvestItem(id, name, icon, price) {
 function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
+  if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   // 1. Fishing reel-in
   if (p.fishing) {
     if (p.fishing.state === 'bite') {
@@ -200,8 +202,12 @@ function performAction(p) {
     p.swingTimer = 0.24;
     SFX.pickup();
     saveGame();
-    spawnBurst(d.x, 0.35, d.z, 0x7be07e, 8);
-    showToast(`🎒 ${d.label}을(를) 가방에 넣었습니다!`);
+    spawnBurst(d.x, 0.35, d.z, d.gift ? 0xff8fb8 : 0x7be07e, d.gift ? 14 : 8);
+    const mySeat = typeof CLOUD !== 'undefined' && CLOUD.swapped ? 2 : p.id;
+    if (d.gift && d.gift.from !== mySeat) {
+      SFX.catchFish();
+      showToast(`🎁 ${d.gift.from}P가 두고 간 선물이에요! ${d.label}${d.gift.note ? ' — "' + d.gift.note + '"' : ''}`);
+    } else showToast(`🎒 ${d.label}을(를) 가방에 넣었습니다!`);
     renderSubBar();
     return;
   }
@@ -302,6 +308,7 @@ function performAction(p) {
     const idx = state.placedFurniture.findIndex((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
     if (idx >= 0) {
       const removed = state.placedFurniture.splice(idx, 1)[0];
+      standFromFurniture(removed);
       scene.remove(removed.mesh);
       disposeGeometries(removed.mesh);
       state.inventory.furniture[removed.type] = (state.inventory.furniture[removed.type] || 0) + 1;

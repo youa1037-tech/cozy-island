@@ -95,6 +95,7 @@
       </div>
     </div>
     <div class="title-menu" id="title-menu">
+      <div class="title-who" id="title-who"></div>
       <div class="title-save" id="title-save"></div>
       <div id="title-items"></div>
       <div class="title-foot" id="title-foot">방향키로 고르고 E · Enter로 시작</div>
@@ -115,7 +116,7 @@
     <div id="title-confirm">
       <div class="tc-card">
         🗑️ 처음부터 새로 시작할까요?
-        <p>저장된 마을·주머니·호감도가 모두 지워져요.</p>
+        <p>저장된 마을·주머니·호감도가 모두 지워져요.<br>친구와 같이 쓰는 섬이면 친구에게도 새 섬이 돼요.</p>
         <div class="title-row">
           <button class="title-link" id="tc-no" type="button">그만두기</button>
           <button class="title-link" id="tc-yes" type="button" style="background:#f2a08f;color:#fff;">새로 시작</button>
@@ -129,7 +130,8 @@
   <div id="net-lost"><div class="tc-card">📡 방장과 연결이 끊겼어요<p>방장의 마을이 닫혔거나 인터넷이 끊겼어요.</p><button class="title-link" type="button" onclick="location.reload()">타이틀로</button></div></div>
   <div id="toast-wrap"></div>
   <!-- [2인] 호감도 게이지 -->
-  <div id="bond-hud"><span class="bh-heart">💞</span><span id="bond-name">Lv0 아는 사이</span><span class="bh-bar"><span id="bond-fill"></span></span><span id="bond-num">0/60</span></div>
+  <div id="bond-hud"><span class="bh-heart">💞</span><span id="bond-name">아는 사이</span></div>
+  <div id="cloud-badge"></div>
   <!-- [2인] 머리 위 말풍선·행동 안내·소셜 메뉴 -->
   <div id="social-layer">
     <div class="ptag p1" id="ptag-1"></div><div class="ptag p2" id="ptag-2"></div>

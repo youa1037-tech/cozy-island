@@ -54,14 +54,20 @@ window.onload = async () => {
     rafId = requestAnimationFrame(tick);
 
     document.getElementById('loading').classList.add('hidden');
-    setupTitle(loaded);
+    // 공유 섬(아티팩트 db) 불러오기: 타이틀 메뉴는 결과를 보고 그림
+    document.getElementById('title-items').innerHTML = '<div class="title-save">☁️ 우리 섬을 불러오는 중…</div>';
+    setupTitle.pending = true;
+    const cloud = await cloudInit();
+    setupTitle.pending = false;
+    setupTitle(loaded || !!(cloud && cloud.hadCloud));
     document.getElementById('tc-no').addEventListener('click', () => document.getElementById('title-confirm').classList.remove('show'));
     document.getElementById('to-host').addEventListener('click', netHostStart);
     document.getElementById('to-join').addEventListener('click', netJoin);
     document.getElementById('to-back').addEventListener('click', () => netShowPanel(false));
     document.getElementById('to-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') netJoin(); e.stopPropagation(); });
-    document.getElementById('tc-yes').addEventListener('click', () => {
+    document.getElementById('tc-yes').addEventListener('click', async () => {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      if (CLOUD.ok && CLOUD.seat === 1) { try { await CLOUD.db.doc('island/main').delete(); } catch (e) {} }
       location.reload(); // 저장이 없으니 타이틀이 '시작' 메뉴로 다시 뜸
     });
   } catch (err) {

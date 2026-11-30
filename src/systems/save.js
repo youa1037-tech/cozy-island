@@ -1,19 +1,35 @@
 
+// 저장 데이터 만들기 / 적용하기 (로컬 저장과 공유 섬 저장이 같은 형식을 씀)
+// - 'p1'/'p2'는 항상 실제 자리(seat) 기준. 2P 자리 사람이 혼자 놀 땐 화면상 1P 슬롯에 2P 데이터를 쓰므로 seatData()로 바꿔 읽음
+function seatData(seat) { return (typeof CLOUD !== 'undefined' && CLOUD.swapped) ? state.pdata[3 - seat] : state.pdata[seat]; }
+function seatPid(seat) { return (typeof CLOUD !== 'undefined' && CLOUD.swapped) ? 3 - seat : seat; }
+
 function saveGame() {
   if (typeof NET !== 'undefined' && NET.mode === 'guest') return; // 손님 기기는 방장 마을을 저장하지 않음
   try {
+    const payload = buildSavePayload();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    if (typeof cloudQueueSave === 'function') cloudQueueSave(payload);
+  } catch (e) {}
+}
+
+function buildSavePayload() {
+  {
     const plotsArr = [];
     state.plots.forEach((pl) => {
       plotsArr.push({ gx: pl.gx, gz: pl.gz, cropId: pl.cropId, stage: pl.stage, watered: pl.watered });
     });
     const payload = {
-      bells: state.pdata[1].bells,
-      p2: { bells: state.pdata[2].bells, inventory: state.pdata[2].inventory },
+      v: 2,
+      savedAt: Date.now(),
+      bells: seatData(1).bells,
+      p2: { bells: seatData(2).bells, inventory: seatData(2).inventory },
+      drops: state.droppedItems.map((d) => ({ c: d.category, i: d.itemId, o: d.customItemObj || null, x: +d.x.toFixed(2), z: +d.z.toFixed(2), g: d.gift || null })),
       bond: state.bond,
       day: state.day,
       timeIndex: state.timeIndex,
       leafFurnitureMode: state.leafFurnitureMode,
-      inventory: state.pdata[1].inventory,
+      inventory: seatData(1).inventory,
       plots: plotsArr,
       placedFurniture: state.placedFurniture.map((f) => ({ type: f.type, x: f.x, z: f.z, rot: f.rot })),
       museumDonations: state.museumDonations,
@@ -36,20 +52,28 @@ function saveGame() {
         }
       }
     };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-  } catch (e) {}
+    return payload;
+  }
 }
 
 function loadGame() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return false;
-    const data = JSON.parse(raw);
-    if (typeof data.bells === 'number') state.pdata[1].bells = data.bells;
+    return applySaveData(JSON.parse(raw));
+  } catch (e) {
+    return false;
+  }
+}
+
+function applySaveData(data) {
+  try {
+    if (!data || typeof data !== 'object') return false;
+    if (typeof data.bells === 'number') seatData(1).bells = data.bells;
     if (data.p2) {
-      if (typeof data.p2.bells === 'number') state.pdata[2].bells = data.p2.bells;
+      if (typeof data.p2.bells === 'number') seatData(2).bells = data.p2.bells;
       if (data.p2.inventory) {
-        const inv2 = state.pdata[2].inventory;
+        const inv2 = seatData(2).inventory;
         inv2.seeds = Object.assign(inv2.seeds, data.p2.inventory.seeds || {});
         inv2.furniture = Object.assign(inv2.furniture, data.p2.inventory.furniture || {});
         inv2.harvest = data.p2.inventory.harvest || {};
@@ -62,7 +86,7 @@ function loadGame() {
     if (typeof data.timeIndex === 'number') state.timeIndex = data.timeIndex;
     if (typeof data.leafFurnitureMode === 'boolean') state.leafFurnitureMode = data.leafFurnitureMode;
     if (data.inventory) {
-      const inv1 = state.pdata[1].inventory;
+      const inv1 = seatData(1).inventory;
       inv1.seeds = Object.assign(inv1.seeds, data.inventory.seeds || {});
       inv1.furniture = Object.assign(inv1.furniture, data.inventory.furniture || {});
       inv1.harvest = data.inventory.harvest || {};
@@ -85,6 +109,15 @@ function loadGame() {
       });
     }
     if (data.museumDonations) state.museumDonations = data.museumDonations;
+    if (Array.isArray(data.drops)) {
+      state.droppedItems.forEach((d) => { scene.remove(d.mesh); disposeGeometries(d.mesh); });
+      state.droppedItems = [];
+      data.drops.forEach((d) => {
+        if (d.c === 'furniture' && !FURNITURE_CATALOG[d.i]) return;
+        if (d.c === 'seed' && !CROPS[d.i]) return;
+        spawnDroppedItem(d.c, d.i, d.x, d.z, d.o || undefined, d.g || null);
+      });
+    }
     if (data.houses) {
       ['1P', '2P'].forEach((k) => {
         if (data.houses[k]) {
