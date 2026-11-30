@@ -223,10 +223,10 @@ function bindControls() {
     showToast(`${GRASS_PATTERNS[state.grassPatternIdx].icon} 잔디 무늬를 '${GRASS_PATTERNS[state.grassPatternIdx].name}'(으)로 변경했습니다!`);
   });
   document.getElementById('btn-retro').addEventListener('click', () => {
-    const order = ['hd', 'retro', 'ds'];
+    const order = ['retro', 'ds', 'hd'];
     setRenderMode(order[(order.indexOf(state.renderMode) + 1) % order.length]);
     SFX.ui();
-    const msg = { retro: '🕹️ 레트로 픽셀 모드', ds: '📺 DS 픽셀 모드 — 더 굵은 픽셀', hd: '🌿 포근 모드 (기본)' };
+    const msg = { retro: '🕹️ 레트로 필터 (기본) — 캐릭터는 선명하게', ds: '📺 DS 픽셀 — 더 굵은 픽셀', hd: '🌿 선명 모드 — 필터 없음' };
     showToast(msg[state.renderMode]);
   });
 

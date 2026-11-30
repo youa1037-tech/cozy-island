@@ -188,13 +188,13 @@ function tick(now) {
   nightPoolTimer -= dt;
   if (nightPoolTimer <= 0) { nightPoolTimer = 0.35; updateNightPool(); }
 
-  renderer.render(scene, camera);
+  renderFrame(dt);
 
   minimapTimer -= dt;
   if (outdoors && minimapTimer <= 0) { minimapTimer = 0.1; drawMinimap(); }
 
   // [최적화] 동적 해상도: 프레임이 계속 무거우면 렌더 해상도를 낮추고, 여유가 생기면 다시 올린다
-  if (!state.dsRetro && !document.hidden) {
+  if (!document.hidden) {
     perfStat.acc += dt; perfStat.n += 1;
     if (perfStat.n >= 90) {
       const avg = perfStat.acc / perfStat.n;

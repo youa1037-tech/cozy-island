@@ -127,7 +127,7 @@ const state = {
   seasonIdx: 0,
   grassPatternIdx: 0,
   dsRetro: false, // 레트로 저해상도 렌더링 (renderMode가 'hd'가 아니면 true)
-  renderMode: 'hd', // 'hd'(포근·기본) | 'retro' | 'ds'
+  renderMode: 'hd', // 'retro'(기본, bootstrap에서 설정) | 'ds' | 'hd'(필터 없음)
   leafFurnitureMode: true, // ACWW signature: furniture displayed as leaves (toggleable!)
   selectedBagKey: null,
   tool: 'hoe',

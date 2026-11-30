@@ -7,6 +7,7 @@
   "world/textures.js",
   "render/renderer.js",
   "render/water-sky.js",
+  "render/retro-filter.js",
   "world/build-world.js",
   "world/buildings.js",
   "world/nature.js",

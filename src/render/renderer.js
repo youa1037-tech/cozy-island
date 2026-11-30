@@ -37,34 +37,18 @@ function applyCurveShader(material) {
 // ============================================================================
 // [레트로] 렌더 모드 & 로우폴리 변환
 // ============================================================================
-// [레트로] 모든 머티리얼(실내·캐릭터 포함)의 마지막 색에 DS풍 RGB555 양자화 + 4×4 바이어 디더링을 건다
-const _ditherFragOrig = THREE.ShaderChunk.dithering_fragment;
-const _ditherParsOrig = THREE.ShaderChunk.dithering_pars_fragment;
-const RETRO_PARS = `
-float retroBayer4(vec2 p) {
-  vec2 q = mod(floor(p), 4.0);
-  float i = q.x + q.y * 4.0;
-  float v = i < 0.5 ? 0. : i < 1.5 ? 8. : i < 2.5 ? 2. : i < 3.5 ? 10. : i < 4.5 ? 12. : i < 5.5 ? 4. : i < 6.5 ? 14. : i < 7.5 ? 6. :
-            i < 8.5 ? 3. : i < 9.5 ? 11. : i < 10.5 ? 1. : i < 11.5 ? 9. : i < 12.5 ? 15. : i < 13.5 ? 7. : i < 14.5 ? 13. : 5.;
-  return v / 16.0;
-}`;
-const RETRO_FRAG = `
-gl_FragColor.rgb = floor(clamp(gl_FragColor.rgb, 0.0, 1.0) * 31.0 + retroBayer4(gl_FragCoord.xy)) / 31.0;`;
-THREE.Material.prototype.customProgramCacheKey = function () { return state.dsRetro ? 'retro' : 'hd'; };
-function applyRetroChunks() {
-  THREE.ShaderChunk.dithering_pars_fragment = _ditherParsOrig + (state.dsRetro ? RETRO_PARS : '');
-  THREE.ShaderChunk.dithering_fragment = _ditherFragOrig + (state.dsRetro ? RETRO_FRAG : '');
-}
+// [레트로] 색 줄이기·디더링·저해상도는 render/retro-filter.js 의 화면 합성 단계에서만 한다.
+// (예전엔 모든 머티리얼에 RGB555 양자화를 걸어 캐릭터까지 뭉개졌음)
 function setRenderMode(mode) {
   state.renderMode = mode;
   const wasRetro = state.dsRetro;
   state.dsRetro = mode !== 'hd';
-  applyRetroChunks();
+  try { localStorage.setItem('cozy-render-mode', mode); } catch (e) {}
   const cv = document.getElementById('three-canvas');
   if (cv) cv.classList.toggle('ds-retro', state.dsRetro);
   const btn = document.getElementById('btn-retro');
   if (btn) {
-    btn.textContent = { retro: '🕹️ 화면: 레트로', ds: '📺 화면: DS 픽셀', hd: '🌿 화면: 포근' }[mode];
+    btn.textContent = { retro: '🕹️ 화면: 레트로', ds: '📺 화면: DS 픽셀', hd: '🌿 화면: 선명' }[mode];
     btn.classList.toggle('active', state.dsRetro);
   }
   if (renderer) {
@@ -337,17 +321,10 @@ function resizeRenderer() {
   const h = window.innerHeight;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  if (state.dsRetro) {
-    // 화면 크기와 상관없이 세로 해상도를 고정 → 폰·PC 어디서나 같은 굵기의 픽셀
-    const targetH = state.renderMode === 'ds' ? 216 : 360;
-    const sc = Math.min(1, targetH / h);
-    renderer.setPixelRatio(1);
-    renderer.setSize(Math.max(160, Math.round(w * sc)), Math.max(120, Math.round(h * sc)), false);
-  } else {
-    const maxPr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
-    if (!dynPixelRatio || dynPixelRatio > maxPr) dynPixelRatio = maxPr;
-    renderer.setPixelRatio(dynPixelRatio);
-    renderer.setSize(w, h, false);
-  }
+  // 캔버스는 레트로 모드에서도 원래 해상도 (캐릭터를 선명하게 그리려고). 배경만 retro-filter.js가 작은 화면에 그림
+  const maxPr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+  if (!dynPixelRatio || dynPixelRatio > maxPr) dynPixelRatio = maxPr;
+  renderer.setPixelRatio(dynPixelRatio);
+  renderer.setSize(w, h, false);
 }
 

@@ -23,7 +23,7 @@ function createPlayer(id, x, z, ringColor, instantiateChar) {
   scene.add(container);
 
   return {
-    id, group: container, pivots: char.pivots,
+    id, group: container, pivots: char.pivots, charRoot: char.root, // charRoot: 레트로 필터에서 선명하게 그릴 몸
     actorRig: buildActorRig(char.root, char.pivots), // 1P·2P 공통 리그 (src/actors/actor-rig.js)
     sit: null,
     x, z, rotY: 0, speed: 6.8, walkTime: 0, swingTimer: 0, stepAccum: 0,

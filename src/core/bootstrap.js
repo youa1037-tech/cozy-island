@@ -25,7 +25,10 @@ window.onload = async () => {
   try {
     initThree();
     // 동물의숲 느낌: 둥글고 매끈한 도형 (enableLowPoly()를 켜면 각진 로우폴리)
-    setRenderMode('hd');
+    // 기본은 레트로 필터(캐릭터는 선명). 마지막으로 고른 화면 모드를 기억함
+    let savedMode = null;
+    try { savedMode = localStorage.getItem('cozy-render-mode'); } catch (e) {}
+    setRenderMode(['hd', 'retro', 'ds'].includes(savedMode) ? savedMode : 'retro');
     initNightPool();
     const preWorld = new Set(scene.children);
     buildWorld();
