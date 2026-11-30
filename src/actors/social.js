@@ -189,7 +189,7 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       a.running = b.running = a.running || b.running;
       turnToward(a, Math.atan2(dx, dz), dt * 10); b.rotY = a.rotY;
       const ncx = cx + dx * sp, ncz = cz + dz * sp;
-      const ok = (x, z) => !isBlocked(x, z, 0.45);
+      const ok = (x, z) => !moveBlocked(x, z, 0.45); // 가구도 막음 (systems/furn-collide.js)
       const place = (ccx, ccz) => {
         const px = Math.cos(a.rotY), pz = -Math.sin(a.rotY); // 바라보는 방향의 오른쪽
         const ax = ccx - px * a.link.side * 0.48, az = ccz - pz * a.link.side * 0.48;
@@ -207,8 +207,8 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       const len = Math.hypot(dx0, dz0), dx = dx0 / len, dz = dz0 / len;
       const sp = carrier.speed * 0.82 * (carrier.running ? RUN_SPEED * 0.8 : 1) * dt;
       const nx = carrier.x + dx * sp, nz = carrier.z + dz * sp;
-      if (!isBlocked(nx, carrier.z, 0.52)) carrier.x = nx;
-      if (!isBlocked(carrier.x, nz, 0.52)) carrier.z = nz;
+      if (!moveBlocked(nx, carrier.z, 0.52, carrier.x, carrier.z)) carrier.x = nx;
+      if (!moveBlocked(carrier.x, nz, 0.52, carrier.x, carrier.z)) carrier.z = nz;
       turnToward(carrier, Math.atan2(dx, dz), dt * 14);
       carrier.wasMoving = true;
     }
@@ -231,8 +231,8 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
         const sp = p.speed * (p.running ? RUN_SPEED : 1);
         const nx = p.x + dx * sp * dt;
         const nz = p.z + dz * sp * dt;
-        if (!isBlocked(nx, p.z, 0.52)) p.x = nx;
-        if (!isBlocked(p.x, nz, 0.52)) p.z = nz;
+        if (!moveBlocked(nx, p.z, 0.52, p.x, p.z)) p.x = nx; // 가구도 막음 (systems/furn-collide.js)
+        if (!moveBlocked(p.x, nz, 0.52, p.x, p.z)) p.z = nz;
         turnToward(p, Math.atan2(dx, dz), dt * 14);
         p.wasMoving = true;
       }

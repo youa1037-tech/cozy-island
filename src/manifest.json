@@ -48,6 +48,7 @@
   "systems/toys.js",
   "systems/together.js",
   "systems/interior-deco.js",
+  "systems/furn-collide.js",
   "systems/yard-deco.js",
   "systems/mail.js",
   "systems/board.js",
