@@ -4348,6 +4348,24 @@
   #desk-chip button { border: 2px solid #e2cfa9; border-radius: 999px; padding: 6px 13px; font-weight: 800; font-size: 13px; font-family: inherit;
     color: #4b3a2a; background: rgba(255,250,240,.95); box-shadow: 0 3px 0 rgba(0,0,0,.14); cursor: pointer; white-space: nowrap; min-height: 34px; }
   body.mini-view #desk-chip { display: none !important; }
+  /* 설정 창 · 메뉴 정리 */
+  .pill-btn.moved { display: none !important; }
+  .set-sec { font-weight: 800; color: #6e5b47; font-size: 13px; margin: 10px 0 4px; }
+  .set-sec:first-child { margin-top: 0; }
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #eadbbd; font-size: 13.5px; color: #4b3a2a; }
+  .set-row > span:first-child { font-weight: 700; }
+  .set-seg { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+  .set-slider { display: flex; align-items: center; gap: 8px; }
+  .set-slider input { width: 130px; accent-color: #5aa874; }
+  .set-slider b { width: 28px; text-align: right; font-size: 12px; color: #8f7b62; }
+  /* 위쪽 가운데: 집중 칩 · 책상 칩 · 별똥별 안내 · 알림을 한 기둥에 */
+  #top-stack { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 34; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; max-width: calc(100vw - 24px); }
+  #top-stack > * { position: static !important; transform: none !important; pointer-events: auto; }
+  #top-stack > #toast-wrap { pointer-events: none; }
+  #top-stack .toast { max-width: calc(100vw - 32px); white-space: normal; text-align: center; }
+  @media (max-width: 900px) { #top-stack { top: 64px; } }
+  @media (max-width: 640px) { #top-stack { top: 128px; } }
+  body.mini-view #top-stack > #toast-wrap { display: flex !important; }
   .ti-seats { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 6px; }
   .save-body { display: flex; flex-direction: column; gap: 8px; }
   #save-text { width: 100%; box-sizing: border-box; font: 11px/1.4 monospace; padding: 8px; border: 2px solid #e2cfa9; border-radius: 10px; background: #fffaf0; color: #4b3a2a; resize: vertical; word-break: break-all; }
@@ -4467,6 +4485,7 @@
       <button class="pill-btn" id="btn-dex" type="button">📖 물고기 도감 (K)</button>
       <button class="pill-btn" id="btn-leaf-mode" type="button">🍃 가구: 나뭇잎</button>
       <button class="pill-btn" id="btn-help" type="button">? 조작법</button>
+      <button class="pill-btn" id="btn-settings" type="button">⚙️ 설정 (소리·화면)</button>
       <button class="pill-btn" id="btn-save-backup" type="button">💾 저장 백업</button>
       <button class="pill-btn" id="btn-reset-save" type="button" style="color:#c24130;">🗑️ 저장 초기화</button>
     </div>
@@ -4673,6 +4692,16 @@
     <div id="fm-todos"></div>
     <div class="fm-reacts" id="fm-reacts"></div>
   </div>
+  <!-- 설정 -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>⚙️ 설정</h2>
+        <button class="close-btn" id="btn-close-settings" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="settings-body"></div>
+    </div>
+  </div>
   <!-- 저장 백업 -->
   <div class="modal-backdrop" id="save-modal">
     <div class="modal">
@@ -4849,6 +4878,9 @@
 const SFX = (() => {
   let ctx = null;
   let muted = false;
+  // 볼륨: 효과음·음악(턴테이블)을 따로 (ui/settings.js에서 조절)
+  let master = null, musicBus = null, sfxVol = 1, musicVol = 1;
+  function sfxOut(c) { if (!master) { master = c.createGain(); master.gain.value = sfxVol; master.connect(c.destination); } return master; }
   function ensure() {
     if (muted) return null;
     if (!ctx) {
@@ -4868,13 +4900,16 @@ const SFX = (() => {
     if (slide) o.frequency.exponentialRampToValueAtTime(slide, c.currentTime + dur);
     g.gain.setValueAtTime(vol || 0.12, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
-    o.connect(g); g.connect(c.destination);
+    o.connect(g); g.connect(sfxOut(c));
     o.start(); o.stop(c.currentTime + dur);
   }
   return {
     toggleMute() { muted = !muted; return muted; },
     isMuted() { return muted; },
-    audioCtx() { return ensure(); }, // 턴테이블 음악용 (systems/yard-deco.js)
+    audioCtx() { return ensure(); },
+    musicOut() { const c = ensure(); if (!c) return null; if (!musicBus) { musicBus = c.createGain(); musicBus.gain.value = musicVol; musicBus.connect(c.destination); } return musicBus; },
+    setVolume(kind, v) { v = Math.max(0, Math.min(1, +v || 0)); if (kind === 'music') { musicVol = v; if (musicBus) musicBus.gain.value = v; } else { sfxVol = v; if (master) master.gain.value = v; } },
+    getVolume(kind) { return kind === 'music' ? musicVol : sfxVol; }, // 턴테이블 음악용 (systems/yard-deco.js)
     step() { tone(160 + Math.random() * 35, 0.045, 'triangle', 0.04, 95); },
     till() { tone(180, 0.09, 'square', 0.07, 85); },
     plant() { tone(440, 0.08, 'sine', 0.1, 660); },
@@ -14373,6 +14408,87 @@ function renderShop() {
   }
 }
 
+// ---- src/ui/settings.js ----
+// ============================================================================
+// [설정 · 화면 정리] 
+//  - ⚙️ 설정 창: 효과음·음악 볼륨, 화면 느낌, 곡면 지평선, 미니맵, 책상 시점, 가구 표시, 터치 패드,
+//    풍경·잔디, 시간 바꾸기(시험용). 메뉴에 흩어져 있던 버튼을 여기로 모음
+//    (원래 버튼은 숨겨 두고 그대로 눌러서 씀 → 동작은 한 곳에서만 관리)
+//  - 위쪽 가운데 칩 정리: 집중 타이머 · 책상 칩 · 별똥별 안내 · 알림을 한 줄 기둥(#top-stack)에 쌓아
+//    서로 겹치지 않게. 폰 세로 화면에선 미니맵 아래로 내림
+//  - 볼륨은 이 기기에 저장 (cozy-settings)
+// ============================================================================
+const SETTINGS_KEY = 'cozy-settings';
+const MOVED_MENU_BTNS = ['btn-time', 'btn-nextday', 'btn-curve', 'btn-season', 'btn-scenery', 'btn-grass', 'btn-retro', 'btn-sound', 'btn-touch', 'btn-map-toggle', 'btn-leaf-mode'];
+
+function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } }
+function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {} }
+
+function buildTopStack() {
+  const stack = document.createElement('div');
+  stack.id = 'top-stack';
+  ['focus-chip', 'desk-chip', 'sky-hint', 'toast-wrap'].forEach((id) => { const el = document.getElementById(id); if (el) stack.appendChild(el); });
+  document.getElementById('game-wrap').appendChild(stack);
+}
+
+function openSettingsModal() { renderSettings(); document.getElementById('settings-modal').classList.add('show'); SFX.ui(); }
+function closeSettingsModal() { document.getElementById('settings-modal').classList.remove('show'); }
+function pressMoved(id) { const b = document.getElementById(id); if (b) b.click(); setTimeout(renderSettings, 30); }
+function movedLabel(id) { const b = document.getElementById(id); return b ? b.textContent.trim() : ''; }
+
+function renderSettings() {
+  const body = document.getElementById('settings-body');
+  if (!body) return;
+  body.innerHTML = '';
+  const sec = (title) => { const h = document.createElement('div'); h.className = 'set-sec'; h.textContent = title; body.appendChild(h); };
+  const row = (label, ctl) => { const r = document.createElement('div'); r.className = 'set-row'; const l = document.createElement('span'); l.textContent = label; r.append(l, ctl); body.appendChild(r); };
+  const btn = (text, fn, on) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'focus-btn' + (on ? ' on' : ''); b.textContent = text; b.addEventListener('click', fn); return b; };
+  const slider = (kind) => {
+    const wrap = document.createElement('span'); wrap.className = 'set-slider';
+    const s = document.createElement('input'); s.type = 'range'; s.min = 0; s.max = 100; s.value = Math.round(SFX.getVolume(kind) * 100);
+    const v = document.createElement('b'); v.textContent = s.value;
+    s.addEventListener('input', () => { SFX.setVolume(kind, s.value / 100); v.textContent = s.value; const st = loadSettings(); st[kind] = s.value / 100; saveSettings(st); });
+    s.addEventListener('change', () => { if (kind === 'sfx') SFX.ui(); });
+    wrap.append(s, v); return wrap;
+  };
+  const seg = (opts, cur, fn) => { const w = document.createElement('span'); w.className = 'set-seg'; opts.forEach(([k, t]) => w.appendChild(btn(t, () => { fn(k); setTimeout(renderSettings, 30); }, k === cur))); return w; };
+
+  sec('🔊 소리');
+  row('효과음', slider('sfx'));
+  row('음악 (턴테이블)', slider('music'));
+  row('전체 소리', btn(SFX.isMuted() ? '🔇 꺼짐' : '🔊 켜짐', () => pressMoved('btn-sound'), !SFX.isMuted()));
+
+  sec('🖼️ 화면');
+  row('화면 느낌', seg([['hd', '포근'], ['retro', '레트로'], ['ds', 'DS']], state.renderMode, (m) => { setRenderMode(m); SFX.ui(); }));
+  row('지평선', btn(state.curveWorld ? '🌍 둥글게' : '평평하게', () => pressMoved('btn-curve'), state.curveWorld));
+  const mapHidden = document.getElementById('minimap-card').classList.contains('collapsed');
+  row('미니맵', btn(mapHidden ? '숨김' : '🗺️ 보임', () => pressMoved('btn-map-toggle'), !mapHidden));
+  row('책상에 앉으면', btn(DESK.cam ? '🎥 책상 시점' : '그대로', () => { toggleDeskCam(); setTimeout(renderSettings, 30); }, DESK.cam));
+  row('바닥에 둔 가구', btn(state.leafFurnitureMode ? '🍃 나뭇잎' : '🪑 가구 아이콘', () => pressMoved('btn-leaf-mode'), false));
+
+  sec('🎮 조작');
+  const touchOn = document.getElementById('touch-controls').classList.contains('show');
+  row('터치 패드', btn(touchOn ? '켜짐' : '꺼짐', () => pressMoved('btn-touch'), touchOn));
+
+  sec('🏞️ 섬 풍경');
+  row('풍경 계절', btn(movedLabel('btn-scenery') || '바꾸기', () => pressMoved('btn-scenery'), false));
+  row('잔디 무늬', btn(movedLabel('btn-grass') || '바꾸기', () => pressMoved('btn-grass'), false));
+
+  sec('⏰ 시간 (시험용)');
+  const T = TIME_MODES[state.timeIndex];
+  row(`지금: ${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대 바꾸기', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
+}
+
+function bindSettingsUI() {
+  buildTopStack();
+  MOVED_MENU_BTNS.forEach((id) => { const b = document.getElementById(id); if (b) b.classList.add('moved'); });
+  const st = loadSettings();
+  if (typeof st.sfx === 'number') SFX.setVolume('sfx', st.sfx);
+  if (typeof st.music === 'number') SFX.setVolume('music', st.music);
+  document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
+  document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+}
+
 // ---- src/ui/minimap.js ----
 
 // [최적화] 미니맵의 지형(잔디·강·절벽 등) 레이어는 한 번만 그려 두고,
@@ -14560,7 +14676,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -17176,7 +17292,7 @@ function tickYardMusic(trk, dist) {
   if (!trk && !M.gain) return;
   const c = SFX.audioCtx ? SFX.audioCtx() : null;
   if (!c) return;
-  if (!M.gain) { M.gain = c.createGain(); M.gain.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; M.gain.connect(lp); lp.connect(c.destination); }
+  if (!M.gain) { M.gain = c.createGain(); M.gain.gain.value = 0; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; M.gain.connect(lp); lp.connect(SFX.musicOut() || c.destination); }
   M.vol += (target - M.vol) * 0.08;
   M.gain.gain.setTargetAtTime(M.vol, c.currentTime, 0.05);
   if (trk && trk !== M.trk) { M.trk = trk; M.step = 0; M.next = c.currentTime + 0.05; }
@@ -19234,7 +19350,7 @@ function netInstallHostHooks() {
   window.openMuseumModal = function () { if (NET.remote) { NET.toGuest.push({ k: 'open', what: 'museum' }); return; } O.openMuseumModal(); };
   window.openBagModal = function (mode, pid) { if (NET.remote) { NET.toGuest.push({ k: 'open', what: 'bag', mode }); return; } O.openBagModal(mode, pid); };
   Object.keys(SFX).forEach((n) => {
-    if (typeof SFX[n] !== 'function' || n === 'toggleMute' || n === 'isMuted' || n === 'audioCtx') return;
+    if (typeof SFX[n] !== 'function' || n === 'toggleMute' || n === 'isMuted' || n === 'audioCtx' || n === 'musicOut' || n === 'setVolume' || n === 'getVolume') return;
     const f = SFX[n];
     SFX[n] = function () { if (NET.remote && NET.toGuest) { NET.toGuest.push({ k: 'sfx', n }); return; } return f.apply(SFX, arguments); };
   });
@@ -19468,6 +19584,7 @@ window.onload = async () => {
     bindDeskUI();
     bindYardUI();
     bindSaveUI();
+    bindSettingsUI();
     bindWatchUI();
     bindNightUI();
     updateHUD();
