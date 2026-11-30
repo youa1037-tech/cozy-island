@@ -323,6 +323,8 @@ function netOnFx(f) {
     else if (f.k === 'coin' && f.c) throwCoinFx(f.c);
     else if (f.k === 'catch') showCatchFish(f.pid, f.color, f.len);
     else if (f.k === 'bonk') { if (f.pid === LOCAL_PID) bonkKnock(f.pid, f.dx, f.dz); }
+    else if (f.k === 'caught') BUGNET.caught[f.pid] = performance.now() + (f.ms || 2600);
+    else if (f.k === 'wet') BUGNET.wet[f.pid] = performance.now() + (f.ms || 6000);
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
@@ -415,6 +417,7 @@ function netInstallGuestHooks() {
     if (tryWishAction(p)) return; // 소원은 내 화면의 별똥별로 판단, 횟수는 방장에게
     { const yd = yardTarget(p); if (yd && yd.f.type === 'signpost') { openSignModal(yd.key); return; } } // 이정표 글씨는 내 화면에서 입력
     if (holdsNet(p) && !p.sit && !p.fishing) { netRpc('act'); return; } // 잠자리채는 방장이 판정
+    if (!p.sit && !p.fishing && bonkTarget(p, 1.6) && (toolOf(p) === 'none' || toolOf(p) === 'water')) { netRpc('act'); return; } // 콕 찌르기·물 뿌리기도 방장이
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
     if (!p.fishing && tryWatchAction(p)) return; // 리모컨 창도 내 기기에서 (명령은 방장에게)
