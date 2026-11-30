@@ -17678,7 +17678,7 @@ function netPrompt(p) {
 // performAction에서 부름. 처리했으면 true
 function trySwingNet(p) {
   if (p.sit || p.fishing || p.link) return false;
-  if (isCaught(p)) { setBubble(p.id, '😵‍💫', 0.8); return true; }
+  if (isCaught(p)) return true;
   const tool = toolOf(p);
   if (tool === 'water' || tool === 'none') return tryPrank(p, tool);
   if (tool !== 'net') return false;
@@ -17710,8 +17710,6 @@ function bonk(p, q) {
   const n = C && C.q === q.id && now - C.t < COMBO_MS ? C.n + 1 : 1;
   BUGNET.combo[p.id] = { q: q.id, n, t: now };
   playAnim(q, 'bonk', 0.95, { wait: 0.16 });
-  setBubble(q.id, BONK_REACT[Math.floor(Math.random() * BONK_REACT.length)], 1.4);
-  setBubble(p.id, counter ? '😤' : Math.random() < 0.5 ? '😆' : '😝', 1.2);
   const hy = (q.sit ? q.sit.y + 0.9 : (state.insideHouse || state.insideMuseum || state.insideShop ? 0 : groundHeightAt(q.x, q.z)) + 1.9);
   spawnBurst(q.x, hy, q.z, counter ? 0xff8a5a : 0xffe27a, counter ? 12 : 7);
   sfxBoth('bonk');
@@ -17725,7 +17723,6 @@ function bonk(p, q) {
   if (n >= 3 && !isCaught(q)) {
     BUGNET.combo[p.id] = null;
     catchPlayer(q.id, CATCH_MS);
-    setTimeout(() => { setBubble(p.id, '🏆', 1.8); }, 300);
     toastBoth(`🥍 ${p.id}P가 ${q.id}P를 잠자리채로 포획했어요! · ${sc}`);
     return;
   }
@@ -17743,7 +17740,7 @@ function bonkKnock(pid, dx, dz) {
 function catchPlayer(pid, ms) {
   BUGNET.caught[pid] = performance.now() + ms;
   const q = players[pid - 1];
-  if (q) { setBubble(pid, '😵‍💫', ms / 1000); playAnim(q, 'bonk', ms / 1000, { wait: 0 }); }
+  if (q) playAnim(q, 'bonk', ms / 1000, { wait: 0 });
   if (typeof netFx === 'function' && isOnline() && isHost()) netFx({ k: 'caught', pid, ms });
 }
 // 물 뿌리기 · 콕 찌르기
@@ -17761,8 +17758,6 @@ function tryPrank(p, tool) {
     sfxBoth('water');
     const hy = (state.insideHouse || state.insideMuseum || state.insideShop ? 0 : groundHeightAt(q.x, q.z)) + 1.7;
     spawnBurst(q.x, hy, q.z, 0x5cc9ff, 16);
-    setBubble(q.id, ['💦', '😱', '🥶', '😤'][Math.floor(Math.random() * 4)], 1.6);
-    setBubble(p.id, '😆', 1.2);
     playAnim(q, 'shake', 0.9);
     wetPlayer(q.id, WET_MS);
     if (typeof addBond === 'function') addBond('play', 1, 6);
@@ -17775,7 +17770,6 @@ function tryPrank(p, tool) {
     BUGNET.cd[p.id] = now + 450;
     playAnim(p, 'poke', 0.4);
     playAnim(q, 'flinch', 0.5);
-    setBubble(q.id, POKE_REACT[Math.floor(Math.random() * POKE_REACT.length)], 1.2);
     sfxBoth('pluck');
     if (typeof addBond === 'function') addBond('play', 1, 6);
     return true;
