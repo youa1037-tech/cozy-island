@@ -219,6 +219,7 @@ function renderHouseInteriorFurniture(houseKey) {
 }
 
 function enterHouse(houseKey) {
+  if (typeof players !== "undefined" && players) players.forEach((q) => actorStand(q)); // 장소가 바뀌면 앉은/누운 사람은 일어남
   indoorCamX = 0;
   state.insideHouse = houseKey;
   curveUniform.value = 0.0;
@@ -247,6 +248,7 @@ function enterHouse(houseKey) {
 }
 
 function exitHouse() {
+  if (typeof players !== "undefined" && players) players.forEach((q) => actorStand(q)); // 장소가 바뀌면 앉은/누운 사람은 일어남
   const prev = state.insideHouse || '1P';
   state.insideHouse = null;
   state.indoorMeshes.forEach((m) => scene.remove(m));

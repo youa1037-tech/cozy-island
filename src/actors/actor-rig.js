@@ -64,6 +64,7 @@ function actorSit(p, x, z, rotY, seatY) {
 }
 function actorStand(p) {
   if (!p.sit) return;
+  if (p.sit.lie) { p.z = p.sit.z + 1.15; p.rotY = 0; } // 침대 앞으로 내려옴
   p.sit = null;
 }
 
@@ -75,7 +76,11 @@ function animatePlayer(p, moving, dt, elapsed) {
   RIG_JOINT_KEYS.forEach((k) => { T[k].x = 0; T[k].y = 0; T[k].z = 0; });
   let bob = 0, snap = false;
 
-  if (p.sit) {
+  if (p.sit && p.sit.lie) {
+    // 눕기: 다리는 곧게, 팔은 몸 옆, 꼬리만 살랑
+    T.armL.z = 0.15; T.armR.z = -0.15;
+    T.tail.y = Math.sin(elapsed * 1.2 + p.id) * 0.12;
+  } else if (p.sit) {
     // 앉기: 다리를 앞으로, 손은 무릎 위에
     T.legL.x = T.legR.x = -1.5;
     T.armL.x = T.armR.x = -0.55;

@@ -186,7 +186,7 @@ function netApplySnapshot(sn) {
     if (sn.museum) state.museumDonations = sn.museum;
     if (sn.shopToday) { state.shopToday = sn.shopToday; if (state.insideShop) buildShopInterior(); }
     if (sn.daily) { state.daily = sn.daily; rebuildDailyVisuals(); }
-    if (NET.dayChanged) { NET.dayChanged = false; refreshDayWorld(); } // 날짜로 정해지는 조개·웅덩이·날씨 (조개 주운 표시는 아래 shells가 덮어씀)
+    if (NET.dayChanged) { NET.dayChanged = false; refreshDayWorld(); players.forEach((p) => { if (p.sit && p.sit.lie) actorStand(p); }); } // 날짜로 정해지는 조개·웅덩이·날씨 (조개 주운 표시는 아래 shells가 덮어씀)
     if (sn.mail) { state.mail = sn.mail; updateMailboxes(); if (mailUI.view !== 'write') renderMail(); }
     if (sn.bond) { state.bond = sn.bond; updateBondHUD(true); attachCoupleRings(); }
     if (sn.shells) sn.shells.forEach((v, i) => { const x = state.shells[i]; if (x) { x.collected = !!v; x.mesh.visible = !v; } });
@@ -377,6 +377,7 @@ function netInstallGuestHooks() {
     if (!p || p.id !== 2) return;
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
+    if (!p.fishing && tryBoardAction(p)) return;
     netRpc('act');
   });
   fwd('dropPocketItem', (sel) => { netRpc('drop', [sel.key]); pocketUI.menuOpen = false; closeBagModal(); });

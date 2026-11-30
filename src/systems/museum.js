@@ -297,6 +297,7 @@ function switchMuseumRoom(rm) {
 }
 
 function enterMuseum() {
+  if (typeof players !== "undefined" && players) players.forEach((q) => actorStand(q)); // 장소가 바뀌면 앉은/누운 사람은 일어남
   indoorCamX = 0;
   state.insideMuseum = true;
   state.museumRoom = 'lobby';
@@ -324,6 +325,7 @@ function enterMuseum() {
 }
 
 function exitMuseum() {
+  if (typeof players !== "undefined" && players) players.forEach((q) => actorStand(q)); // 장소가 바뀌면 앉은/누운 사람은 일어남
   state.insideMuseum = false;
   state.museumFishMeshes.forEach((f) => scene.remove(f.mesh));
   state.museumFishMeshes = [];

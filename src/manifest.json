@@ -29,6 +29,7 @@
   "systems/daily.js",
   "systems/bench.js",
   "systems/mail.js",
+  "systems/board.js",
   "actors/social.js",
   "online/net.js",
   "core/bootstrap.js"

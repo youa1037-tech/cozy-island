@@ -171,6 +171,7 @@ function tick(now) {
   if (state.insideShop) animateShop(dt, elapsed);
   animateDaily(dt);
   updateWeather(dt, outdoors);
+  updateSleep(dt);
   animateMailboxes(elapsed);
   if (staticWorldGroup) staticWorldGroup.visible = outdoors;
   if (interiorGroup) interiorGroup.visible = !!state.insideHouse;

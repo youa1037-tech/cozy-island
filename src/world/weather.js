@@ -7,8 +7,20 @@
 const WEATHER_INFO = {
   sun: { icon: '☀️', name: '맑음' },
   cloud: { icon: '⛅', name: '흐림' },
-  rain: { icon: '☔', name: '비' }
+  rain: { icon: '☔', name: '비' },
+  snow: { icon: '❄️', name: '눈' }
 };
+// ---------------------------------------------------------------- 계절: 14일마다 봄 → 여름 → 가을 → 겨울
+const SEASON_DAYS = 14;
+function seasonOf(day) { return Math.floor((Math.max(1, day) - 1) / SEASON_DAYS) % 4; }
+function seasonDay(day) { return ((Math.max(1, day) - 1) % SEASON_DAYS) + 1; }
+function syncSeasonToDay() {
+  const si = seasonOf(state.day);
+  if (si !== state.seasonIdx) { state.seasonIdx = si; applySeasonAndGrass(); return true; }
+  const sb = document.getElementById('btn-season');
+  if (sb) sb.textContent = `${SEASONS[si].icon} ${SEASONS[si].name} ${seasonDay(state.day)}/${SEASON_DAYS}일`;
+  return false;
+}
 // 날짜 → 0~1 (dayRand의 첫 값은 날짜와 거의 비례해서 날씨가 규칙적으로 반복되므로 섞어 줌)
 function hash01(a, b) {
   let h = Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 0x632be5ab, 0xc2b2ae35);
@@ -21,13 +33,15 @@ function rawWeather(day) {
   return r < 0.27 ? 'rain' : r < 0.5 ? 'cloud' : 'sun';
 }
 function weatherOf(day) {
-  const w = rawWeather(day);
-  if (w === 'rain' && rawWeather(day - 1) === 'rain' && rawWeather(day - 2) === 'rain') return 'cloud';
+  let w = rawWeather(day);
+  if (w === 'rain' && rawWeather(day - 1) === 'rain' && rawWeather(day - 2) === 'rain') w = 'cloud';
+  if (w === 'rain' && seasonOf(day) === 3) w = 'snow'; // 겨울엔 비 대신 눈
   return w;
 }
 function todayWeather() { return weatherOf(state.day); }
 function isAfterRain(day) { return weatherOf(day - 1) === 'rain' && weatherOf(day) !== 'rain'; }
 function isRainingNow() { return todayWeather() === 'rain'; }
+function isSnowingNow() { return todayWeather() === 'snow'; }
 
 // 하늘 색: 비·흐림이면 회색 쪽으로 섞음 (applyTimeMode가 부름)
 const _wcA = new THREE.Color(), _wcB = new THREE.Color();
@@ -38,14 +52,15 @@ function weatherTintHex(hex, amount, grey) {
 function weatherSkyStops(timeIndex, stops) {
   const w = todayWeather();
   if (w === 'sun') return stops;
-  const k = w === 'rain' ? 0.62 : 0.3;
+  const k = w === 'rain' ? 0.62 : w === 'snow' ? 0.45 : 0.3;
   const greys = timeIndex === 2 ? ['#121826', '#1b2436', '#283247'] : timeIndex === 1 ? ['#6d6670', '#948a8f', '#b9b0ab'] : ['#8b97a5', '#aeb7c1', '#cfd5da'];
   return stops.map((c, i) => '#' + new THREE.Color(c).lerp(new THREE.Color(greys[i]), k).getHexString());
 }
 
 // ---------------------------------------------------------------- 빗줄기 · 무지개 · 웅덩이
 const RAIN_N = 520;
-let rainMesh = null, rainVel = null, puddleGroup = null, _rainbowOn = null;
+let rainMesh = null, rainVel = null, puddleGroup = null, _rainbowOn = null, snowMesh = null;
+const SNOW_N = 420;
 const PUDDLES = [];
 const _splashT = {};
 
@@ -67,6 +82,20 @@ function initWeatherFx() {
 
   puddleGroup = new THREE.Group();
   scene.add(puddleGroup);
+
+  // 눈송이: 동그란 점이 천천히 흔들리며 내려옴
+  const sp = new Float32Array(SNOW_N * 3);
+  for (let i = 0; i < SNOW_N; i++) sp.set([(Math.random() - 0.5) * 34, Math.random() * 16, (Math.random() - 0.5) * 30], i * 3);
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g2 = c.getContext('2d'); const gr = g2.createRadialGradient(16, 16, 2, 16, 16, 15);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.85)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = gr; g2.fillRect(0, 0, 32, 32);
+  snowMesh = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.32, map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  snowMesh.frustumCulled = false;
+  snowMesh.visible = false;
+  scene.add(snowMesh);
 }
 
 function layoutPuddles() {
@@ -130,6 +159,21 @@ function updateWeather(dt, outdoors) {
     }
     rainMesh.geometry.attributes.position.needsUpdate = true;
   }
+  const snowing = outdoors && isSnowingNow();
+  if (snowMesh) {
+    snowMesh.visible = snowing;
+    if (snowing) {
+      snowMesh.position.set(camTargetUniform.value.x, 0, camTargetUniform.value.z);
+      const a = snowMesh.geometry.attributes.position.array, t = performance.now() / 1000;
+      for (let i = 0; i < SNOW_N; i++) {
+        const o = i * 3;
+        a[o + 1] -= dt * (1.3 + (i % 5) * 0.18);
+        a[o] += Math.sin(t * 0.9 + i) * dt * 0.35;
+        if (a[o + 1] < -0.5) { a[o] = (Math.random() - 0.5) * 34; a[o + 1] = 14 + Math.random() * 3; a[o + 2] = (Math.random() - 0.5) * 30; }
+      }
+      snowMesh.geometry.attributes.position.needsUpdate = true;
+    }
+  }
   // 무지개 (화면 위쪽 겹침): 비 갠 날 아침·낮, 바깥에서만
   const bow = outdoors && state.timeIndex === 0 && isAfterRain(state.day) && !(typeof title !== 'undefined' && title.on);
   if (bow !== _rainbowOn) { _rainbowOn = bow; const el = document.getElementById('rainbow-sky'); if (el) el.classList.toggle('show', bow); }
@@ -151,6 +195,7 @@ function updateWeather(dt, outdoors) {
 function refreshDayWorld() {
   try {
     if (typeof ensureDailyShape === 'function') ensureDailyShape();
+    syncSeasonToDay();
     layoutShells();
     layoutPuddles();
     if (!state.insideHouse && !state.insideMuseum && !state.insideShop) applyTimeMode();
@@ -160,6 +205,11 @@ function refreshDayWorld() {
 
 function weatherMorningText(day) {
   const w = weatherOf(day);
+  const turn = day > 1 && seasonDay(day) === 1 ? `${SEASONS[seasonOf(day)].icon} ${SEASONS[seasonOf(day)].name}이 왔어요! ` : '';
+  return turn + weatherLine(day, w);
+}
+function weatherLine(day, w) {
+  if (w === 'snow') return '❄️ 눈이 와요. 하얀 섬을 같이 걸어 봐요';
   if (w === 'rain') return '☔ 오늘은 비가 와요. 밭에 물을 안 줘도 돼요';
   if (isAfterRain(day)) return '🌈 비 갠 아침! 숲에 버섯이 돋고 해변에 조개가 잔뜩 밀려왔어요';
   return '';

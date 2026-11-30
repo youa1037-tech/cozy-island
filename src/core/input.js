@@ -22,7 +22,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -107,6 +107,8 @@ function bindControls() {
   document.getElementById('btn-open-donate').addEventListener('click', openMuseumModal);
   document.getElementById('btn-close-museum').addEventListener('click', closeMuseumModal);
   document.getElementById('btn-close-mail').addEventListener('click', closeMailModal);
+  document.getElementById('btn-close-board').addEventListener('click', closeBoardModal);
+  document.getElementById('board-modal').addEventListener('click', (e) => { if (e.target.id === 'board-modal') closeBoardModal(); });
   document.getElementById('mail-modal').addEventListener('click', (e) => { if (e.target.id === 'mail-modal') closeMailModal(); });
   document.getElementById('btn-wall-style').addEventListener('click', () => {
     if (!state.insideHouse) return;
@@ -208,10 +210,9 @@ function bindControls() {
     SFX.ui();
   });
   document.getElementById('btn-season').addEventListener('click', () => {
-    state.seasonIdx = (state.seasonIdx + 1) % SEASONS.length;
-    applySeasonAndGrass();
     SFX.ui();
-    showToast(`${SEASONS[state.seasonIdx].icon} 계절이 '${SEASONS[state.seasonIdx].name}'(으)로 바뀌었습니다!`);
+    const s = SEASONS[seasonOf(state.day)], next = SEASONS[(seasonOf(state.day) + 1) % 4];
+    showToast(`${s.icon} 지금은 ${s.name} ${seasonDay(state.day)}일째예요 · ${SEASON_DAYS - seasonDay(state.day) + 1}일 뒤 ${next.name}`);
   });
   document.getElementById('btn-grass').addEventListener('click', () => {
     state.grassPatternIdx = (state.grassPatternIdx + 1) % GRASS_PATTERNS.length;
