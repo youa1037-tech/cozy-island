@@ -11420,7 +11420,9 @@ function donateMuseum(key) {
     {
       if (!item || isDonated || !inv || inv.count <= 0) return;
       inv.count -= 1;
+      const aqBefore = aqDonatedCount();
       state.museumDonations[item.key] = true;
+      if (item.cat === 'fish') aqTierToast(aqBefore, aqDonatedCount()); // 수조가 자람 (systems/aquarium.js)
       if (!state.museumTags || typeof state.museumTags !== 'object') state.museumTags = {};
       state.museumTags[item.key] = tagNow(); // 누가 · 언제 · 날씨 (systems/together.js)
       islandLog(`🏛️ ${tgWho()}P가 ${item.icon} ${item.name}을(를) 기증`);
@@ -11463,7 +11465,7 @@ const AQ_TANKS = [
   { id: 'fresh', x0: -9.6, x1: -0.7, z0: -6.7, z1: -2.7, y0: 0.6, y1: 4.0, top: 0x4fd6c8, bot: 0x0d4a5e, sand: 0x9c8e6c },
   { id: 'sea', x0: 0.7, x1: 9.6, z0: -6.7, z1: -2.7, y0: 0.6, y1: 4.0, top: 0x4fb6ff, bot: 0x0b2a66, sand: 0xa8997a },
 ];
-const AQ = { fish: [], bubbles: [], rays: [], caustics: [], tex: null, t: 0 };
+const AQ = { fish: [], bubbles: [], rays: [], caustics: [], plants: [], anemones: [], chest: null, rayBoost: 1, tex: null, t: 0 };
 const AQ_BOTTOM = new Set(['catfish', 'flounder']);
 const AQ_SLITHER = new Set(['eel']);
 const AQ_HOVER = new Set(['squid', 'oarfish']);
@@ -11520,7 +11522,7 @@ function aqCausticPlane(w, d, x, y, z, rep, opacity, group) {
 
 // ---------------------------------------------------------------- 방 짓기 (buildMuseumInterior의 fish 방에서 부름)
 function buildAquariumRoom(group) {
-  AQ.fish = []; AQ.bubbles = []; AQ.rays = []; AQ.caustics = [];
+  AQ.fish = []; AQ.bubbles = []; AQ.rays = []; AQ.caustics = []; AQ.plants = []; AQ.anemones = []; AQ.chest = null;
   const L = (c, o) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, o || {}));
   const B = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
   const W = AQ_ROOM.hx * 2, D = AQ_ROOM.zFront - AQ_ROOM.zBack;
@@ -11542,7 +11544,7 @@ function buildAquariumRoom(group) {
     const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.1), rail); r.position.set(x, 0.75, -2.05); group.add(r);
     for (let i = 0; i <= 4; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 0.08), rail); p.position.set(x - w / 2 + (i / 4) * w, 0.37, -2.05); group.add(p); }
   });
-  AQ_TANKS.forEach((T) => buildAquaTank(group, T, L, B));
+  AQ_TANKS.forEach((T) => { buildAquaTank(group, T, L, B); buildAquaDecor(group, T); });
   buildAquaBenches(group);
   // 물고기 넣기
   const donated = MUSEUM_CATALOG.filter((m) => m.cat === 'fish' && state.museumDonations[m.key]);
@@ -11705,7 +11707,7 @@ function tickAquarium(dt, elapsed) {
   if (!aqInRoom()) return;
   dt = Math.min(dt, 0.1);
   AQ.caustics.forEach((c) => { c.t.offset.x += c.vx * dt; c.t.offset.y += c.vz * dt; c.m.material.opacity = c.base * (0.8 + 0.2 * Math.sin(elapsed * 0.9 + c.vx * 40)); });
-  AQ.rays.forEach((r) => { r.m.material.opacity = 0.045 + 0.04 * (0.5 + 0.5 * Math.sin(elapsed * 0.6 + r.ph)); });
+  AQ.rays.forEach((r) => { r.m.material.opacity = (0.045 + 0.04 * (0.5 + 0.5 * Math.sin(elapsed * 0.6 + r.ph))) * AQ.rayBoost; });
   AQ.bubbles.forEach((b) => {
     b.y += b.sp * dt;
     if (b.y > b.T.y1 - 0.08) { b.y = b.T.y0 + 0.15; const v = b.T.vents[Math.floor(Math.random() * b.T.vents.length)]; b.vx = v[0]; b.vz = v[1]; b.sp = 0.45 + Math.random() * 0.45; }
@@ -11713,6 +11715,7 @@ function tickAquarium(dt, elapsed) {
     b.m.scale.setScalar(b.s * (0.8 + (b.y - b.T.y0) / (b.T.y1 - b.T.y0) * 0.6));
   });
   AQ.fish.forEach((f) => aqSwim(f, dt, elapsed));
+  tickAquaDecor(dt, elapsed);
 }
 function aqSwim(f, dt, elapsed) {
   const T = f.T, m = 0.35 + f.len * 0.45; // 벽에서 떨어질 거리
@@ -11872,7 +11875,8 @@ function openAquaPlaque(T) {
   const tags = state.museumTags || {};
   const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
   const have = list.filter((sp) => state.museumDonations['fish_' + sp.id]).length;
-  document.getElementById('aq-body').innerHTML = `<div class="aq-head">전시 ${have} / ${list.length}종</div>` + list.map((sp) => {
+  const n = aqDonatedCount(), tier = aqTier(n), nxt = AQ_TIERS[tier + 1];
+  document.getElementById('aq-body').innerHTML = `<div class="aq-head">전시 ${have} / ${list.length}종</div><div class="aq-desc" style="margin:-2px 0 8px">수족관 전체 ${n}종 · ${nxt ? `${nxt.min}종이 되면 ${nxt.icon} ${nxt.name}이(가) 생겨요` : '💰 모든 장식이 열렸어요!'}</div>` + list.map((sp) => {
     const on = !!state.museumDonations['fish_' + sp.id];
     const tg = tags['fish_' + sp.id];
     return `<div class="aq-row${on ? '' : ' off'}"><div class="aq-ico">${on ? sp.icon : '❔'}</div><div><b>${on ? esc(sp.name) : '???'}</b>
@@ -11967,6 +11971,123 @@ function tickAqua3(dt) {
     r.m.visible = true;
     r.m.scale.setScalar(1 + r.t * 9); r.m.material.opacity = Math.max(0, 0.8 * (1 - r.t / 0.8));
     if (r.t > 0.8 || !inRoom) { scene.remove(r.m); r.m.geometry.dispose(); AQ3.ripples.splice(i, 1); }
+  }
+}
+
+// ============================================================================
+// 4단계 · 수조가 자라기 (기증한 물고기 종 수 기준, 전체 17종)
+//   0~3종: 모래와 바위 / 4~9종: 흔들리는 수초·미역 / 10~15종: 산호·말미잘 + 빛기둥 강화
+//   16종 이상: 바다 수조엔 가끔 열리며 기포를 뿜는 보물상자, 민물 수조엔 가라앉은 작은 나룻배
+// ============================================================================
+const AQ_TIERS = [
+  { min: 0, name: '모래와 바위' },
+  { min: 4, name: '흔들리는 수초와 미역', icon: '🌿' },
+  { min: 10, name: '산호와 말미잘', icon: '🪸' },
+  { min: 16, name: '보물상자와 나룻배', icon: '💰' },
+];
+function aqDonatedCount() { return MUSEUM_CATALOG.filter((m) => m.cat === 'fish' && state.museumDonations[m.key]).length; }
+function aqTier(n) { let t = 0; AQ_TIERS.forEach((T, i) => { if (n >= T.min) t = i; }); return t; }
+function aqTierToast(before, after) {
+  const a = aqTier(before), b = aqTier(after);
+  if (b > a) setTimeout(() => showToast(`${AQ_TIERS[b].icon} 수족관이 자랐어요! 수조에 ${AQ_TIERS[b].name}이(가) 생겼어요`), 1600);
+}
+function buildAquaDecor(group, T) {
+  const tier = aqTier(aqDonatedCount());
+  AQ.rayBoost = tier >= 2 ? 1.8 : 1;
+  if (tier < 1) return;
+  let seed = T.id === 'sea' ? 501 : 303;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const w = T.x1 - T.x0, d = T.z1 - T.z0;
+  const spot = (back) => [T.x0 + 0.4 + rnd() * (w - 0.8), T.z0 + 0.25 + rnd() * (back ? d * 0.4 : d * 0.75)];
+  const flat = (c, e) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, emissive: e || 0x0a2030 });
+  // 수초 · 미역 (마디가 이어진 줄기, 위로 갈수록 크게 흔들림)
+  const greens = T.id === 'sea' ? [0x3f8f5a, 0x6b7f2e, 0x2f6e5e] : [0x4aa84f, 0x3d8c3a, 0x7cbf4a];
+  for (let i = 0; i < (T.id === 'sea' ? 9 : 13); i++) {
+    const [x, z] = spot(true);
+    const h = 0.9 + rnd() * 1.4, n = 5, segH = h / n;
+    const mat = flat(greens[i % 3], 0x0c2a18);
+    const root = new THREE.Group(); root.position.set(x, T.y0, z);
+    let parent = root; const segs = [];
+    for (let k = 0; k < n; k++) {
+      const g = new THREE.Group(); g.position.y = k ? segH : 0; parent.add(g);
+      const leaf = new THREE.Mesh(T.id === 'sea' ? new THREE.BoxGeometry(0.16 - k * 0.015, segH * 1.05, 0.03) : new THREE.ConeGeometry(0.07, segH * 1.1, 4), mat);
+      leaf.position.y = segH / 2; g.add(leaf);
+      segs.push(g); parent = g;
+    }
+    group.add(root);
+    AQ.plants.push({ segs, ph: rnd() * 6, amp: 0.1 + rnd() * 0.08 });
+  }
+  if (tier >= 2) {
+    // 산호 (바다: 알록달록 / 민물: 이끼 낀 유목과 물풀 덤불) · 말미잘
+    if (T.id === 'sea') {
+      const cols = [0xff7a8a, 0xffa24c, 0xc77dff, 0xffd166, 0x5fd3c4];
+      for (let i = 0; i < 9; i++) {
+        const [x, z] = spot(false);
+        const c = new THREE.Group(); c.position.set(x, T.y0, z);
+        const mat = flat(cols[i % cols.length], 0x2a1020);
+        const br = 3 + Math.floor(rnd() * 3);
+        for (let k = 0; k < br; k++) {
+          const b = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.06, 0.35 + rnd() * 0.3, 5), mat);
+          b.position.set((rnd() - 0.5) * 0.25, 0.2, (rnd() - 0.5) * 0.2); b.rotation.set((rnd() - 0.5) * 0.9, 0, (rnd() - 0.5) * 0.9);
+          const tip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 5, 4), mat); tip.position.y = 0.2; b.add(tip);
+          c.add(b);
+        }
+        if (i % 3 === 0) { const brain = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 1), flat(0xf4a7b9, 0x2a1020)); brain.scale.y = 0.6; brain.position.y = 0.1; c.add(brain); }
+        group.add(c);
+      }
+      for (let i = 0; i < 4; i++) { // 말미잘: 촉수가 살랑
+        const [x, z] = spot(false);
+        const a = new THREE.Group(); a.position.set(x, T.y0, z);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.12, 8), flat(0xd9566b)); base.position.y = 0.06; a.add(base);
+        const tents = [];
+        for (let k = 0; k < 10; k++) { const ang = (k / 10) * Math.PI * 2; const tg = new THREE.Group(); tg.position.set(Math.cos(ang) * 0.07, 0.12, Math.sin(ang) * 0.07); tg.rotation.y = -ang; const t = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.2, 4), flat(i % 2 ? 0xffb3c6 : 0xb5f2d0)); t.position.y = 0.1; tg.add(t); a.add(tg); tents.push(tg); }
+        group.add(a); AQ.anemones.push({ tents, ph: rnd() * 6 });
+      }
+    } else {
+      const wood = flat(0x6b4a2e, 0x140a04), moss = flat(0x6fae4a, 0x0c2a18);
+      for (let i = 0; i < 2; i++) {
+        const [x, z] = spot(true);
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 2.2, 6), wood);
+        log.position.set(x, T.y0 + 0.35, z); log.rotation.set(0.2, rnd() * 3, 1.2 + rnd() * 0.3); group.add(log);
+        const br = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.9, 5), wood); br.position.set(0, 0.4, 0); br.rotation.z = 0.9; log.add(br);
+        for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12, 0), moss); m.position.set(0, -0.8 + k * 0.45, 0.1); m.scale.set(1, 0.5, 1); log.add(m); }
+      }
+      for (let i = 0; i < 6; i++) { const [x, z] = spot(false); const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 + rnd() * 0.15, 0), flat([0x5aa84a, 0x8ac24f, 0xc0d25a][i % 3], 0x0c2a18)); bush.position.set(x, T.y0 + 0.12, z); bush.scale.y = 0.6; group.add(bush); }
+      for (let i = 0; i < 3; i++) { const [x, z] = spot(false); const lily = new THREE.Mesh(new THREE.CircleGeometry(0.28, 10), flat(0x4f9a46)); lily.rotation.x = -Math.PI / 2; lily.position.set(x, T.y1 - 0.06, z); group.add(lily); }
+    }
+  }
+  if (tier >= 3) {
+    if (T.id === 'sea') { // 보물상자
+      const wood = flat(0x8a5a2e, 0x1a0c04), gold = new THREE.MeshLambertMaterial({ color: 0xffcf4a, emissive: 0x6a4a00 });
+      const ch = new THREE.Group(); ch.position.set(T.cx + 2.4, T.y0 + 0.02, T.z0 + d * 0.62); ch.rotation.y = -0.4;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.4, 0.45), wood); box.position.y = 0.2; ch.add(box);
+      const coins = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.06, 0.38), gold); coins.position.y = 0.38; ch.add(coins);
+      const lidP = new THREE.Group(); lidP.position.set(0, 0.4, -0.22); ch.add(lidP);
+      const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.225, 0.7, 8, 1, false, 0, Math.PI), wood); lid.rotation.z = Math.PI / 2; lid.position.z = 0.22; lidP.add(lid);
+      [-0.25, 0.25].forEach((x) => { const band = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.47), gold); band.position.set(x, 0.2, 0); ch.add(band); });
+      group.add(ch);
+      AQ.chest = { lidP, x: ch.position.x, z: ch.position.z, y: T.y0 + 0.45, T, t: 0, next: 4 + rnd() * 4 };
+    } else { // 가라앉은 나룻배
+      const wood = flat(0x7a5634, 0x140a04);
+      const boat = new THREE.Group(); boat.position.set(T.cx - 2.3, T.y0 + 0.05, T.z0 + d * 0.45); boat.rotation.set(0.15, 0.5, 0.35);
+      const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.8, 10, 1, true, Math.PI / 2, Math.PI), wood); hull.rotation.z = Math.PI / 2; hull.material.side = THREE.DoubleSide; hull.position.y = 0.4; boat.add(hull);
+      [-0.5, 0.2].forEach((x) => { const seat = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.85), wood); seat.position.set(x, 0.3, 0); boat.add(seat); });
+      const oar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.08), wood); oar.position.set(0.9, 0.05, 0.5); oar.rotation.y = 0.6; boat.add(oar);
+      group.add(boat);
+    }
+  }
+}
+function tickAquaDecor(dt, elapsed) {
+  AQ.plants.forEach((P) => P.segs.forEach((s, k) => { s.rotation.z = Math.sin(elapsed * 0.9 + P.ph - k * 0.5) * P.amp * (k ? 1 : 0.3); s.rotation.x = Math.sin(elapsed * 0.6 + P.ph * 1.3 - k * 0.4) * P.amp * 0.6; }));
+  AQ.anemones.forEach((A) => A.tents.forEach((t, k) => { t.rotation.x = 0.35 + Math.sin(elapsed * 1.6 + A.ph + k * 0.6) * 0.25; }));
+  const C = AQ.chest;
+  if (C) {
+    C.t += dt;
+    const open = C.t > C.next && C.t < C.next + 2.4;
+    const goal = open ? -1.0 : 0;
+    C.lidP.rotation.x += (goal - C.lidP.rotation.x) * Math.min(1, dt * 4);
+    if (open && !C.puffed) { C.puffed = true; for (let i = 0; i < 6; i++) { const b = AQ.bubbles[i]; if (b && b.T === C.T) { b.vx = C.x + (Math.random() - 0.5) * 0.3; b.vz = C.z; b.y = C.y; b.sp = 0.8 + Math.random() * 0.5; } } }
+    if (C.t > C.next + 2.4) { C.t = 0; C.next = 6 + Math.random() * 8; C.puffed = false; }
   }
 }
 
