@@ -75,7 +75,7 @@ function buildWorld() {
       leftEnd = Math.max(leftEnd, riverCenterX(z) - riverHalfWidth(z));
       rightStart = Math.min(rightStart, riverCenterX(z) + riverHalfWidth(z));
     }
-    const ledgeMat = makeMat(0xcfa66a);
+    const ledgeMat = makeMat(0xd2b07a);
     [[-39, leftEnd], [rightStart, 39]].forEach(([a, b]) => {
       const ledge = new THREE.Mesh(new THREE.BoxGeometry(b - a, 0.45, 1.8, Math.max(2, Math.round((b - a) / 3)), 1, 1), ledgeMat);
       ledge.position.set((a + b) / 2, -0.18, 24.5);
@@ -363,15 +363,14 @@ function buildWorld() {
   boxColliders.push({ x: px + 4.4, z: pz - 4.3, hw: 0.95, hd: 0.45 });
 
   // Cleanly Connected Dirt Paths (Never crossing open water!)
-  const pathMat = makeMat(0xd9bf90);
+  const pathMat = dirtPathMat();
   function addPath(x, z, w, l) {
     PATH_RECTS.push({ x, z, hw: w / 2, hd: l / 2 });
     const g = new THREE.PlaneGeometry(w, l, Math.max(2, Math.round(w / 2)), Math.max(2, Math.round(l / 2)));
     g.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(g, pathMat);
-    m.position.set(x, 0.019, z);
-    m.receiveShadow = true;
-    scene.add(m);
+    g.translate(x, 0.019, z);
+    worldPlanarUV(g);
+    DIRT_GEOS.push(g);
   }
   addPath(0.8, -24.5, 3.2, 21.5);    // Town Gate -> Plaza North
   addPath(12.8, -13.5, 18.0, 2.6);   // Plaza NE -> Museum approach
@@ -429,6 +428,8 @@ function buildWorld() {
   buildFixedSeats();
   spawnFishShadows();
   spawnSkyClouds();
+
+  flushDirtPaths(); // 마을 길 + 숲길을 한 메시로
 
   // 15. Placement Preview Cursor
   previewMesh = new THREE.Mesh(

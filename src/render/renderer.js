@@ -284,7 +284,8 @@ function batchStaticWorld(candidates, protectedMats) {
 
 function initThree() {
   const canvas = document.getElementById('three-canvas');
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  // [그래픽] PC(저밀도 화면)에선 계단 현상을 없애려고 MSAA를 켬. 폰은 화면 밀도가 높아 꺼도 충분하고 더 가벼움
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE && (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -296,10 +297,10 @@ function initThree() {
   camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 180);
   camera.position.set(0, 14.5, 15.5);
 
-  ambLight = new THREE.HemisphereLight(0xe4f4ff, 0x7aa85a, 0.78); // 하늘빛·잔디 반사광 → 그림자가 푸르스름하고 부드럽게
+  ambLight = new THREE.HemisphereLight(0xeaf1fb, 0x99a06e, 0.8); // 하늘빛·잔디 반사광 → 그림자가 푸르스름하고 부드럽게
   scene.add(ambLight);
 
-  sunLight = new THREE.DirectionalLight(0xfff8e6, 1.15);
+  sunLight = new THREE.DirectionalLight(0xfff1d8, 1.12);
   sunLight.position.set(28, 42, 22);
   sunLight.castShadow = true;
   // [최적화] 그림자 카메라를 맵 전체(76×76) 대신 플레이어 주변(44×44)만 덮게 하고 따라다니게 함

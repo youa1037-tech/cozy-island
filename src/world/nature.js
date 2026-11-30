@@ -89,7 +89,7 @@ function buildTreeMesh(type) {
     g.add(trunk);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      const frond = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), makeMat(0x5cbf55));
+      const frond = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), makeMat(0x66b15a));
       frond.scale.set(0.32, 0.07, 1.05);
       frond.position.set(Math.sin(a) * 0.98 + 0.15, 3.55, Math.cos(a) * 0.98);
       frond.rotation.y = a; frond.rotation.x = 0.38; frond.castShadow = true;

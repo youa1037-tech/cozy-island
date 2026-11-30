@@ -85,10 +85,8 @@ function buildPathRibbon(pts, w, mat) {
   const nrm = new Float32Array(pos.length);
   for (let i = 1; i < nrm.length; i += 3) nrm[i] = 1;
   g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
-  g.computeBoundingSphere();
-  const m = new THREE.Mesh(g, mat);
-  m.receiveShadow = true;
-  scene.add(m);
+  worldPlanarUV(g);
+  DIRT_GEOS.push(g); // 마을 길과 함께 한 메시로 합쳐짐 (flushDirtPaths)
 }
 
 function buildFern(x, z, s) {
@@ -110,7 +108,7 @@ function buildForest() {
   let seed = 3301;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   // 1) 숲길
-  const pathMat = makeMat(0xcfae7c);
+  const pathMat = dirtPathMat();
   FOREST_PATHS.forEach((P) => buildPathRibbon(P.pts, P.w, pathMat));
 
   // 2) 나무: 길에서 떨어진 곳에 빽빽하게. 길 바로 남쪽(카메라 쪽)에는 심지 않아 캐릭터가 가려지지 않게 함

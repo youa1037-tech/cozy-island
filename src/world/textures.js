@@ -70,13 +70,65 @@ function createDSSandTexture() {
   }, 14, 3);
 }
 
+// [그래픽] 흙길: 바랜 밤색 바탕에 작은 자갈·흙 알갱이 (월드 좌표 4유닛마다 반복)
+function createDirtPathTexture() {
+  return makePixelCanvasTex(64, (ctx, S) => {
+    ctx.fillStyle = '#d6bd8e';
+    ctx.fillRect(0, 0, S, S);
+    let seed = 11;
+    const r = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const tones = ['#cdb282', '#e0caa0', '#c9ad7b', '#dcc394'];
+    for (let i = 0; i < 70; i++) { ctx.fillStyle = tones[i % 4]; ctx.fillRect(Math.floor(r() * S), Math.floor(r() * S), 2 + Math.floor(r() * 2), 2); }
+    ctx.fillStyle = '#bfa274';
+    for (let i = 0; i < 9; i++) { const x = Math.floor(r() * S), y = Math.floor(r() * S); ctx.fillRect(x, y, 3, 2); ctx.fillStyle = '#eadbb8'; ctx.fillRect(x, y, 2, 1); ctx.fillStyle = '#bfa274'; }
+  }, 1, 1);
+}
+let _dirtMat = null;
+function dirtPathMat() {
+  if (!_dirtMat) _dirtMat = applyCurveShader(new THREE.MeshLambertMaterial({ map: createDirtPathTexture() }));
+  return _dirtMat;
+}
+// 땅에 깔린 판의 UV를 월드 좌표로 (4유닛 = 텍스처 1장) → 길 크기와 상관없이 무늬 크기가 같음
+function worldPlanarUV(geo) {
+  const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) { uv[i * 2] = pos.getX(i) / 4; uv[i * 2 + 1] = -pos.getZ(i) / 4; }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
+// 위치·법선·UV만 가진 도형들을 하나로 (텍스처 머티리얼은 정적 배칭에서 빠지므로 직접 합쳐 draw call을 줄임)
+function mergeSimpleGeos(geos) {
+  const pos = [], nrm = [], uv = [];
+  geos.forEach((g0) => {
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    pos.push(...g.attributes.position.array);
+    nrm.push(...g.attributes.normal.array);
+    uv.push(...g.attributes.uv.array);
+    if (g !== g0) g.dispose();
+    g0.dispose();
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  out.computeBoundingSphere();
+  return out;
+}
+const DIRT_GEOS = []; // 흙길 조각을 모았다가 월드를 다 만든 뒤 한 메시로 합침
+function flushDirtPaths() {
+  if (!DIRT_GEOS.length) return;
+  const m = new THREE.Mesh(mergeSimpleGeos(DIRT_GEOS.splice(0)), dirtPathMat());
+  m.receiveShadow = true;
+  scene.add(m);
+}
+
 function createDSWaterTexture() {
   return makePixelCanvasTex(64, (ctx, S) => {
-    ctx.fillStyle = '#4aaed0';
+    ctx.fillStyle = '#58b2cf';
     ctx.fillRect(0, 0, S, S);
-    ctx.fillStyle = '#41a3c6';
+    ctx.fillStyle = '#4ea7c5';
     for (let y = 0; y < S; y += 16) ctx.fillRect(0, y, S, 6);
-    ctx.fillStyle = '#6cc6e2';
+    ctx.fillStyle = '#78cbe2';
     for (let y = 6; y < S; y += 16) ctx.fillRect(0, y, S, 3);
     ctx.fillStyle = '#83bdde';
     for (let y = 2; y < S; y += 16) {
@@ -203,7 +255,7 @@ function buildTerraces(addCliffBlock, cliffBodies, rnd, _m) {
   });
 
   // 비탈길: 흙길 색 쐐기 + 양옆 낮은 돌 경계석
-  const rampMat = makeMat(0xd9bf90);
+  const rampMat = makeMat(0xd6bd8e);
   const edgeMat = makeMat(0xb9ad94);
   RAMPS.forEach((r) => {
     const hi = Math.max(r.hFrom, r.hTo);
