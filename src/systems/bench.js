@@ -25,6 +25,7 @@ function findSeatTarget(p) {
   if (state.insideHouse) {
     if (p.sit) return { stand: true };
     { const dk = deskSeatTarget(p); if (dk) return dk; } // 작업 책상 (systems/desk.js)
+    { const fs = houseSeatTarget(p); if (fs) return fs; } // 의자·소파·아기 침대 (systems/interior-deco.js)
     const b = bedSpot();
     if (dist2D(p.x, p.z, b.x, b.z) > 2.15) return null;
     let pick = null, pd = Infinity;
@@ -72,6 +73,28 @@ function seatPrompt(p) {
   return ST && ST.lie ? `${seatName(t.f)}에 눕기${t.f.type === 'picnic_mat' ? ' (밤하늘 보기)' : ''}` : `${seatName(t.f)}에 앉기`;
 }
 
+// 집 안 가구 의자: 방 좌표 → 세계 좌표 포장 (같은 가구는 같은 포장을 써서 '자리 차지' 비교가 맞게)
+const HOUSE_SEAT_WRAP = new WeakMap();
+function houseSeatTarget(p) {
+  const h = state.houses[state.insideHouse];
+  if (!h) return null;
+  let best = null, bd = 1.5;
+  (h.furniture || []).forEach((f) => {
+    const T = SEAT_TYPES[f.type];
+    if (!T) return;
+    let w = HOUSE_SEAT_WRAP.get(f);
+    if (!w) { w = { type: f.type }; HOUSE_SEAT_WRAP.set(f, w); }
+    w.x = INTERIOR_ORIGIN.x + f.x; w.z = INTERIOR_ORIGIN.z + f.z; w.rot = f.rot || 0;
+    const d = dist2D(p.x, p.z, w.x, w.z);
+    if (d > bd) return;
+    T.seats.forEach((lx, i) => {
+      if (players.some((o) => o !== p && o.sit && o.sit.furn === w && o.sit.slot === i)) return;
+      const ws = seatWorldPos(w, lx);
+      if (!best || d < bd) { best = { f: w, slot: i, w: ws, y: T.y }; bd = d; }
+    });
+  });
+  return best;
+}
 // 앉기/일어나기를 처리했으면 true
 function trySitAction(p) {
   const t = findSeatTarget(p);
