@@ -219,7 +219,13 @@ function tickWatch(dt) {
         x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py);
       });
       show = vis && x1 > 0 && y1 > 0 && x0 < window.innerWidth && y0 < window.innerHeight && x1 - x0 > 24;
-      if (show) Object.assign(W.el.style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' });
+      if (show) {
+        // 너무 작게 보이면 화면 가운데를 기준으로 최소 260px(16:9)까지 키움
+        let w = x1 - x0, h = y1 - y0;
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        if (w < 260) { w = 260; h = Math.max(h, w * 9 / 16); }
+        Object.assign(W.el.style, { left: (cx - w / 2) + 'px', top: (cy - h / 2) + 'px', width: w + 'px', height: h + 'px' });
+      }
     }
   }
   W.el.style.display = show && !modal ? 'block' : 'none';
