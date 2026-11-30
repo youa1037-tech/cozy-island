@@ -644,6 +644,19 @@ function setupTitle(loaded) {
   const live = shared ? CLOUD.live : null;
   const who = document.getElementById('title-who');
   who.textContent = '';
+  // 아직 사는 섬이 없음: 새 섬을 만들거나 친구 섬 코드로 들어감
+  if (shared && !CLOUD.code) {
+    who.textContent = '아직 살고 있는 섬이 없어요';
+    title.items.push({ id: 'mkisland', label: '🌱 새 섬 만들기', sub: '내가 1P가 돼요' });
+    title.items.push({ id: 'island', label: '🔑 코드로 들어가기', sub: '친구 섬에 2P로' });
+    title.idx = 0;
+    title.links = [{ id: 'help', label: '📖 조작법' }];
+    document.getElementById('title-save').textContent = '';
+    const touch0 = matchMedia('(pointer: coarse)').matches;
+    document.getElementById('title-foot').textContent = touch0 ? '눌러서 시작' : '방향키로 고르고 E · Enter로 시작';
+    renderTitle();
+    return;
+  }
   if (shared && seat === 0) {
     // 자리가 다 찬 섬: 구경만 (1P가 열어 둔 방에 2P로 들어가는 건 막지 않음)
     who.textContent = '이 섬은 이미 두 사람이 살고 있어요';
@@ -663,11 +676,19 @@ function setupTitle(loaded) {
   title.links = [{ id: 'help', label: '📖 조작법' }];
   if (shared && seat !== 1) title.links.push({ id: 'online', label: '🔢 방 번호로 들어가기' });
   if (loaded && seat === 1) title.links.push({ id: 'new', label: '🗑️ 섬 새로 시작' });
+  if (shared) title.links.push({ id: 'island', label: '🏝️ 다른 섬' });
   const sv = document.getElementById('title-save');
   if (loaded) {
     const meSeat = seat === 2 ? 2 : 1;
     sv.textContent = `${shared ? '☁️ 우리 섬' : '💾'} ${state.day}일차 · ${meSeat}P ${state.pdata[meSeat].bells.toLocaleString()}벨 · 💞 ${BOND_LEVELS[bondLevel()].name}`;
   } else sv.textContent = shared ? '☁️ 새 섬이에요' : '';
+  if (shared && CLOUD.code) {
+    const tag = document.createElement('div');
+    tag.className = 'title-code';
+    tag.textContent = `🏝️ 섬 코드 ${CLOUD.code}${seat === 1 && !(CLOUD.seats && CLOUD.seats.s2) ? ' · 친구에게 알려 주세요' : ''}`;
+    sv.appendChild(document.createElement('br')); sv.appendChild(tag);
+  }
+  updateIslandButton();
   const touch = matchMedia('(pointer: coarse)').matches;
   document.getElementById('title-foot').textContent = touch ? '눌러서 시작' : '방향키로 고르고 E · Enter로 시작';
   renderTitle();
@@ -700,9 +721,50 @@ function renderTitle() {
   wrap.appendChild(row);
   box.appendChild(wrap);
 }
+// ---------------------------------------------------------------- 섬 고르기 창
+function islandPanel(show, keepStatus) {
+  document.getElementById('title-island').classList.toggle('show', show);
+  document.getElementById('title-menu').style.display = show ? 'none' : '';
+  if (!show) return;
+  if (!keepStatus) document.getElementById('ti-status').textContent = '';
+  const cur = typeof CLOUD !== 'undefined' && CLOUD.code;
+  document.getElementById('ti-desc').innerHTML = cur
+    ? `지금 섬 코드는 <b>${cur}</b>예요. 다른 섬으로 가도<br>이 코드만 있으면 언제든 다시 돌아올 수 있어요.`
+    : '새 섬을 만들면 섬 코드가 생겨요.<br>친구는 그 코드로 들어와 2P가 돼요.';
+  setTimeout(() => { try { document.getElementById('ti-code').focus(); } catch (e) {} }, 30);
+}
+async function islandJoinFromPanel() {
+  const st = document.getElementById('ti-status');
+  const code = normIslandCode(document.getElementById('ti-code').value);
+  if (code.length < 5) { st.textContent = '섬 코드 5자리를 입력해 주세요'; return; }
+  if (code === CLOUD.code) { islandPanel(false); return; }
+  st.textContent = `${code} 섬을 찾는 중…`;
+  try {
+    const r = await cloudJoinIsland(code);
+    if (r === 'none') { st.textContent = '그런 섬이 없어요. 코드를 다시 확인해 주세요'; return; }
+    if (r === 'full') { st.textContent = '이 섬엔 이미 두 사람이 살고 있어요'; return; }
+    st.textContent = '섬으로 가는 중…';
+    reloadIntoIsland();
+  } catch (e) { st.textContent = '연결에 실패했어요. 잠시 뒤 다시 해 주세요'; }
+}
+function updateIslandButton() {
+  const b = document.getElementById('btn-island');
+  if (!b) return;
+  const code = typeof CLOUD !== 'undefined' && CLOUD.code;
+  b.style.display = code ? '' : 'none';
+  if (code) b.textContent = `🏝️ 섬 코드 ${code}`;
+}
+function copyIslandCode() {
+  const code = CLOUD.code;
+  if (!code) return;
+  const done = () => showToast(`🏝️ 섬 코드 ${code} 복사했어요! 친구에게 보내 주세요`);
+  try { navigator.clipboard.writeText(code).then(done, () => showToast(`🏝️ 섬 코드는 ${code}예요`)); } catch (e) { showToast(`🏝️ 섬 코드는 ${code}예요`); }
+}
+
 function titleKey(k) {
   if (setupTitle.pending || !titleAll().length) return;
   if (document.getElementById('title-online').classList.contains('show')) { if (k === 'escape') netShowPanel(false); return; }
+  if (document.getElementById('title-island').classList.contains('show')) { if (k === 'escape') islandPanel(false); return; }
   const conf = document.getElementById('title-confirm');
   if (conf.classList.contains('show')) {
     if (k === 'escape') conf.classList.remove('show');
@@ -718,6 +780,14 @@ function titleChoose(id) {
   SFX.ui();
   if (id === 'help') { document.getElementById('help-modal').classList.add('show'); return; }
   if (id === 'new') { document.getElementById('title-confirm').classList.add('show'); return; }
+  if (id === 'island') { islandPanel(true); return; }
+  if (id === 'mkisland') {
+    if (setupTitle.pending) return;
+    setupTitle.pending = true;
+    document.getElementById('ti-status').textContent = '섬을 만드는 중…';
+    cloudCreateIsland().then(() => reloadIntoIsland()).catch(() => { setupTitle.pending = false; document.getElementById('ti-status').textContent = '섬을 만들지 못했어요. 잠시 뒤 다시 해 주세요'; islandPanel(true, true); });
+    return;
+  }
   if (id === 'online') { netShowPanel(true); document.getElementById('to-status').textContent = ''; return; }
   if (id === 'joinlive') { const it = title.items.find((x) => x.id === 'joinlive'); netJoin(it.room); return; }
   const shared = typeof CLOUD !== 'undefined' && CLOUD.ok;

@@ -67,10 +67,15 @@ window.onload = async () => {
     document.getElementById('to-host').addEventListener('click', netHostStart);
     document.getElementById('to-join').addEventListener('click', netJoin);
     document.getElementById('to-back').addEventListener('click', () => netShowPanel(false));
+    document.getElementById('ti-back').addEventListener('click', () => islandPanel(false));
+    document.getElementById('ti-new').addEventListener('click', () => titleChoose('mkisland'));
+    document.getElementById('ti-join').addEventListener('click', islandJoinFromPanel);
+    document.getElementById('ti-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') islandJoinFromPanel(); if (e.key === 'Escape') islandPanel(false); e.stopPropagation(); });
+    document.getElementById('btn-island').addEventListener('click', copyIslandCode);
     document.getElementById('to-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') netJoin(); e.stopPropagation(); });
     document.getElementById('tc-yes').addEventListener('click', async () => {
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-      if (CLOUD.ok && CLOUD.seat === 1) { try { await CLOUD.db.doc('island/main').delete(); } catch (e) {} }
+      if (CLOUD.ok && CLOUD.code && CLOUD.seat === 1) { try { await CLOUD.db.doc(ipath('main')).delete(); } catch (e) {} }
       location.reload(); // 저장이 없으니 타이틀이 '시작' 메뉴로 다시 뜸
     });
   } catch (err) {
