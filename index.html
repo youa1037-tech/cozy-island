@@ -4738,6 +4738,7 @@
         • <strong>빠른 도구</strong>: <span class="kbd">1</span> 괭이 · <span class="kbd">2</span> 씨앗 · <span class="kbd">3</span> 물뿌리개 · <span class="kbd">4</span> 낚싯대 · <span class="kbd">5</span> 가구 · <span class="kbd">Q</span> 집어넣기(빈손), 가구 회전 <span class="kbd">R</span><br>
         • <strong>밤하늘</strong>: 밤에 밖에서 <span class="kbd">V</span>(또는 🌌)로 하늘 보기 · 별똥별이 떨어지면 <span class="kbd">E</span>로 소원 → 다음 날 해변에 별의 조각<br>
         • <strong>집중 타이머</strong>: 위쪽 <strong>⏱️</strong> 또는 <span class="kbd">P</span> · 미니 뷰 끄기 <span class="kbd">M</span><br>
+        • <strong>잠자리채</strong>: <span class="kbd">7</span> 또는 주머니에서 들고 <span class="kbd">E</span> · 친구 앞에서 휘두르면 퐁! · 밤엔 반딧불이 잡기<br>
         • <strong>작업 책상</strong>: 앉으면 책상 시점 · 꾸미기 <span class="kbd">G</span> · 소품을 들고 책상 앞에서 <span class="kbd">E</span>로 올려두기 (친구가 앉아 있으면 몰래 두기)<br>
         • <strong>달리기</strong>: <span class="kbd">Shift</span>를 누른 채 이동 (한 화면 2인은 1P 왼쪽 <span class="kbd">Shift</span> · 2P 오른쪽 <span class="kbd">Shift</span>, 터치 패드는 🚶 걷기 버튼)<br>
         • <strong>2인용 로컬 협동</strong>: 메뉴의 <strong>1인용 모드</strong> 클릭 → 2P는 <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 이동, <span class="kbd">Enter</span> 실행, <span class="kbd">/</span> 소셜, <span class="kbd">.</span> 주머니</p>
@@ -4835,7 +4836,9 @@ const SFX = (() => {
     mail() { tone(660, 0.07, 'triangle', 0.09, 880); setTimeout(() => tone(990, 0.12, 'sine', 0.09), 90); },
     bell() { [1046, 1318, 1568].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'sine', 0.09), i * 140)); },
     nibble() { tone(1250, 0.03, 'sine', 0.05, 950); },
-    pluck() { tone(700, 0.05, 'sine', 0.08, 1100); }
+    pluck() { tone(700, 0.05, 'sine', 0.08, 1100); },
+    whoosh() { tone(420, 0.12, 'triangle', 0.05, 160); },
+    bonk() { setTimeout(() => { tone(620, 0.07, 'square', 0.09, 300); tone(1240, 0.18, 'sine', 0.07, 700); setTimeout(() => tone(880, 0.12, 'sine', 0.06, 1320), 90); }, 160); }
   };
 })();
 
@@ -9727,6 +9730,9 @@ function animatePlayer(p, moving, dt, elapsed) {
     else { T.armL.x = T.armR.x = 0.7; }
   }
 
+  // 잠자리채를 들고 있으면 오른손을 살짝 앞으로 (systems/bugnet.js)
+  if (!p.sit && !p.link && typeof holdsNet === 'function' && holdsNet(p)) { T.armR.x = -0.35; T.armR.z = 0; }
+
   // interact: 도구 휘두르기
   if (p.swingTimer > 0) {
     p.swingTimer = Math.max(0, p.swingTimer - dt);
@@ -9740,6 +9746,17 @@ function animatePlayer(p, moving, dt, elapsed) {
     const k = an.t / an.dur;
     snap = true;
     // 치비 체형은 머리가 커서 팔을 위로만 들면 가려짐 → 옆으로 들어 흔듦
+    if (an.type === 'netswing') { // 머리 뒤로 들었다가 앞으로 내려치기
+      const a = k < 0.38 ? -0.35 - 2.15 * (k / 0.38) : k < 0.62 ? -2.5 + 2.75 * ((k - 0.38) / 0.24) : 0.25 - 0.6 * ((k - 0.62) / 0.38);
+      T.armR.x = a; T.armR.z = 0; T.head.x = k > 0.4 && k < 0.8 ? 0.15 : 0;
+    }
+    if (an.type === 'bonk' && an.t > (an.wait || 0)) { // 맞고 움찔: 고개 숙이고 팔 번쩍
+      const kk = (an.t - (an.wait || 0)) / (an.dur - (an.wait || 0));
+      const s = Math.max(0, 1 - kk * 1.4);
+      T.head.x = 0.45 * s; T.head.z = Math.sin(an.t * 22) * 0.12 * s;
+      T.armL.z = 1.1 * s; T.armR.z = -1.1 * s; T.armL.x = T.armR.x = -0.4 * s;
+      bob = -0.09 * s;
+    }
     if (an.type === 'wave') { T.armR.x = -0.3; T.armR.z = 1.7 + Math.sin(an.t * 16) * 0.4; }
     if (an.type === 'smile') bob = Math.abs(Math.sin(an.t * 10)) * 0.18;
     if (an.type === 'heart') { T.armL.x = T.armR.x = -2.2; T.armL.z = 0.5; T.armR.z = -0.5; }
@@ -10957,6 +10974,7 @@ function leaveGiftFor(sel) {
 
 function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
+  { const np = netPrompt(p); if (np) return np; }
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
   { const dp = deskPlacePrompt(p); if (dp) return dp; } // 소품을 들고 책상 앞 (systems/desk.js)
@@ -11047,6 +11065,7 @@ function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
+  if (trySwingNet(p)) return; // 잠자리채: 친구 퐁 · 반딧불이 (systems/bugnet.js)
   if (!p.fishing && tryDeskPlaceAction(p)) return; // 책상 소품 올리기 · 몰래 두기 (systems/desk.js)
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   if (!p.fishing && tryMailboxAction(p)) return; // 우편함
@@ -13049,7 +13068,8 @@ const TOOL_ITEMS = [
   { id: 'hoe', name: '괭이', icon: '⛏️', desc: '밭을 갈아요' },
   { id: 'water', name: '물뿌리개', icon: '💧', desc: '작물에 물을 줘요' },
   { id: 'fish', name: '낚싯대', icon: '🎣', desc: '강·연못·바다에서 낚시' },
-  { id: 'axe', name: '도끼', icon: '🪓', desc: '나무를 3번 찍으면 쓰러져요. 그루터기도 치워요' }
+  { id: 'axe', name: '도끼', icon: '🪓', desc: '나무를 3번 찍으면 쓰러져요. 그루터기도 치워요' },
+  { id: 'net', name: '잠자리채', icon: '🥍', desc: '휘둘러서 친구를 퐁! 밤엔 반딧불이도 잡아요 (7)' }
 ];
 const pocketUI = { mode: 'normal', cursor: 0, menuOpen: false, menuIdx: 0, picked: new Set() };
 
@@ -13783,13 +13803,14 @@ function bindControls() {
     if (k === '.' && state.coop && !isOnline()) { e.preventDefault(); openBagModal('normal', 2); return; }
     keys[k] = true;
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-    if (['1', '2', '3', '4', '5', '6', 'q', 'r'].includes(k)) ACTIVE_PID = LP;
+    if (['1', '2', '3', '4', '5', '6', '7', 'q', 'r'].includes(k)) ACTIVE_PID = LP;
     if (k === '1') selectTool('hoe');
     if (k === '2') selectTool('seed');
     if (k === '3') selectTool('water');
     if (k === '4') selectTool('fish');
     if (k === '5') selectTool('decor');
     if (k === '6') selectTool('axe');
+    if (k === '7') selectTool('net');
     if (k === 'q') selectTool('none');
     if (k === 'b' || k === 'i') { openBagModal('normal', LP); return; }
     if (k === 'k') { openDexModal(); return; }
@@ -14159,6 +14180,7 @@ function tick(now) {
   }
   updateSocialLayer(dt, modalOpen);
   tickFocus(dt, elapsed);
+  tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
   tickWatch(dt); // TV·빔프로젝터 같이 보기
   tickNight(dt, elapsed); // 밤하늘·반딧불이·불꽃
@@ -15697,6 +15719,162 @@ function bindDeskUI() {
   document.getElementById('btn-close-desk').addEventListener('click', closeDeskModal);
   document.getElementById('dc-edit').addEventListener('click', openDeskModal);
   document.getElementById('dc-cam').addEventListener('click', toggleDeskCam);
+}
+
+// ---- src/systems/bugnet.js ----
+// ============================================================================
+// [잠자리채] 휘둘러서 친구를 퐁! · 반딧불이도 잡아요
+//
+//  - 도구 '잠자리채'(7): E로 머리 위에서 앞으로 내려치기
+//  - 앞쪽 가까이에 친구가 있으면 퐁 → 친구가 움찔하며 살짝 밀려나고 머리 위에 💫
+//    (누르면 곧바로 판정, 맞는 모습은 0.18초 뒤 그물이 닿을 때)
+//  - 밤에 반딧불이 근처에서 휘두르면 반딧불이를 잡음
+//  - 손에 든 잠자리채 모양은 오른팔 관절을 그대로 따라감 (모델마다 팔 위치를 찾아서 붙임)
+//  - 온라인: 휘두르기는 방장이 판단(netRpc 'act'), 밀려나기는 맞은 사람 기기에서 (fx 'bonk')
+// ============================================================================
+const BUGNET = { cd: { 1: 0, 2: 0 }, props: { 1: null, 2: null }, hits: 0, knock: { 1: null, 2: null } };
+const BONK_REACT = ['💫', '😵', '😤', '🥺', '❓'];
+const _bnV = new THREE.Vector3();
+
+// 소리는 방장 화면과 손님 화면 둘 다에서 (손님 요청 처리 중엔 SFX가 손님에게만 가므로 한 박자 뒤 내 화면에서)
+function sfxBoth(n) {
+  setTimeout(() => SFX[n](), 0);
+  if (typeof netFx === 'function' && isHost()) netFx({ k: 'sfx', n });
+}
+function holdsNet(p) {
+  const d = state.pdata && state.pdata[p.id];
+  return !!(d && d.tool === 'net');
+}
+// 앞쪽에 있는 친구 (거리 1.9 · 좌우 약 55° 안)
+function bonkTarget(p) {
+  const q = players.find((o) => o !== p && o.visible && o.group.visible);
+  if (!q) return null;
+  const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
+  if (d > 1.9 || d < 0.05) return null;
+  const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
+  if ((dx * fx + dz * fz) / d < 0.57) return null;
+  return q;
+}
+function netPrompt(p) {
+  if (!holdsNet(p) || p.sit || p.fishing) return '';
+  const q = bonkTarget(p);
+  if (q) return `🥍 ${q.id}P를 잠자리채로 퐁!`;
+  if (typeof nightTarget === 'function') { const t = nightTarget(p); if (t && t.kind === 'fly') return '🥍 반딧불이 잡기'; }
+  return '🥍 잠자리채 휘두르기';
+}
+// performAction에서 부름. 처리했으면 true
+function trySwingNet(p) {
+  if (!holdsNet(p) || p.sit || p.fishing || p.link) return false;
+  const now = performance.now();
+  if (now < BUGNET.cd[p.id]) return true;
+  BUGNET.cd[p.id] = now + 480;
+  playAnim(p, 'netswing', 0.42);
+  sfxBoth('whoosh');
+  // 반딧불이가 먼저
+  if (typeof nightTarget === 'function') {
+    const t = nightTarget(p);
+    if (t && t.kind === 'fly') { performNight(p, t); return true; }
+  }
+  const q = bonkTarget(p);
+  if (q) bonk(p, q);
+  return true;
+}
+function bonk(p, q) {
+  const d = Math.max(0.05, dist2D(p.x, p.z, q.x, q.z));
+  const dx = (q.x - p.x) / d * 0.55, dz = (q.z - p.z) / d * 0.55;
+  const still = q.sit || q.link || q.fishing;
+  playAnim(q, 'bonk', 0.95, { wait: 0.16 });
+  setBubble(q.id, BONK_REACT[Math.floor(Math.random() * BONK_REACT.length)], 1.4);
+  setBubble(p.id, Math.random() < 0.5 ? '😆' : '😝', 1.2);
+  const hy = (q.sit ? q.sit.y + 0.9 : (state.insideHouse || state.insideMuseum || state.insideShop ? 0 : groundHeightAt(q.x, q.z)) + 1.9);
+  spawnBurst(q.x, hy, q.z, 0xffe27a, 7);
+  sfxBoth('bonk');
+  BUGNET.hits += 1;
+  if (still) return;
+  // 밀려나기는 그 사람을 조종하는 기기에서
+  if (isOnline() && q.id !== LOCAL_PID) { if (isHost()) netFx({ k: 'bonk', pid: q.id, dx, dz }); }
+  else bonkKnock(q.id, dx, dz);
+}
+function bonkKnock(pid, dx, dz) {
+  BUGNET.knock[pid] = { dx, dz, t: 0, wait: 0.16, dur: 0.22 };
+}
+
+// ---------------------------------------------------------------- 매 프레임: 밀려나기 · 손에 든 잠자리채
+function tickBugNet(dt) {
+  if (!players) return;
+  players.forEach((p) => {
+    const k = BUGNET.knock[p.id];
+    if (k) {
+      k.t += dt;
+      if (k.t > k.wait) {
+        const f = Math.min(dt, Math.max(0, k.wait + k.dur - (k.t - dt))) / k.dur;
+        const nx = p.x + k.dx * f, nz = p.z + k.dz * f;
+        const indoor = state.insideHouse || state.insideMuseum || state.insideShop;
+        if (!p.sit && !indoor && !isWater(nx, nz) && !isBlocked(nx, nz, 0.3)) { p.x = nx; p.z = nz; }
+      }
+      if (k.t > k.wait + k.dur) BUGNET.knock[p.id] = null;
+    }
+    updateNetProp(p);
+  });
+}
+function buildNetProp() {
+  const g = new THREE.Group();
+  const wood = makeMat(0xd8b07a);
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 1.15, 6), wood);
+  rod.position.y = -0.45; // 손 → 아래(-y)로 뻗고, 바깥 그룹이 앞쪽 위로 돌려 줌
+  const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.022, 6, 18), makeMat(0x7a5232));
+  hoop.position.y = -1.265; // 고리 면이 막대와 나란함 (라켓처럼)
+  // 망: 고리 아래로 늘어진 반투명 주머니
+  const bag = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.42, 12, 1, true), makeMat(0xfdfbf3, { transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
+  bag.position.set(0, -1.265, -0.21); bag.rotation.x = -Math.PI / 2;
+  g.add(rod, hoop, bag);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+// 오른팔 관절 위치 · 손 위치(관절에서 가장 먼 점)를 캐릭터 기준으로 찾아 둠
+function netArmInfo(p) {
+  const rig = p.actorRig, j = rig && rig.joints.armR;
+  if (!j) return null;
+  const body = rig.body;
+  body.updateMatrixWorld(true);
+  const P = body.worldToLocal(j.obj.getWorldPosition(new THREE.Vector3()));
+  let far = null, fd = 0;
+  const consider = (v) => { const l = body.worldToLocal(v.clone()); const dd = l.distanceTo(P); if (dd > fd) { fd = dd; far = l; } };
+  j.obj.traverse((o) => {
+    if (o === j.obj) return;
+    consider(o.getWorldPosition(new THREE.Vector3()));
+    if (o.isMesh && !o.isSkinnedMesh && o.geometry) {
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox;
+      [[b.min.x, b.min.y, b.min.z], [b.max.x, b.min.y, b.max.z], [b.min.x, b.max.y, b.max.z], [b.max.x, b.max.y, b.min.z]].forEach(([x, y, z]) => consider(o.localToWorld(new THREE.Vector3(x, y, z))));
+    }
+  });
+  const ws = body.getWorldScale(new THREE.Vector3()).x / Math.max(1e-6, p.group.getWorldScale(new THREE.Vector3()).x);
+  let H = far ? far.sub(P) : new THREE.Vector3(0, -0.42 / ws, 0);
+  // 지금 팔이 돌아가 있으면 기본 자세 기준으로 되돌림
+  const pr = rig.pose.armR;
+  H.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(pr.x, pr.y, pr.z)).invert());
+  if (H.length() * ws > 1.2 || H.length() * ws < 0.12) H = new THREE.Vector3(0, -0.42 / ws, 0);
+  return { P, H, ws };
+}
+function updateNetProp(p) {
+  const show = holdsNet(p) && p.visible && p.group.visible && !p.fishing && !(p.sit && p.sit.lie) && !(p.link && p.link.type === 'carry');
+  let N = BUGNET.props[p.id];
+  if (!show) { if (N) N.arm.visible = false; return; }
+  if (!N) {
+    const info = netArmInfo(p);
+    if (!info) return;
+    const arm = new THREE.Group(); arm.position.copy(info.P);
+    const hand = new THREE.Group(); hand.position.copy(info.H);
+    const rodG = new THREE.Group(); rodG.rotation.x = -(Math.PI / 2 + 0.5); rodG.scale.setScalar(1 / info.ws);
+    rodG.add(buildNetProp());
+    hand.add(rodG); arm.add(hand);
+    p.actorRig.body.add(arm);
+    N = BUGNET.props[p.id] = { arm };
+  }
+  N.arm.visible = true;
+  const pr = p.actorRig.pose.armR;
+  N.arm.rotation.set(pr.x, pr.y, pr.z);
 }
 
 // ---- src/systems/mail.js ----
@@ -17528,6 +17706,7 @@ function netOnFx(f) {
     else if (f.k === 'anim') { const pl = players[f.pid - 1]; if (pl) NET.orig.playAnim(pl, f.type, f.dur, f.extra); }
     else if (f.k === 'bubble') NET.orig.setBubble(f.pid, f.text, f.sec);
     else if (f.k === 'catch') showCatchFish(f.pid, f.color, f.len);
+    else if (f.k === 'bonk') { if (f.pid === LOCAL_PID) bonkKnock(f.pid, f.dx, f.dz); }
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
@@ -17616,6 +17795,7 @@ function netInstallGuestHooks() {
   fwd('performAction', (p) => {
     if (!p || p.id !== 2) return;
     if (tryWishAction(p)) return; // 소원은 내 화면의 별똥별로 판단, 횟수는 방장에게
+    if (holdsNet(p) && !p.sit && !p.fishing) { netRpc('act'); return; } // 잠자리채는 방장이 판정
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
     if (!p.fishing && tryWatchAction(p)) return; // 리모컨 창도 내 기기에서 (명령은 방장에게)
