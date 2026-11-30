@@ -1,0 +1,349 @@
+
+function getContextPrompt(p) {
+  if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : '낚싯대 거두기';
+  if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
+  if (state.insideMuseum) {
+    const rm = state.museumRoom || 'lobby';
+    if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z + 5.2) < 1.9) {
+      return rm === 'lobby' ? '마을로 나가기' : '로비로 돌아가기';
+    }
+    if (rm === 'lobby') {
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z - 1.2) < 2.4) return '박물관 기증 & 도감 열기';
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 4.6, MUSEUM_ORIGIN.z - 5.2) < 1.8) return '물고기 전시실 들어가기';
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z - 5.2) < 1.8) return '화석·자연 전시실 들어가기';
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x + 4.6, MUSEUM_ORIGIN.z - 5.2) < 1.8) return '명화 전시실 들어가기';
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 6.8, MUSEUM_ORIGIN.z - 3.5) < 2.1) return '2층 천문대 올라가기';
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x + 6.8, MUSEUM_ORIGIN.z - 3.5) < 2.1) return '지하 카페 내려가기';
+    } else if (rm === 'cafe') {
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 2.6, MUSEUM_ORIGIN.z - 1.5) < 2.4) return '사이폰 커피 마시기 (200벨)';
+    } else if (rm === 'astro') {
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z - 1.2) < 2.5) return '천체 망원경으로 별자리 보기';
+    }
+    return '';
+  }
+  if (dist2D(p.x, p.z, LANDMARKS.shop.doorX, LANDMARKS.shop.doorZ) < 2.8) return '상점 들어가기';
+  if (dist2D(p.x, p.z, LANDMARKS.museum.doorX, LANDMARKS.museum.doorZ) < 2.9) return '박물관 들어가기';
+  for (const fs of state.fossilSpots) { if (!fs.dug && dist2D(p.x, p.z, fs.x, fs.z) < 1.9) return '화석 발굴하기'; }
+  if (state.insideHouse) {
+    const half = getHouseRoomSize(state.houses[state.insideHouse]) / 2;
+    if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) return '마을로 나가기';
+    if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) return '침대에서 휴식 (다음 날)';
+    if (state.tool === 'decor') {
+      const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
+      const lx = (p.x + fx * 1.6) - INTERIOR_ORIGIN.x;
+      const lz = (p.z + fz * 1.6) - INTERIOR_ORIGIN.z;
+      const hList = state.houses[state.insideHouse].furniture;
+      const nearIn = hList.find((f) => dist2D(lx, lz, f.x, f.z) < 1.25);
+      if (nearIn) return `${FURNITURE_CATALOG[nearIn.type].name} 가방에 회수`;
+      return `${FURNITURE_CATALOG[state.selectedFurniture].name} 실내 배치 (R 회전)`;
+    }
+    return '주머니에서 가구를 꺼내 실내 꾸미기';
+  }
+  if (dist2D(p.x, p.z, LANDMARKS.house1P.doorX, LANDMARKS.house1P.doorZ) < 2.6) return '1P 집 들어가기 (집꾸미기)';
+  if (dist2D(p.x, p.z, LANDMARKS.house2P.doorX, LANDMARKS.house2P.doorZ) < 2.6) return '2P 집 들어가기 (집꾸미기)';
+
+  { const rf = getFacingRock(p); if (rf) return rf.label; }
+  // Nearby dropped leaf/item
+  const nearDrop = state.droppedItems.find((d) => dist2D(p.x, p.z, d.x, d.z) < 1.85);
+  if (nearDrop) return `${nearDrop.label} 줍기`;
+
+  for (const s of state.shells) {
+    if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) return '조개 줍기 (+25벨)';
+  }
+  { const dt = getDailyTarget(p); if (dt) return dt.label; }
+
+  const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
+  const tx = p.x + fx * 1.65, tz = p.z + fz * 1.65;
+  const gx = Math.round(tx / TILE_SIZE), gz = Math.round(tz / TILE_SIZE);
+  const plot = state.plots.get(`${gx},${gz}`);
+
+  if (plot && plot.cropId && plot.stage >= CROPS[plot.cropId].days) return `${CROPS[plot.cropId].name} 수확하기`;
+  if (state.tool === 'hoe') return '밭 갈기';
+  if (state.tool === 'seed') return `${CROPS[state.selectedSeed].name} 씨앗 심기`;
+  if (state.tool === 'water') return '작물에 물 주기';
+  if (state.tool === 'fish') return getWaterZoneNearby(p.x, p.z, fx, fz) ? '낚시 찌 던지기' : '물가로 다가가세요';
+  if (state.tool === 'decor') {
+    const nearF = state.placedFurniture.find((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
+    if (nearF) return `${FURNITURE_CATALOG[nearF.type].name} 가방에 회수`;
+    return `${FURNITURE_CATALOG[state.selectedFurniture].name} 배치 (R 회전)`;
+  }
+  return '';
+}
+
+function addHarvestItem(id, name, icon, price) {
+  if (!state.inventory.harvest[id]) state.inventory.harvest[id] = { id, name, icon, price, count: 0 };
+  state.inventory.harvest[id].count += 1;
+}
+
+function performAction(p) {
+  ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
+  if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
+  // 1. Fishing reel-in
+  if (p.fishing) {
+    if (p.fishing.state === 'bite') {
+      const zone = p.fishing.zone;
+      const pool = FISH_LIST.filter((f) => f.zone === zone || f.zone === 'any');
+      const totalW = pool.reduce((a, b) => a + b.weight, 0);
+      let roll = Math.random() * totalW;
+      let caught = pool[0];
+      for (const f of pool) { roll -= f.weight; if (roll <= 0) { caught = f; break; } }
+      addHarvestItem('fish_' + caught.id, caught.name, caught.icon, caught.price);
+      bondTogether(p);
+      SFX.catchFish();
+      spawnBurst(p.fishing.tx, 0.5, p.fishing.tz, 0x8be0ff, 12);
+      showToast(`🎣 ${caught.icon} ${caught.name}을(를) 낚았습니다! (가방에 보관됨)`);
+    } else {
+      showToast('낚싯대를 거두었습니다.');
+    }
+    p.fishing = null; p.bobber.visible = false;
+    document.getElementById('fish-alert').classList.remove('show');
+    return;
+  }
+
+  // 1.5 상점 실내
+  if (state.insideShop) { performShopAction(p); return; }
+
+  // 2. Shop Door
+  if (state.insideMuseum) {
+    const rm = state.museumRoom || 'lobby';
+    if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z + 5.2) < 1.9) {
+      if (rm === 'lobby') exitMuseum(); else switchMuseumRoom('lobby');
+      return;
+    }
+    if (rm === 'lobby') {
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z - 1.2) < 2.4) { openMuseumModal(); return; }
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 4.6, MUSEUM_ORIGIN.z - 5.2) < 1.8) { switchMuseumRoom('fish'); return; }
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z - 5.2) < 1.8) { switchMuseumRoom('fossil'); return; }
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x + 4.6, MUSEUM_ORIGIN.z - 5.2) < 1.8) { switchMuseumRoom('art'); return; }
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 6.8, MUSEUM_ORIGIN.z - 3.5) < 2.1) { switchMuseumRoom('astro'); return; }
+      if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x + 6.8, MUSEUM_ORIGIN.z - 3.5) < 2.1) { switchMuseumRoom('cafe'); return; }
+    } else if (rm === 'cafe' && dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 2.6, MUSEUM_ORIGIN.z - 1.5) < 2.4) {
+      if (state.bells < 200) { showToast('☕ 커피 한 잔은 200벨입니다!'); return; }
+      state.bells -= 200; updateHUD(); saveGame(); SFX.coin();
+      showToast('☕ 따뜻한 비둘기 둥지 블렌드 커피를 마셨습니다! 기분이 포근해집니다.');
+      return;
+    } else if (rm === 'astro' && dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z - 1.2) < 2.5) {
+      SFX.harvest();
+      showToast('🔭 망원경 너머로 반짝이는 밤하늘의 별자리가 보입니다!');
+      return;
+    }
+    showToast('안내 데스크에서 기증하거나 상단 바·아치문을 통해 각 전시실로 이동할 수 있어요.');
+    return;
+  }
+  if (dist2D(p.x, p.z, LANDMARKS.shop.doorX, LANDMARKS.shop.doorZ) < 2.8) { enterShop(); return; }
+  if (dist2D(p.x, p.z, LANDMARKS.museum.doorX, LANDMARKS.museum.doorZ) < 2.9) { enterMuseum(); return; }
+
+  // 2.5 Inside House Interactions (Exit, Bed Rest, Indoor Decorating)
+  if (state.insideHouse) {
+    const half = getHouseRoomSize(state.houses[state.insideHouse]) / 2;
+    if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) { exitHouse(); return; }
+    if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) { advanceDay(); saveGame(); return; }
+    if (state.tool === 'decor') {
+      const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
+      const lx = Math.round((p.x + fx * 1.6) - INTERIOR_ORIGIN.x);
+      const lz = Math.round((p.z + fz * 1.6) - INTERIOR_ORIGIN.z);
+      const h = state.houses[state.insideHouse];
+      const idx = h.furniture.findIndex((f) => dist2D(lx, lz, f.x, f.z) < 1.25);
+      if (idx >= 0) {
+        const removed = h.furniture.splice(idx, 1)[0];
+        if (removed.mesh) { scene.remove(removed.mesh); disposeGeometries(removed.mesh); }
+        state.inventory.furniture[removed.type] = (state.inventory.furniture[removed.type] || 0) + 1;
+        SFX.place();
+        showToast(`📦 ${FURNITURE_CATALOG[removed.type].name}을(를) 가방에 회수했습니다.`);
+        document.getElementById('hra-score').textContent = `⭐ ${computeInteriorScore(h)}점`;
+        renderSubBar(); saveGame(); return;
+      }
+      const fType = state.selectedFurniture;
+      if ((state.inventory.furniture[fType] || 0) <= 0) {
+        showToast('보유한 가구가 없습니다! 마을 상점에서 구매해 보세요.');
+        return;
+      }
+      const lim = Math.floor(half) - 1;
+      if (lx < -lim || lx > lim || lz < -lim || lz > lim - 1) {
+        showToast('벽이나 현관 매트 위에는 배치할 수 없습니다.');
+        return;
+      }
+      const mesh = buildFurnitureMesh(fType);
+      mesh.position.set(INTERIOR_ORIGIN.x + lx, 0, INTERIOR_ORIGIN.z + lz);
+      mesh.rotation.y = state.decorRotation;
+      scene.add(mesh);
+      const entry = { id: Date.now() + Math.random(), type: fType, x: lx, z: lz, rot: state.decorRotation, mesh };
+      h.furniture.push(entry);
+      state.indoorMeshes.push(mesh);
+      state.inventory.furniture[fType] -= 1;
+      p.swingTimer = 0.25;
+      SFX.place();
+      spawnBurst(INTERIOR_ORIGIN.x + lx, 0.5, INTERIOR_ORIGIN.z + lz, 0xfff0b5, 8);
+      showToast(`✨ ${FURNITURE_CATALOG[fType].name}을(를) 실내에 배치했습니다!`);
+      document.getElementById('hra-score').textContent = `⭐ ${computeInteriorScore(h)}점`;
+      renderSubBar(); saveGame(); return;
+    }
+    showToast('실내에서는 주머니에서 가구를 꺼내 배치하거나 침대에서 쉴 수 있어요.');
+    return;
+  }
+
+  // 3. House Doors -> Enter House Interior!
+  if (dist2D(p.x, p.z, LANDMARKS.house1P.doorX, LANDMARKS.house1P.doorZ) < 2.6) { enterHouse('1P'); return; }
+  if (dist2D(p.x, p.z, LANDMARKS.house2P.doorX, LANDMARKS.house2P.doorZ) < 2.6) { enterHouse('2P'); return; }
+
+  // 4. Pick up Dropped Leaf / Item into Bag
+  { const rf = getFacingRock(p); if (rf) { performDaily(p, rf); return; } }
+  const dropIdx = state.droppedItems.findIndex((d) => dist2D(p.x, p.z, d.x, d.z) < 1.85);
+  if (dropIdx >= 0) {
+    const d = state.droppedItems.splice(dropIdx, 1)[0];
+    scene.remove(d.mesh);
+    disposeGeometries(d.mesh);
+    if (d.category === 'furniture') state.inventory.furniture[d.itemId] = (state.inventory.furniture[d.itemId] || 0) + 1;
+    else if (d.category === 'seed') state.inventory.seeds[d.itemId] = (state.inventory.seeds[d.itemId] || 0) + 1;
+    else if (d.customItemObj && d.customItemObj.bells) { state.bells += d.customItemObj.bells; updateHUD(); SFX.coin(); }
+    else if (d.customItemObj) addHarvestItem(d.customItemObj.id, d.customItemObj.name, d.customItemObj.icon, d.customItemObj.price);
+    p.swingTimer = 0.24;
+    SFX.pickup();
+    saveGame();
+    spawnBurst(d.x, 0.35, d.z, 0x7be07e, 8);
+    showToast(`🎒 ${d.label}을(를) 가방에 넣었습니다!`);
+    renderSubBar();
+    return;
+  }
+
+  // 5. Collectible Beach Shells
+  for (const s of state.shells) {
+    if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) {
+      s.collected = true; s.mesh.visible = false;
+      state.bells += 25;
+      addHarvestItem('shell_pearl', '해변 조개', '🦪', 45);
+      SFX.coin();
+      spawnBurst(s.x, 0.2, s.z, 0xffe066, 8);
+      showToast('🐚 예쁜 조개를 주웠습니다! (+25벨)');
+      updateHUD(); saveGame();
+      return;
+    }
+  }
+  for (const fs of state.fossilSpots) {
+    if (!fs.dug && dist2D(p.x, p.z, fs.x, fs.z) < 1.9) {
+      fs.dug = true; fs.mesh.visible = false;
+      addHarvestItem('fossil_' + fs.fossil.id, fs.fossil.name, fs.fossil.icon, fs.fossil.price);
+      p.swingTimer = 0.28; SFX.harvest();
+      spawnBurst(fs.x, 0.3, fs.z, 0xd4a96a, 10);
+      showToast(`🦴 ${fs.fossil.icon} ${fs.fossil.name}을(를) 발굴했습니다! 박물관에 기증해 보세요.`);
+      saveGame(); return;
+    }
+  }
+  { const dt = getDailyTarget(p); if (dt) { performDaily(p, dt); return; } }
+
+  const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
+  const tx = p.x + fx * 1.65, tz = p.z + fz * 1.65;
+  const gx = Math.round(tx / TILE_SIZE), gz = Math.round(tz / TILE_SIZE);
+  const key = `${gx},${gz}`;
+  const plot = state.plots.get(key);
+
+  // 6. Harvest Ready Crop
+  if (plot && plot.cropId && plot.stage >= CROPS[plot.cropId].days) {
+    const def = CROPS[plot.cropId];
+    addHarvestItem('crop_' + def.id, def.name, def.icon, def.sellPrice);
+    bondTogether(p);
+    createOrUpdatePlot(gx, gz, null, 0, false);
+    p.swingTimer = 0.28;
+    SFX.harvest();
+    spawnBurst(gx * TILE_SIZE, 0.5, gz * TILE_SIZE, def.color, 10);
+    showToast(`🧺 ${def.icon} ${def.name}을(를) 수확해 가방에 넣었습니다!`);
+    updateHUD();
+    return;
+  }
+
+  // 7. Tools
+  if (state.tool === 'hoe') {
+    if (plot) { showToast('이미 갈아놓은 밭입니다.'); return; }
+    if (!canFarmAt(gx, gz)) { showToast('이곳은 밭을 갈 수 없는 구역입니다.'); return; }
+    createOrUpdatePlot(gx, gz, null, 0, false);
+    p.swingTimer = 0.28; SFX.till();
+    spawnBurst(gx * TILE_SIZE, 0.2, gz * TILE_SIZE, 0x8b5a34, 8); saveGame();
+    return;
+  }
+
+  if (state.tool === 'seed') {
+    const seedId = state.selectedSeed;
+    if ((state.inventory.seeds[seedId] || 0) <= 0) { showToast('씨앗이 부족합니다! 상점에서 구매해 주세요.'); return; }
+    if (!plot) {
+      if (!canFarmAt(gx, gz)) { showToast('잔디밭에서 시도하거나 괭이(1번)로 먼저 밭을 갈아주세요.'); return; }
+      createOrUpdatePlot(gx, gz, null, 0, false);
+    }
+    const curPlot = state.plots.get(key);
+    if (curPlot.cropId) { showToast('이미 작물이 심어져 있습니다.'); return; }
+    state.inventory.seeds[seedId] -= 1;
+    createOrUpdatePlot(gx, gz, seedId, 0, curPlot.watered);
+    p.swingTimer = 0.28; SFX.plant();
+    spawnBurst(gx * TILE_SIZE, 0.25, gz * TILE_SIZE, 0x7cd44a, 7);
+    renderSubBar(); saveGame();
+    return;
+  }
+
+  if (state.tool === 'water') {
+    if (!plot) { showToast('갈아놓은 밭 앞에서 물을 뿌려주세요.'); return; }
+    createOrUpdatePlot(gx, gz, plot.cropId, plot.stage, true);
+    p.swingTimer = 0.28; SFX.water();
+    spawnBurst(gx * TILE_SIZE, 0.45, gz * TILE_SIZE, 0x5cc9ff, 10); saveGame();
+    return;
+  }
+
+  if (state.tool === 'fish') {
+    const w = getWaterZoneNearby(p.x, p.z, fx, fz);
+    if (!w) { showToast('강·연못·바다(또는 부두 끝)를 바라보고 낚싯대를 던져주세요!'); return; }
+    p.swingTimer = 0.28; SFX.cast();
+    p.fishing = { state: 'waiting', timer: 1.5 + Math.random() * 2.3, zone: w.zone, tx: w.tx, tz: w.tz };
+    p.bobber.position.set(w.tx, w.zone === 'ocean' ? -0.35 : w.zone === 'river' ? RIVER_Y + 0.05 : 0.08, w.tz);
+    p.bobber.visible = true;
+    spawnBurst(w.tx, 0.2, w.tz, 0x9ce2ff, 6);
+    showToast('🎣 찌를 던졌습니다! 입질이 오면 다시 누르세요.');
+    return;
+  }
+
+  if (state.tool === 'decor') {
+    const idx = state.placedFurniture.findIndex((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
+    if (idx >= 0) {
+      const removed = state.placedFurniture.splice(idx, 1)[0];
+      scene.remove(removed.mesh);
+      disposeGeometries(removed.mesh);
+      state.inventory.furniture[removed.type] = (state.inventory.furniture[removed.type] || 0) + 1;
+      SFX.pickup();
+      showToast(`🍃 ${FURNITURE_CATALOG[removed.type].name}을(를) 가방에 회수했습니다.`);
+      renderSubBar();
+      return;
+    }
+    const fType = state.selectedFurniture;
+    if ((state.inventory.furniture[fType] || 0) <= 0) { showToast('보유한 가구가 없습니다! 남서쪽 상점에서 구매해 보세요.'); return; }
+    const px = Math.round(tx), pz = Math.round(tz);
+    if (isWater(px, pz) || isBlocked(px, pz, 0.35)) { showToast('이 위치에는 가구를 배치할 수 없습니다.'); return; }
+    const mesh = buildFurnitureMesh(fType);
+    mesh.position.set(px, groundHeightAt(px, pz), pz);
+    mesh.rotation.y = state.decorRotation;
+    scene.add(mesh);
+    state.placedFurniture.push({ id: Date.now() + Math.random(), type: fType, x: px, z: pz, rot: state.decorRotation, mesh });
+    state.inventory.furniture[fType] -= 1;
+    p.swingTimer = 0.25; SFX.place();
+    spawnBurst(px, 0.5, pz, 0xfff0b5, 8);
+    showToast(`✨ ${FURNITURE_CATALOG[fType].name}을(를) 배치했습니다!`);
+    renderSubBar(); saveGame();
+  }
+}
+
+function advanceDay() {
+  state.day += 1;
+  state.timeIndex = 0;
+  applyTimeMode();
+  let grownCount = 0;
+  state.plots.forEach((plot) => {
+    if (plot.cropId && plot.watered) {
+      const maxStage = CROPS[plot.cropId].days;
+      if (plot.stage < maxStage) { plot.stage += 1; grownCount += 1; }
+    }
+    createOrUpdatePlot(plot.gx, plot.gz, plot.cropId, plot.stage, false);
+  });
+  state.shells.forEach((s) => { s.collected = false; s.mesh.visible = true; });
+  spawnFossilSpots();
+  dailyNewDay();
+  SFX.harvest();
+  showToast(`🌅 ${state.day}일차 아침이 밝았습니다! (자란 작물 ${grownCount}개)`);
+  updateHUD();
+  saveGame();
+}

@@ -1,0 +1,447 @@
+// ============================================================================
+// 11. POCKET / BAG MODAL, LEAF TOGGLE, SHOP MODAL & MINIMAP
+// ============================================================================
+function toggleLeafFurnitureMode() {
+  state.leafFurnitureMode = !state.leafFurnitureMode;
+  const label = state.leafFurnitureMode ? '🍃 가구: 나뭇잎' : '🪑 가구: 실제 아이콘';
+  document.getElementById('btn-leaf-mode').textContent = label;
+  document.getElementById('btn-bag-leaf-toggle').textContent = state.leafFurnitureMode ? '🍃 나뭇잎 표시 ON' : '🪑 가구 아이콘 ON';
+  document.getElementById('decor-tool-icon').textContent = state.leafFurnitureMode ? '🍃' : '🪑';
+  refreshDroppedFurnitureVisuals();
+  renderSubBar();
+  if (document.getElementById('bag-modal').classList.contains('show')) renderBag();
+  if (document.getElementById('shop-modal').classList.contains('show')) renderShop();
+  SFX.ui();
+  showToast(state.leafFurnitureMode ? '🍃 가구가 동물의숲 나뭇잎 형태로 표시됩니다.' : '🪑 가구가 실제 가구 아이콘으로 표시됩니다.');
+}
+
+// ============================================================================
+// [UI] 주머니 — 도구·씨앗·가구·수확물을 한 곳에 (동물의숲 스타일 40칸)
+// ============================================================================
+const POCKET_SLOTS = 40;
+let POCKET_COLS = 10; // 좁은 화면에선 8열 (renderBag에서 갱신)
+const TOOL_ITEMS = [
+  { id: 'hoe', name: '괭이', icon: '⛏️', desc: '밭을 갈아요' },
+  { id: 'water', name: '물뿌리개', icon: '💧', desc: '작물에 물을 줘요' },
+  { id: 'fish', name: '낚싯대', icon: '🎣', desc: '강·연못·바다에서 낚시' }
+];
+const pocketUI = { mode: 'normal', cursor: 0, menuOpen: false, menuIdx: 0, picked: new Set() };
+
+function sellPriceOf(e) {
+  if (e.category === 'harvest') return e.itemObj.price;
+  if (e.category === 'furniture') return Math.round(FURNITURE_CATALOG[e.itemId].price / 2 / 10) * 10;
+  if (e.category === 'seed') return Math.round(CROPS[e.itemId].seedPrice / 2);
+  return 0;
+}
+
+function getBagEntries() {
+  const list = [];
+  TOOL_ITEMS.forEach((t) => list.push({ key: 'tool:' + t.id, category: 'tool', itemId: t.id, name: t.name, icon: t.icon, count: 1, desc: t.desc }));
+  Object.values(CROPS).forEach((c) => {
+    const cnt = state.inventory.seeds[c.id] || 0;
+    if (cnt > 0) list.push({ key: 'seed:' + c.id, category: 'seed', itemId: c.id, name: c.name + ' 씨앗', icon: c.icon, count: cnt, desc: `${c.days}일 뒤 수확 · ${c.sellPrice}벨`, badge: '🌱' });
+  });
+  Object.values(FURNITURE_CATALOG).forEach((f) => {
+    const cnt = state.inventory.furniture[f.id] || 0;
+    if (cnt > 0) list.push({
+      key: 'furn:' + f.id, category: 'furniture', itemId: f.id, name: f.name, count: cnt, desc: f.desc,
+      icon: state.leafFurnitureMode ? '🍃' : f.icon, badge: state.leafFurnitureMode ? f.icon : ''
+    });
+  });
+  Object.values(state.inventory.harvest).forEach((it) => {
+    if (it.count > 0) list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: `개당 ${it.price}벨` });
+  });
+  return list.slice(0, POCKET_SLOTS);
+}
+
+function isEquipped(e) {
+  if (e.category === 'tool') return state.tool === e.itemId;
+  if (e.category === 'seed') return state.tool === 'seed' && state.selectedSeed === e.itemId;
+  if (e.category === 'furniture') return state.tool === 'decor' && state.selectedFurniture === e.itemId;
+  return false;
+}
+
+function openBagModal(mode, pid) {
+  pocketUI.pid = pid || 1;
+  ACTIVE_PID = pocketUI.pid;
+  pocketUI.mode = mode === 'sell' ? 'sell' : mode === 'gift' ? 'gift' : 'normal';
+  const owner = document.getElementById('pocket-owner');
+  owner.textContent = pocketUI.mode === 'gift' ? `${pocketUI.pid}P → ${otherPid(pocketUI.pid)}P 선물` : `${pocketUI.pid}P 주머니`;
+  owner.classList.toggle('p2', pocketUI.pid === 2);
+  owner.style.display = state.coop ? '' : 'none';
+  pocketUI.menuOpen = false;
+  pocketUI.picked = new Set();
+  // 커서는 지금 들고 있는 것에서 시작
+  const entries = getBagEntries();
+  const eq = entries.findIndex(isEquipped);
+  pocketUI.cursor = pocketUI.mode !== 'normal' ? Math.max(0, entries.findIndex((e) => e.category !== 'tool')) : Math.max(0, eq);
+  document.getElementById('bag-modal').classList.add('show');
+  renderBag();
+  SFX.ui();
+}
+function closeBagModal() {
+  pocketUI.menuOpen = false;
+  document.getElementById('bag-modal').classList.remove('show');
+}
+
+function pocketActions(e) {
+  const acts = [];
+  if (pocketUI.mode === 'sell') return acts;
+  if (pocketUI.mode === 'gift') {
+    if (e.category !== 'tool') acts.push({ label: '🎁 선물로 포장해서 주기', run: () => { if (wrapGift(pocketUI.pid, e)) closeBagModal(); else { pocketUI.menuOpen = false; renderBag(); } } });
+    acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });
+    return acts;
+  }
+  if (e.category === 'tool') {
+    if (isEquipped(e)) acts.push({ label: '집어넣기', run: () => { selectTool('none'); closeBagModal(); } });
+    else acts.push({ label: '손에 들기', run: () => { selectTool(e.itemId); closeBagModal(); } });
+  } else if (e.category === 'seed') {
+    acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (심기)', run: () => {
+      if (isEquipped(e)) selectTool('none'); else { state.selectedSeed = e.itemId; selectTool('seed'); }
+      closeBagModal();
+    } });
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
+  } else if (e.category === 'furniture') {
+    acts.push({ label: isEquipped(e) ? '집어넣기' : '꺼내서 놓기', run: () => {
+      if (isEquipped(e)) { selectTool('none'); closeBagModal(); return; }
+      state.selectedFurniture = e.itemId; selectTool('decor'); closeBagModal();
+      showToast(`🪑 ${e.name}: 놓을 곳 앞에서 E · R로 회전`);
+    } });
+    acts.push({ label: state.leafFurnitureMode ? '나뭇잎으로 내려놓기' : '바닥에 내려놓기', run: () => dropPocketItem(e) });
+  } else {
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
+  }
+  acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });
+  return acts;
+}
+
+function dropPocketItem(sel) {
+  const p1 = players[0];
+  if (!p1) return;
+  const dx = p1.x + Math.sin(p1.rotY) * 1.4;
+  const dz = p1.z + Math.cos(p1.rotY) * 1.4;
+  if (state.insideShop || state.insideMuseum || state.insideHouse || isWater(dx, dz) || isBlocked(dx, dz, 0.25)) {
+    showToast('여기에는 내려놓을 수 없어요!');
+    pocketUI.menuOpen = false; renderBag();
+    return;
+  }
+  if (sel.category === 'furniture') state.inventory.furniture[sel.itemId] -= 1;
+  else if (sel.category === 'seed') state.inventory.seeds[sel.itemId] -= 1;
+  else sel.itemObj.count -= 1;
+  spawnDroppedItem(sel.category, sel.itemId, dx, dz, sel.itemObj);
+  SFX.drop();
+  spawnBurst(dx, 0.3, dz, 0x7be07e, 6);
+  pocketUI.menuOpen = false;
+  renderSubBar(); saveGame();
+  closeBagModal();
+  showToast(`📦 ${sel.name}을(를) 내려놓았어요.`);
+}
+
+function pocketSellTotal(entries) {
+  let t = 0;
+  entries.forEach((e) => { if (pocketUI.picked.has(e.key)) t += sellPriceOf(e) * e.count; });
+  return t;
+}
+
+function confirmPocketSell() {
+  const entries = getBagEntries();
+  const total = pocketSellTotal(entries);
+  if (total <= 0) return;
+  entries.forEach((e) => {
+    if (!pocketUI.picked.has(e.key)) return;
+    if (e.category === 'harvest') e.itemObj.count = 0;
+    else if (e.category === 'furniture') state.inventory.furniture[e.itemId] = 0;
+    else if (e.category === 'seed') state.inventory.seeds[e.itemId] = 0;
+  });
+  ensureShopDay();
+  state.shopToday.soldBells = (state.shopToday.soldBells || 0) + total;
+  state.bells += total;
+  pocketUI.picked = new Set();
+  SFX.coin(); updateHUD(); renderSubBar(); saveGame();
+  if (state.insideShop) spawnBurst(SHOP_ORIGIN.x + 5.6, 1.4, SHOP_ORIGIN.z - 3.6, 0xffd54a, 12);
+  showToast(`💰 ${total.toLocaleString()}벨에 팔았어요!`);
+  renderBag();
+}
+
+function pocketActivate(idx) {
+  const entries = getBagEntries();
+  const e = entries[idx];
+  pocketUI.cursor = idx;
+  if (!e) { pocketUI.menuOpen = false; renderBag(); return; }
+  if (pocketUI.mode === 'gift' && e.category === 'tool') { showToast('도구는 선물할 수 없어요.'); return; }
+  if (pocketUI.mode === 'sell') {
+    if (e.category === 'tool') { showToast('도구는 팔 수 없어요.'); return; }
+    if (pocketUI.picked.has(e.key)) pocketUI.picked.delete(e.key); else pocketUI.picked.add(e.key);
+    SFX.ui(); renderBag(); return;
+  }
+  pocketUI.menuOpen = true; pocketUI.menuIdx = 0;
+  SFX.ui(); renderBag();
+}
+
+function renderBag() {
+  if (typeof NET !== 'undefined' && NET.remote) return;
+  const entries = getBagEntries();
+  const grid = document.getElementById('bag-grid');
+  const menu = document.getElementById('pocket-menu');
+  const nameEl = document.getElementById('pocket-name');
+  const sell = pocketUI.mode === 'sell';
+  pocketUI.cursor = Math.max(0, Math.min(POCKET_SLOTS - 1, pocketUI.cursor));
+  POCKET_COLS = window.innerWidth <= 640 ? 8 : 10;
+  grid.style.gridTemplateColumns = `repeat(${POCKET_COLS}, 1fr)`;
+  grid.innerHTML = '';
+  for (let i = 0; i < POCKET_SLOTS; i++) {
+    const e = entries[i];
+    const slot = document.createElement('button');
+    slot.type = 'button';
+    slot.dataset.idx = i;
+    if (!e) {
+      slot.className = 'p-slot empty' + (pocketUI.cursor === i ? ' cursor' : '');
+      slot.innerHTML = '<span class="p-dot"></span>';
+    } else {
+      const cls = ['p-slot', 'item'];
+      if (pocketUI.cursor === i) cls.push('cursor');
+      if ((sell || pocketUI.mode === 'gift') && e.category === 'tool') cls.push('disabled');
+      if (sell && pocketUI.picked.has(e.key)) cls.push('picked');
+      slot.className = cls.join(' ');
+      slot.innerHTML = `<span class="p-ico">${e.icon}</span>` +
+        (e.count > 1 ? `<span class="p-cnt">${e.count}</span>` : '') +
+        (e.badge && e.category === 'furniture' ? `<span class="p-badge">${e.badge}</span>` : '') +
+        (!sell && isEquipped(e) ? '<span class="p-equip">★</span>' : '');
+      slot.title = e.name;
+    }
+    if (pocketUI.cursor === i) slot.insertAdjacentHTML('beforeend', '<span class="p-hand">👆</span>');
+    slot.addEventListener('mouseenter', () => {
+      if (pocketUI.menuOpen || pocketUI.cursor === i) return;
+      pocketUI.cursor = i; updatePocketName(entries);
+      grid.querySelectorAll('.p-slot').forEach((el) => {
+        el.classList.toggle('cursor', +el.dataset.idx === i);
+        const h = el.querySelector('.p-hand'); if (h) h.remove();
+      });
+      slot.insertAdjacentHTML('beforeend', '<span class="p-hand">👆</span>');
+    });
+    slot.addEventListener('click', (ev) => { ev.stopPropagation(); pocketActivate(i); });
+    grid.appendChild(slot);
+  }
+  updatePocketName(entries);
+
+  // 아이템 메뉴 (말풍선)
+  menu.innerHTML = '';
+  const cur = entries[pocketUI.cursor];
+  if (pocketUI.menuOpen && cur && !sell) {
+    // (선물 모드도 여기서 메뉴를 띄움)
+    const acts = pocketActions(cur);
+    acts.forEach((a, k) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = a.label;
+      if (k === pocketUI.menuIdx) b.classList.add('focus');
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); a.run(); });
+      menu.appendChild(b);
+    });
+    menu.classList.add('show');
+    const slotEl = grid.children[pocketUI.cursor];
+    const blob = document.getElementById('pocket-blob');
+    const br = blob.getBoundingClientRect(), sr = slotEl.getBoundingClientRect();
+    let left = sr.right - br.left + 6, top = sr.top - br.top - 6;
+    if (left + 170 > br.width) left = sr.left - br.left - 160;
+    top = Math.min(top, br.height - acts.length * 40 - 20);
+    menu.style.left = Math.max(8, left) + 'px';
+    menu.style.top = Math.max(8, top) + 'px';
+  } else {
+    menu.classList.remove('show');
+  }
+
+  // 판매 모드 하단
+  const st = document.getElementById('sell-total');
+  const cf = document.getElementById('pocket-confirm');
+  st.classList.toggle('show', sell);
+  cf.classList.toggle('show', sell);
+  document.getElementById('pocket-hint').textContent = sell ? '팔 물건을 눌러 고른 뒤 확인' : pocketUI.mode === 'gift' ? '줄 물건을 골라 주세요' : (pocketUI.pid === 2 ? '방향키·Enter로 고르기 · .로 닫기' : '방향키·E로 고르기 · B로 닫기');
+  if (sell) {
+    ensureShopDay();
+    const total = pocketSellTotal(entries);
+    document.getElementById('sell-sum').textContent = total.toLocaleString();
+    document.getElementById('sell-today').textContent = (state.shopToday.soldBells || 0).toLocaleString();
+    cf.disabled = total <= 0;
+  }
+}
+
+function updatePocketName(entries) {
+  const nameEl = document.getElementById('pocket-name');
+  const e = entries[pocketUI.cursor];
+  if (!e) {
+    if (pocketUI.mode !== 'normal') { nameEl.classList.remove('empty'); nameEl.innerHTML = pocketUI.mode === 'sell' ? '팔 물건을 골라 주세요' : '줄 선물을 골라 주세요'; }
+    else { nameEl.classList.add('empty'); nameEl.innerHTML = '&nbsp;'; }
+    return;
+  }
+  nameEl.classList.remove('empty');
+  let sub = e.desc;
+  if (pocketUI.mode === 'sell') sub = e.category === 'tool' ? '팔 수 없음' : `${sellPriceOf(e)}벨${e.count > 1 ? ` × ${e.count}` : ''}`;
+  nameEl.innerHTML = `${e.name}${e.count > 1 ? ` ×${e.count}` : ''} <span class="pn-sub">${sub}</span>`;
+}
+
+function pocketKey(k) {
+  const entries = getBagEntries();
+  if (pocketUI.menuOpen) {
+    const acts = pocketActions(entries[pocketUI.cursor]);
+    if (k === 'arrowup' || k === 'w') { pocketUI.menuIdx = (pocketUI.menuIdx + acts.length - 1) % acts.length; renderBag(); }
+    else if (k === 'arrowdown' || k === 's') { pocketUI.menuIdx = (pocketUI.menuIdx + 1) % acts.length; renderBag(); }
+    else if (k === 'e' || k === 'enter' || k === ' ') acts[pocketUI.menuIdx].run();
+    else if (k === 'escape' || k === 'q') { pocketUI.menuOpen = false; renderBag(); }
+    return true;
+  }
+  const c = pocketUI.cursor;
+  if (k === 'arrowleft' || k === 'a') pocketUI.cursor = (c + POCKET_SLOTS - 1) % POCKET_SLOTS;
+  else if (k === 'arrowright' || k === 'd') pocketUI.cursor = (c + 1) % POCKET_SLOTS;
+  else if (k === 'arrowup' || k === 'w') pocketUI.cursor = (c + POCKET_SLOTS - POCKET_COLS) % POCKET_SLOTS;
+  else if (k === 'arrowdown' || k === 's') pocketUI.cursor = (c + POCKET_COLS) % POCKET_SLOTS;
+  else if (k === 'e' || k === 'enter' || k === ' ') { pocketActivate(c); return true; }
+  else return false;
+  renderBag();
+  return true;
+}
+
+function updateHUD() {
+  document.getElementById('bells-display').textContent = isOnline()
+    ? state.pdata[LOCAL_PID].bells.toLocaleString()
+    : state.coop
+    ? `1P ${state.pdata[1].bells.toLocaleString()} · 2P ${state.pdata[2].bells.toLocaleString()}`
+    : state.pdata[1].bells.toLocaleString();
+  document.getElementById('day-display').textContent = `${state.day}일차`;
+}
+
+// 하단 '들고 있는 것' 표시 (예전 서브바 자리)
+function renderSubBar() {
+  const LP = isOnline() ? LOCAL_PID : 1;
+  withPid(LP, () => renderHoldingPill(document.getElementById('holding-ico'), document.getElementById('holding-name')));
+  const pill2 = document.getElementById('holding-pill-2');
+  if (pill2) {
+    const show2 = state.coop && !isOnline();
+    pill2.style.display = show2 ? '' : 'none';
+    document.getElementById('btn-pocket-2').style.display = show2 ? '' : 'none';
+    withPid(2, () => renderHoldingPill(document.getElementById('holding-ico-2'), document.getElementById('holding-name-2')));
+  }
+  const rot = document.getElementById('touch-rot');
+  if (rot) rot.style.display = state.pdata[LP].tool === 'decor' ? '' : 'none';
+}
+function renderHoldingPill(ico, nm) {
+  if (!ico || !nm) return;
+  let icon = '✋', name = '빈손', sub = '';
+  const tool = TOOL_ITEMS.find((t) => t.id === state.tool);
+  if (tool) { icon = tool.icon; name = tool.name; }
+  else if (state.tool === 'seed') {
+    const c = CROPS[state.selectedSeed];
+    icon = c.icon; name = c.name + ' 씨앗'; sub = `×${state.inventory.seeds[c.id] || 0}`;
+  } else if (state.tool === 'decor') {
+    const f = FURNITURE_CATALOG[state.selectedFurniture];
+    icon = state.leafFurnitureMode ? '🍃' : getFurnitureIcon(f.id); name = f.name; sub = `×${state.inventory.furniture[f.id] || 0}`;
+  }
+  ico.textContent = icon;
+  nm.innerHTML = name + (sub ? ` <span class="h-sub">${sub}</span>` : '');
+}
+
+function selectTool(tool) {
+  // 씨앗/가구는 가진 것이 있어야 들 수 있음
+  if (tool === 'seed' && !(state.inventory.seeds[state.selectedSeed] > 0)) {
+    const has = Object.keys(CROPS).find((id) => state.inventory.seeds[id] > 0);
+    if (!has) { showToast('씨앗이 없어요. 상점에서 사 오세요!'); return; }
+    state.selectedSeed = has;
+  }
+  if (tool === 'decor' && !(state.inventory.furniture[state.selectedFurniture] > 0)) {
+    const has = Object.keys(FURNITURE_CATALOG).find((id) => state.inventory.furniture[id] > 0);
+    if (has) state.selectedFurniture = has;
+  }
+  state.tool = tool;
+  document.querySelectorAll('.tool-slot').forEach((el) => {
+    el.classList.toggle('active', el.dataset.tool === tool);
+  });
+  renderSubBar();
+  SFX.ui();
+}
+
+function openShopModal() {
+  document.getElementById('shop-modal').classList.add('show');
+  renderShop();
+  SFX.ui();
+}
+function closeShopModal() {
+  document.getElementById('shop-modal').classList.remove('show');
+}
+
+function shopBuy(kind, id) {
+  const price = kind === 'seed' ? CROPS[id].seedPrice : FURNITURE_CATALOG[id].price;
+  if (state.bells < price) { showToast('벨이 부족해요!'); return; }
+  state.bells -= price;
+  const bag = kind === 'seed' ? state.inventory.seeds : state.inventory.furniture;
+  bag[id] = (bag[id] || 0) + 1;
+  SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
+}
+
+function renderShop() {
+  if (typeof NET !== 'undefined' && NET.remote) return;
+  const body = document.getElementById('shop-body');
+  body.innerHTML = '';
+  document.querySelectorAll('[data-shop-tab]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.shopTab === state.shopTab);
+  });
+
+  if (state.shopTab === 'seeds') {
+    Object.values(CROPS).forEach((c) => {
+      const owned = state.inventory.seeds[c.id] || 0;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `
+        <div class="shop-info">
+          <div class="shop-icon">${c.icon}</div>
+          <div>
+            <div class="shop-name">${c.name} 씨앗 <span style="color:#6e5b47;font-size:12px;">(보유 ${owned}개)</span></div>
+            <div class="shop-desc">성장 ${c.days}일 · 수확 판매가 ${c.sellPrice}벨</div>
+          </div>
+        </div>
+        <button class="shop-btn" type="button" ${state.bells < c.seedPrice ? 'disabled' : ''}>${c.seedPrice}벨 구매</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => shopBuy('seed', c.id));
+      body.appendChild(row);
+    });
+  } else if (state.shopTab === 'furniture') {
+    // [2인] 약속의 반지: 호감도 '특별한 사이'부터
+    {
+      const lv = bondLevel();
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.style.background = '#fff4f6';
+      const can = lv >= 4 && !state.bond.couple;
+      row.innerHTML = `
+        <div class="shop-info"><div class="shop-icon">💍</div><div>
+          <div class="shop-name">약속의 반지</div>
+          <div class="shop-desc">${state.bond.couple ? '두 사람은 이미 커플이에요 💕' : lv >= 4 ? '소셜 메뉴의 \'반지 주기\'로 건네요' : '호감도 Lv4 \'특별한 사이\'부터 살 수 있어요'}</div>
+        </div></div>
+        <button class="shop-btn" type="button" ${can && state.bells >= RING_PRICE ? '' : 'disabled'}>${RING_PRICE.toLocaleString()}벨 구매</button>`;
+      row.querySelector('button').addEventListener('click', buyRing);
+      body.appendChild(row);
+    }
+    Object.values(FURNITURE_CATALOG).forEach((f) => {
+      const owned = state.inventory.furniture[f.id] || 0;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `
+        <div class="shop-info">
+          <div class="shop-icon">${getFurnitureIcon(f.id)}</div>
+          <div>
+            <div class="shop-name">${f.name} <span style="color:#6e5b47;font-size:12px;">(보유 ${owned}개)</span></div>
+            <div class="shop-desc">${f.desc}</div>
+          </div>
+        </div>
+        <button class="shop-btn" type="button" ${state.bells < f.price ? 'disabled' : ''}>${f.price}벨 구매</button>
+      `;
+      row.querySelector('button').addEventListener('click', () => shopBuy('furniture', f.id));
+      body.appendChild(row);
+    });
+  } else {
+    body.innerHTML = '<div style="text-align:center;padding:26px 10px;color:#6e5b47;font-weight:700;">팔 물건은 주머니에서 골라요.<br><span style="font-size:12px;font-weight:600;">수확물·물고기는 제값, 가구·씨앗은 절반 값에 팔려요.</span></div>';
+    const b = document.createElement('button');
+    b.className = 'shop-btn'; b.type = 'button'; b.textContent = '🎒 주머니 열어서 팔기';
+    b.style.cssText = 'display:block;margin:0 auto 18px;';
+    b.addEventListener('click', () => { closeShopModal(); openBagModal('sell'); });
+    body.appendChild(b);
+  }
+}
