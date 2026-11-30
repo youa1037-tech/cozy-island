@@ -247,11 +247,7 @@ function netArmInfo(p) {
     }
   });
   const ws = body.getWorldScale(new THREE.Vector3()).x / Math.max(1e-6, p.group.getWorldScale(new THREE.Vector3()).x);
-  let H = far ? far.sub(P) : new THREE.Vector3(0, -0.42 / ws, 0);
-  // 지금 팔이 돌아가 있으면 기본 자세 기준으로 되돌림
-  const pr = rig.pose.armR;
-  H.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(pr.x, pr.y, pr.z)).invert());
-  if (H.length() * ws > 1.2 || H.length() * ws < 0.12) H = new THREE.Vector3(0, -0.42 / ws, 0);
+  const H = new THREE.Vector3(0, -0.36 / ws, 0.03 / ws); // 손 위치: 어깨에서 팔 길이만큼 아래 (두 모델 똑같이)
   return { P, H, ws };
 }
 function updateNetProp(p) {
@@ -261,9 +257,10 @@ function updateNetProp(p) {
   if (!N) {
     const info = netArmInfo(p);
     if (!info) return;
-    const arm = new THREE.Group(); arm.position.copy(info.P);
-    const hand = new THREE.Group(); hand.position.copy(info.H);
-    const rodG = new THREE.Group(); rodG.rotation.x = -(Math.PI / 2 + 0.95); // 막대(-y)를 몸 앞쪽(+z) 위로 눕힘 (손 좌표로 확인함)
+    // 스크린샷으로 확인: 이 모델들은 armR 뼈를 돌리면 화면상 캐릭터의 오른손(몸 기준 −x 쪽)이 움직임 → 그쪽에 붙이고 좌우 회전은 거울로
+    const arm = new THREE.Group(); arm.position.set(-Math.abs(info.P.x), info.P.y, info.P.z);
+    const hand = new THREE.Group(); hand.position.set(-info.H.x, info.H.y, info.H.z);
+    const rodG = new THREE.Group(); rodG.rotation.set(-2.0, 0, -0.45); rodG.scale.setScalar(1 / info.ws); // 막대(-y)를 몸 앞쪽(+z) 위로 눕힘 (손 좌표로 확인함)
     rodG.add(buildNetProp());
     hand.add(rodG); arm.add(hand);
     p.actorRig.body.add(arm);
@@ -271,5 +268,5 @@ function updateNetProp(p) {
   }
   N.arm.visible = true;
   const pr = p.actorRig.pose.armR;
-  N.arm.rotation.set(pr.x, pr.y, pr.z);
+  N.arm.rotation.set(pr.x, -pr.y, -pr.z);
 }

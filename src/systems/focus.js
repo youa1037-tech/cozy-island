@@ -270,14 +270,14 @@ function applyFocusPose(T, p, elapsed) {
   const ph = elapsed + p.id * 1.7;
   if (fp === 'type') {
     T.armL.x = -1.1 + Math.sin(ph * 21) * 0.07; T.armR.x = -1.1 + Math.sin(ph * 23 + 1.3) * 0.07;
-    T.armL.z = -0.18; T.armR.z = 0.18; T.head.x = 0.2;
+    T.armL.z = 0.12; T.armR.z = -0.12; T.head.x = 0.2; T.head.z = Math.sin(ph * 0.4) * 0.04; // 손을 키보드 쪽으로 모음
   } else if (fp === 'write') {
     const scribble = Math.sin(ph * 0.7) > -0.4 ? 1 : 0; // 가끔 펜을 멈춤
     T.armR.x = -0.95 + Math.sin(ph * 9) * 0.05 * scribble; T.armR.z = 0.12 + Math.sin(ph * 13) * 0.06 * scribble;
     T.armL.x = -0.75; T.armL.z = -0.3; T.head.x = 0.3; T.head.z = Math.sin(ph * 0.5) * 0.06;
   } else if (fp === 'read') {
     const flip = (ph % 7) < 0.5;
-    T.armL.x = -1.45; T.armR.x = -1.45; T.armL.z = -0.32; T.armR.z = flip ? -0.1 : 0.32; T.head.x = 0.22;
+    T.armL.x = -1.45; T.armR.x = flip ? -1.7 : -1.45; T.armL.z = 0.28; T.armR.z = flip ? -0.5 : -0.28; T.head.x = 0.22; T.head.y = flip ? 0.1 : 0; // 책을 두 손으로 모아 듦
   } else if (fp === 'rest') {
     const c = ph % 11;
     if (c < 3.5) { // 기지개
@@ -286,7 +286,7 @@ function applyFocusPose(T, p, elapsed) {
       T.head.x = -0.22 * k; T.head.z = Math.sin(c * 2) * 0.08;
     } else { // 차 마시기 (3초마다 한 모금)
       const sip = (c % 3) < 0.9;
-      T.armR.x = sip ? -2.05 : -1.25; T.armR.z = sip ? 0.35 : 0.1;
+      T.armR.x = sip ? -2.05 : -1.25; T.armR.z = sip ? -0.4 : -0.12; // 컵을 입 쪽(안쪽)으로
       T.armL.x = -0.5; T.armL.z = -0.15; T.head.x = sip ? -0.12 : 0.05;
     }
   }
