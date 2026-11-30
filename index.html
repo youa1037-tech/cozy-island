@@ -6071,6 +6071,22 @@ function buildCliffSkins() {
   // 서쪽 · 동쪽
   addCliffSkin('z', -38, -35.5, 23.5, 1, 5.0, { skip: highGround(5.0), baseAt: terrainHeight });
   addCliffSkin('z', 38, -35.5, 23.5, -1, 5.0, { skip: highGround(5.0), baseAt: terrainHeight });
+  // 해변으로 내려가는 양쪽 모서리 절벽 (높이 2.8 블록 + 1.4 디딤 블록)
+  [-1, 1].forEach((sx) => {
+    const sand = (x, z) => groundHeightAt(x, z);
+    const inStep = (x) => Math.abs(x) > 38.25 && Math.abs(x) < 43.75;
+    // 뒤쪽 높은 절벽(높이 5)의 해변 쪽 끝면 (z = 27): 해변 블록 위로 드러난 2.8~5 부분
+    addCliffSkin('x', 27, sx < 0 ? -52 : 38, sx < 0 ? -38 : 52, 1, 5.0, { baseAt: () => 2.8 + 0.3 });
+    // 높은 절벽 옆면의 남은 끝 (x = ±38, z 23.5~27): 해변 블록 위로 드러난 부분
+    addCliffSkin('z', sx * 38, 23.45, 27, -sx, 5.0, { baseAt: (x, z) => z < 24 ? groundHeightAt(x, z) : 2.8 + 0.3 });
+    // 큰 블록: 해변 쪽 옆면(x = ±38) · 바다 쪽 앞면(z = 31)
+    addCliffSkin('z', sx * 38, 23.4, 29.45, -sx, 2.8, { bandH: 0.9, baseAt: sand });
+    addCliffSkin('z', sx * 38, 29.45, 31, -sx, 2.8, { bandH: 0.9, baseAt: () => 1.4 + 0.3 });
+    addCliffSkin('x', 31, sx < 0 ? -47 : 38, sx < 0 ? -38 : 47, 1, 2.8, { bandH: 0.9, baseAt: (x, z) => inStep(x) ? 1.4 + 0.3 : sand(x, z) });
+    // 디딤 블록: 옆면(x = ±38.25) · 앞면(z = 33.5)
+    addCliffSkin('z', sx * 38.25, 29.5, 33.5, -sx, 1.4, { bandH: 0.7, baseAt: sand });
+    addCliffSkin('x', 33.5, sx < 0 ? -43.75 : 38.25, sx < 0 ? -38.25 : 43.75, 1, 1.4, { bandH: 0.7, baseAt: sand });
+  });
   // 언덕 (TERRACES): 마을 쪽으로 드러난 면만
   TERRACES.forEach((t) => {
     const faces = [];
