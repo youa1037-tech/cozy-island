@@ -523,6 +523,7 @@ function renderDeskChip(force) {
   const p = players && players[focusLocalPid() - 1];
   const on = !!(p && p.sit && p.sit.desk) && !title.on;
   chip.style.display = on ? '' : 'none';
+  document.body.classList.toggle('desk-sit', on); // 폰에선 책상에 앉으면 화면 UI를 줄임 (main.css)
   if (!on) { if (document.getElementById('desk-modal').classList.contains('show')) closeDeskModal(); return; }
   const cam = document.getElementById('dc-cam');
   const t = DESK.cam ? '🎥 시점 끄기' : '🎥 책상 시점';

@@ -717,6 +717,15 @@
   @media (max-width: 900px) { #top-stack { top: 64px; } }
   @media (max-width: 640px) { #top-stack { top: 128px; } }
   body.mini-view #top-stack > #toast-wrap { display: flex !important; }
+  /* 폰·태블릿: 작업 책상에 앉으면 책상과 캐릭터가 잘 보이게 UI를 줄임
+     남는 것: 집중 칩 · 책상 칩 · 알림 · '일어나기' 안내(눌러서 일어남) */
+  @media (pointer: coarse), (max-width: 900px) {
+    body.desk-sit .hud-top-left, body.desk-sit .hud-top-right, body.desk-sit .hud-bottom, body.desk-sit #bond-hud,
+    body.desk-sit #net-badge, body.desk-sit .touch-controls .dpad, body.desk-sit #touch-run, body.desk-sit #touch-social, body.desk-sit #touch-rot,
+    body.desk-sit [id^="ptag-"] { opacity: 0 !important; pointer-events: none !important; transition: opacity .35s; }
+    body.desk-sit #top-stack { top: 12px; }
+    body.desk-sit #action-prompt { bottom: 24px; }
+  }
   .ti-seats { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 6px; }
   .save-body { display: flex; flex-direction: column; gap: 8px; }
   #save-text { width: 100%; box-sizing: border-box; font: 11px/1.4 monospace; padding: 8px; border: 2px solid #e2cfa9; border-radius: 10px; background: #fffaf0; color: #4b3a2a; resize: vertical; word-break: break-all; }
