@@ -10,14 +10,7 @@ function buildSignpost(x, z, color) {
   scene.add(g);
 }
 
-function buildRock(x, z, scale) {
-  const r = new THREE.Mesh(new THREE.DodecahedronGeometry(scale || 0.6, 1), surface('bluff',0xadadb7));
-  r.scale.set(1.2, 0.72, 1.0);
-  r.position.set(x, groundHeightAt(x, z) + (scale || 0.6) * 0.32, z);
-  r.castShadow = true; r.receiveShadow = true;
-  scene.add(r);
-  circleColliders.push({ x, z, r: (scale || 0.6) * 0.9 });
-}
+// 바위는 world/cliffs.js
 
 function buildBush(x, z, bloomColor) {
   const g = new THREE.Group();

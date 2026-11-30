@@ -163,32 +163,8 @@ function buildTerraces(addCliffBlock, cliffBodies, rnd, _m) {
   TERRACES.forEach((t) => {
     const w = t.x1 - t.x0, d = t.z1 - t.z0;
     addCliffBlock((t.x0 + t.x1) / 2, (t.z0 + t.z1) / 2, w, t.h, d, true);
-    // 마을 쪽으로 드러난 면(남쪽·동/서쪽)에 바위 덩어리를 붙여 절벽 느낌
-    const faces = [];
-    if (t.z1 < 23) faces.push({ axis: 'x', fixed: t.z1, from: t.x0, to: t.x1, dir: 1 });
-    if (t.x1 < 37) faces.push({ axis: 'z', fixed: t.x1, from: t.z0, to: t.z1, dir: 1 });
-    if (t.x0 > -37) faces.push({ axis: 'z', fixed: t.x0, from: t.z0, to: t.z1, dir: -1 });
-    if (t.z0 > -35) faces.push({ axis: 'x', fixed: t.z0, from: t.x0, to: t.x1, dir: -1 });
-    faces.forEach((f) => {
-      let s = f.from + 0.4;
-      while (s < f.to - 0.4) {
-        const len = 1.2 + rnd() * 2.0;
-        const c = Math.min(f.to - 0.4, s + len / 2);
-        const depth = 0.12 + rnd() * 0.16;
-        const bh = t.h * (0.5 + rnd() * 0.4);
-        const off = f.fixed + f.dir * depth / 2;
-        const bx = f.axis === 'x' ? c : off, bz = f.axis === 'x' ? off : c;
-        // 비탈길·다른 언덕 안쪽에 묻히는 위치는 건너뜀
-        const probeX = f.axis === 'x' ? c : f.fixed + f.dir * 0.3;
-        const probeZ = f.axis === 'x' ? f.fixed + f.dir * 0.3 : c;
-        if (!rampAt(probeX, probeZ) && !rampAt(bx, bz) && terrainHeight(probeX, probeZ) < t.h - 0.5) {
-          const geo = f.axis === 'x' ? new THREE.BoxGeometry(len, bh, depth) : new THREE.BoxGeometry(depth, bh, len, 1, 1, Math.ceil(len / 1.5));
-          const baseY = terrainHeight(probeX, probeZ);
-          cliffBodies.push({ geo, matrix: _m.clone().makeTranslation(bx, baseY + bh / 2 - 0.3, bz) });
-        }
-        s += len * (0.8 + rnd() * 0.3);
-      }
-    });
+    // 마을 쪽 면은 world/cliffs.js의 층 절벽 껍데기가 덮음
+    void rnd; void _m; void cliffBodies;
   });
 
   // 비탈길: 흙길 색 쐐기 + 양옆 낮은 돌 경계석

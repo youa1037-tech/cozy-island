@@ -5,6 +5,7 @@
   "actors/model-loader.js",
   "world/map-layout.js",
   "world/textures.js",
+  "world/cliffs.js",
   "world/landscape.js",
   "render/renderer.js",
   "world/build-world.js",

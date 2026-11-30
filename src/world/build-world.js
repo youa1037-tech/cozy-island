@@ -154,11 +154,10 @@ function buildWorld() {
   addCliffBlock(41, 31.5, 5.5, 1.4, 4, false);
   // 마을 입구 뒤편: 문 너머가 허공(하늘)으로 뚫려 보이던 문제 → 짧은 협곡 길과 막다른 절벽으로 채움
   addCliffBlock(0, -51.5, 9.4, 6.2, 5, true);
-  addCliffBumps('x', -36, -38, -5.2, 1, 5.2);
-  addCliffBumps('x', -36, 5.2, 38, 1, 5.2);
-  addCliffBumps('z', -38, -35.5, 23.5, 1, 5.0);
-  addCliffBumps('z', 38, -35.5, 23.5, -1, 5.0);
+  // 예전 바위 덩어리(addCliffBumps) 대신 흙빛 층 절벽 껍데기를 씌움 (world/cliffs.js)
+  void addCliffBumps;
   buildTerraces(addCliffBlock, cliffBodies, rnd, _m);
+  cliffWallMat.color.setHex(0xc9a47c); // 껍데기가 없는 옆·뒷면도 흙빛으로
   const cliffBodyMesh = new THREE.Mesh(mergeWorldGeos(cliffBodies, 0.25), cliffWallMat);
   cliffBodyMesh.castShadow = true; cliffBodyMesh.receiveShadow = true;
   scene.add(cliffBodyMesh);
@@ -166,6 +165,7 @@ function buildWorld() {
   const cliffTopMesh = new THREE.Mesh(mergeWorldGeos(cliffTops, grassUv), cliffTopMat);
   cliffTopMesh.receiveShadow = true;
   scene.add(cliffTopMesh);
+  buildCliffSkins(); // 마을 쪽 절벽·언덕 면: 층진 흙 절벽 + 둥근 잔디 턱
 
   // 절벽 발치에 은은한 그림자 띠 → 벽이 땅에 붙어 보이게
   const footTex = createCliffFootShadowTexture();

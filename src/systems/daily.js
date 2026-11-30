@@ -38,8 +38,10 @@ function initDailyResources() {
   // 바위 (괭이로 두드리면 살짝 튐)
   RES_ROCKS.forEach((r, i) => {
     // 동물의숲 바위: 둥글넓적한 돌
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 10), makeMat(i === 2 ? 0x9a9ea6 : 0xaab0b6));
-    m.scale.set(1.2, 0.78, 1.0);
+    // 각진 바위 (world/cliffs.js의 rockGeometry: 노이즈로 찌그러뜨린 면, 위는 밝고 아래는 어둡게)
+    if (!ROCK_MAT) ROCK_MAT = applyCurveShader(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+    const m = new THREE.Mesh(rockGeometry(0.85, 31 + i * 17), ROCK_MAT);
+    m.position.y = -0.15;
     m.castShadow = true; m.receiveShadow = true;
     const g = new THREE.Group();
     g.add(m);
