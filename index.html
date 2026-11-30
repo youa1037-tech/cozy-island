@@ -3948,6 +3948,25 @@
   .dpad button:active, .touch-act-btn:active { background: var(--leaf); color: #fff; }
   .touch-actions { pointer-events: auto; display: flex; flex-direction: column; gap: 8px; }
   .touch-act-btn { padding: 10px 16px; border-radius: 999px; font-size: 13px; }
+  /* 아날로그 스틱 + 큰 실행 버튼 (ui/touch-joy.js) */
+  .touch-controls .dpad { display: none; }
+  #joy-zone { position: fixed; left: 0; bottom: 0; width: 52vw; height: 58vh; pointer-events: auto; touch-action: none; z-index: 19; -webkit-user-select: none; user-select: none; }
+  #joy-base { position: absolute; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; background: rgba(255, 252, 240, 0.22); border: 3px solid rgba(255, 252, 240, 0.55); box-shadow: 0 4px 14px rgba(0,0,0,0.12); transition: opacity .15s, background .15s; opacity: .55; pointer-events: none; }
+  #joy-base.on { opacity: 1; background: rgba(255, 252, 240, 0.32); }
+  #joy-base.run { border-color: rgba(255, 210, 120, 0.95); }
+  #joy-knob { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; border-radius: 50%; transform: translate(-50%,-50%); background: rgba(255, 252, 240, 0.95); border: 2px solid var(--border); box-shadow: 0 3px 8px rgba(0,0,0,0.2); }
+  #joy-base.run #joy-knob { background: #ffe29a; }
+  .touch-controls .touch-actions { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(108px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 50px 84px; grid-template-rows: 50px 50px 50px; gap: 6px; align-items: center; justify-items: center; z-index: 21; }
+  .touch-controls .touch-act-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .touch-controls #touch-act { grid-column: 2; grid-row: 2 / span 2; width: 84px; height: 84px; padding: 0; border-radius: 50%; font-size: 30px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; background: rgba(255, 252, 240, 0.9); border-width: 3px; }
+  .touch-controls #touch-act .ta-key { font-size: 12px; margin-top: 2px; opacity: .6; }
+  .touch-controls #touch-act.ready { background: #ffe9a8; border-color: #e6b85c; animation: taPulse 1.4s ease-in-out infinite; }
+  @keyframes taPulse { 50% { transform: scale(1.06); } }
+  .touch-controls #touch-social, .touch-controls #touch-run, .touch-controls #touch-rot { width: 50px; height: 50px; padding: 0; border-radius: 50%; font-size: 20px; }
+  .touch-controls #touch-social { grid-column: 1; grid-row: 3; }
+  .touch-controls #touch-run { grid-column: 1; grid-row: 2; }
+  .touch-controls #touch-rot { grid-column: 2; grid-row: 1; }
+  .touch-controls #touch-rot[hidden] { display: none; }
 
   /* Loading Overlay */
   #loading {
@@ -4404,9 +4423,9 @@
   /* 폰·태블릿: 작업 책상에 앉으면 책상과 캐릭터가 잘 보이게 UI를 줄임
      남는 것: 집중 칩 · 책상 칩 · 알림 · '일어나기' 안내(눌러서 일어남) */
   @media (pointer: coarse), (max-width: 900px) {
-    body.aq-sit .hud-top-left, body.aq-sit .hud-top-right, body.aq-sit .hud-bottom, body.aq-sit #bond-hud, body.aq-sit #net-badge, body.aq-sit [id^="ptag-"], body.aq-sit .touch-controls .dpad,
+    body.aq-sit .hud-top-left, body.aq-sit .hud-top-right, body.aq-sit .hud-bottom, body.aq-sit #bond-hud, body.aq-sit #net-badge, body.aq-sit [id^="ptag-"], body.aq-sit .touch-controls .dpad, body.aq-sit #joy-base,
     body.desk-sit .hud-top-left, body.desk-sit .hud-top-right, body.desk-sit .hud-bottom, body.desk-sit #bond-hud,
-    body.desk-sit #net-badge, body.desk-sit .touch-controls .dpad, body.desk-sit #touch-run, body.desk-sit #touch-social, body.desk-sit #touch-rot,
+    body.desk-sit #net-badge, body.desk-sit .touch-controls .dpad, body.desk-sit #joy-base, body.desk-sit #touch-run, body.desk-sit #touch-social, body.desk-sit #touch-rot,
     body.desk-sit [id^="ptag-"] { opacity: 0 !important; pointer-events: none !important; transition: opacity .35s; }
     body.desk-sit #top-stack { top: 12px; }
     body.desk-sit #action-prompt { bottom: 24px; }
@@ -16121,6 +16140,83 @@ function renderShop() {
   }
 }
 
+// ---- src/ui/touch-joy.js ----
+// ============================================================================
+// [모바일 조작] 방향 패드 → 아날로그 스틱 + 큰 실행 버튼
+//  - 화면 왼쪽 아래 아무 데나 누르면 그 자리에 스틱이 생기고, 끄는 만큼 천천히~빠르게 걸음
+//  - 끝까지 밀면(85% 넘게) 자동으로 달리기 · 달리기 버튼을 켜 두면 늘 달림
+//  - 오른쪽: 큰 실행(E) 버튼 + 작은 소셜 · 달리기 · (가구를 들었을 때만) 회전
+//  - 누를 때 짧은 진동(지원 기기), 손가락 여러 개 동시에 써도 각자 따로 (스틱 + 실행)
+// ============================================================================
+const JOY = { id: null, ox: 0, oy: 0, x: 0, y: 0, mag: 0, el: null, knob: null, zone: null, R: 52 };
+function joyVector() {
+  if (JOY.id === null || JOY.mag < 0.12) return null;
+  const k = Math.min(1, (JOY.mag - 0.12) / 0.7); // 살짝 밀면 느리게, 많이 밀면 빠르게
+  return [JOY.x / JOY.mag * Math.max(0.35, k), JOY.y / JOY.mag * Math.max(0.35, k)];
+}
+function joyRun() { return JOY.id !== null && JOY.mag > 0.85; }
+function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms || 8); } catch (e) {} }
+function setupTouchJoy() {
+  const tc = document.getElementById('touch-controls');
+  const zone = document.createElement('div'); zone.id = 'joy-zone';
+  const base = document.createElement('div'); base.id = 'joy-base';
+  const knob = document.createElement('div'); knob.id = 'joy-knob';
+  base.appendChild(knob); zone.appendChild(base); tc.appendChild(zone);
+  JOY.el = base; JOY.knob = knob; JOY.zone = zone;
+  const place = () => { base.style.left = JOY.ox + 'px'; base.style.top = JOY.oy + 'px'; };
+  const rest = () => { const r = zone.getBoundingClientRect(); JOY.ox = Math.min(110, r.width * 0.45); JOY.oy = r.height - 90; place(); knob.style.transform = 'translate(-50%,-50%)'; base.classList.remove('on'); };
+  zone.addEventListener('pointerdown', (e) => {
+    if (JOY.id !== null) return;
+    e.preventDefault();
+    JOY.id = e.pointerId; zone.setPointerCapture(e.pointerId);
+    const r = zone.getBoundingClientRect();
+    JOY.ox = e.clientX - r.left; JOY.oy = e.clientY - r.top; JOY.x = JOY.y = JOY.mag = 0;
+    place(); base.classList.add('on');
+  });
+  zone.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== JOY.id) return;
+    e.preventDefault();
+    const r = zone.getBoundingClientRect();
+    let dx = e.clientX - r.left - JOY.ox, dy = e.clientY - r.top - JOY.oy;
+    const d = Math.hypot(dx, dy);
+    if (d > JOY.R * 1.6) { // 너무 멀리 끌면 스틱이 손가락을 따라옴
+      const k = (d - JOY.R * 1.6) / d; JOY.ox += dx * k; JOY.oy += dy * k; place();
+      dx = e.clientX - r.left - JOY.ox; dy = e.clientY - r.top - JOY.oy;
+    }
+    const dd = Math.hypot(dx, dy), cl = Math.min(dd, JOY.R);
+    JOY.x = dd ? dx / JOY.R : 0; JOY.y = dd ? dy / JOY.R : 0; JOY.mag = Math.min(1, dd / JOY.R);
+    if (JOY.mag >= 1) { JOY.x /= dd / JOY.R; JOY.y /= dd / JOY.R; }
+    knob.style.transform = `translate(calc(-50% + ${dd ? dx / dd * cl : 0}px), calc(-50% + ${dd ? dy / dd * cl : 0}px))`;
+    base.classList.toggle('run', JOY.mag > 0.85);
+  });
+  const end = (e) => { if (e.pointerId !== JOY.id) return; JOY.id = null; JOY.mag = 0; base.classList.remove('run'); rest(); };
+  zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
+  window.addEventListener('resize', () => { if (JOY.id === null) rest(); });
+  setTimeout(rest, 50);
+  // 오른쪽 버튼: 큰 실행 버튼 + 둘레의 작은 버튼
+  const act = document.getElementById('touch-act');
+  act.innerHTML = '<span class="ta-ico">✨</span><span class="ta-key">E</span>';
+  act.addEventListener('pointerdown', () => buzz(10));
+  ['touch-social', 'touch-run', 'touch-rot'].forEach((id) => document.getElementById(id).addEventListener('pointerdown', () => buzz(6)));
+  document.getElementById('touch-social').textContent = '💞';
+  document.getElementById('touch-rot').textContent = '🔄';
+  const run = document.getElementById('touch-run'); run.textContent = '🏃';
+  run.addEventListener('click', () => { run.textContent = '🏃'; });
+  document.getElementById('action-prompt').addEventListener('pointerdown', () => buzz(8));
+}
+// 매 프레임: 가구를 들었을 때만 회전 버튼, 실행 버튼 글자는 지금 할 수 있는 일
+function tickTouchUI() {
+  const tc = document.getElementById('touch-controls');
+  if (!tc || !tc.classList.contains('show')) return;
+  const rot = document.getElementById('touch-rot');
+  const show = state.tool === 'decor';
+  if (rot.hidden === show) rot.hidden = !show;
+  const pr = document.getElementById('action-prompt');
+  const act = document.getElementById('touch-act');
+  const has = pr && pr.classList.contains('show');
+  act.classList.toggle('ready', !!has);
+}
+
 // ---- src/ui/settings.js ----
 // ============================================================================
 // [설정 · 화면 정리] 
@@ -16371,8 +16467,8 @@ const RUN_SPEED = 1.75; // 달리기 속도 배수 (Shift)
 let touchRun = false;   // 터치 패드 '달리기' 버튼 (누를 때마다 켜고 끔)
 // 달리는 중인가: 혼자/온라인은 아무 Shift, 한 화면 2인은 1P = 왼쪽 Shift · 2P = 오른쪽 Shift
 function wantsRun(p) {
-  if (isOnline()) return p.id === LOCAL_PID && (keys['shiftleft'] || keys['shiftright'] || touchRun);
-  if (p.id === 1) return (state.coop ? keys['shiftleft'] : (keys['shiftleft'] || keys['shiftright'])) || touchRun;
+  if (isOnline()) return p.id === LOCAL_PID && (keys['shiftleft'] || keys['shiftright'] || touchRun || (typeof joyRun === 'function' && joyRun()));
+  if (p.id === 1) return (state.coop ? keys['shiftleft'] : (keys['shiftleft'] || keys['shiftright'])) || touchRun || (typeof joyRun === 'function' && joyRun());
   return state.coop && !!keys['shiftright'];
 }
 
@@ -16650,7 +16746,7 @@ function bindControls() {
     b.addEventListener('click', () => { state.shopTab = b.dataset.shopTab; renderShop(); SFX.ui(); });
   });
 
-  document.getElementById('action-prompt').addEventListener('click', () => { if (players[0]) performAction(players[0]); });
+  document.getElementById('action-prompt').addEventListener('click', () => { const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
   document.getElementById('fish-alert').addEventListener('click', () => {
     const fp = players.find((p) => p.fishing && p.fishing.state === 'bite');
     if (fp) performAction(fp);
@@ -16666,7 +16762,7 @@ function bindControls() {
   document.getElementById('touch-run').addEventListener('click', (e) => {
     touchRun = !touchRun;
     e.currentTarget.classList.toggle('active', touchRun);
-    e.currentTarget.textContent = touchRun ? '🏃 달리는 중' : '🚶 걷기';
+    e.currentTarget.textContent = '🏃';
   });
   document.getElementById('touch-act').addEventListener('click', () => { const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
   document.getElementById('touch-social').addEventListener('click', () => openSocialMenu(isOnline() ? LOCAL_PID : 1));
@@ -16676,6 +16772,7 @@ function bindControls() {
     SFX.ui();
   });
 
+  setupTouchJoy(); // 모바일 스틱 (ui/touch-joy.js)
   if ('ontouchstart' in window && window.innerWidth <= 820) {
     document.getElementById('touch-controls').classList.add('show');
     document.getElementById('btn-touch').classList.add('active');
@@ -16800,7 +16897,8 @@ function tick(now) {
   tickInteriorDeco(dt, elapsed);
   tickEvents(dt, elapsed);
   tickDayClock(dt);
-  tickIndoorLight(dt); // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
+  tickIndoorLight(dt);
+  tickTouchUI(); // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
@@ -22726,6 +22824,7 @@ function updateBondHUD(flash) {
 // ---------------------------------------------------------------- 이동 (연결 포함)
 function readInput(p) {
   let dx = 0, dz = 0;
+  { const jv = typeof joyVector === 'function' && (!isOnline() ? p.id === 1 : p.id === LOCAL_PID) ? joyVector() : null; if (jv) return jv; } // 모바일 스틱 (ui/touch-joy.js)
   if (isOnline()) {
     if (p.id !== LOCAL_PID) return [0, 0];
     if (keys['w'] || keys['arrowup'] || touchDir.up) dz -= 1;
@@ -22821,9 +22920,9 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
         else { p.x = p.sit.x; p.z = p.sit.z; p.rotY = p.sit.rotY; return; }
       }
       if (dx || dz) {
-        const len = Math.hypot(dx, dz);
+        const len = Math.hypot(dx, dz), mag = Math.min(1, len); // 스틱을 살짝 밀면 천천히
         dx /= len; dz /= len;
-        const sp = p.speed * (p.running ? RUN_SPEED : 1);
+        const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag);
         const nx = p.x + dx * sp * dt;
         const nz = p.z + dz * sp * dt;
         if (!moveBlocked(nx, p.z, 0.52, p.x, p.z)) p.x = nx; // 가구도 막음 (systems/furn-collide.js)
