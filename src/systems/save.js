@@ -8,6 +8,7 @@ function saveGame() {
   if (typeof NET !== 'undefined' && NET.mode === 'guest') return; // 손님 기기는 방장 마을을 저장하지 않음
   try {
     const payload = buildSavePayload();
+    rotateSaveBackup(payload); // 날이 바뀌면 이전 저장을 하루 전 백업으로 (systems/save-version.js)
     localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
     if (typeof cloudQueueSave === 'function') cloudQueueSave(payload);
   } catch (e) {}
@@ -20,7 +21,7 @@ function buildSavePayload() {
       plotsArr.push({ gx: pl.gx, gz: pl.gz, cropId: pl.cropId, stage: pl.stage, watered: pl.watered, fert: pl.fert || null, dead: !!pl.dead, care: pl.care || [], h: !!pl.harvested });
     });
     const payload = {
-      v: 2,
+      v: SAVE_VERSION,
       savedAt: Date.now(),
       bells: seatData(1).bells,
       p2: { bells: seatData(2).bells, inventory: seatData(2).inventory },
@@ -63,7 +64,7 @@ function buildSavePayload() {
         }
       }
     };
-    return payload;
+    return finishSavePayload(payload); // 버전 번호 + 모르는 칸 보존 (systems/save-version.js)
   }
 }
 
@@ -80,6 +81,7 @@ function loadGame() {
 function applySaveData(data) {
   try {
     if (!data || typeof data !== 'object') return false;
+    data = prepareSaveData(data); // 옛 버전 → 지금 형식, 이상한 값 고치기 (systems/save-version.js)
     if (typeof data.bells === 'number') seatData(1).bells = data.bells;
     if (data.p2) {
       if (typeof data.p2.bells === 'number') seatData(2).bells = data.p2.bells;

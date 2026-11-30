@@ -337,7 +337,7 @@ function buildBulletinBoard(x, z) {
   pin.position.set(0, 3.15, 0.1); pin.visible = false;
   fx.add(pin);
   scene.add(fx);
-  PLAZA.board = { c, ctx: c.getContext('2d'), tex, pin, lantern };
+  PLAZA.board = { c, ctx: c.getContext('2d'), tex, pin, lantern, face };
   PLAZA.dynamic.push(fx);
 }
 function wrapText(x, text, maxW, maxLines) {
@@ -418,4 +418,8 @@ function tickBoardFace(dt) {
   }
   if (B.pin.visible) { B.pin.position.y = 3.15 + Math.sin(performance.now() / 300) * 0.08; B.pin.lookAt(camera.position.x, B.pin.getWorldPosition(new THREE.Vector3()).y, camera.position.z); }
   B.lantern.rotation.z = Math.sin(performance.now() / 900) * 0.06;
+  // 빛을 안 받는 그림이라 밤엔 직접 어둡게 (등불 아래라 살짝만)
+  const dim = state.timeIndex === 2 ? 0.62 : state.timeIndex === 1 ? 0.88 : 1;
+  const col = B.face.material.color;
+  col.r += (dim - col.r) * Math.min(1, dt * 3); col.g = col.r; col.b = Math.min(1, col.r * 1.08);
 }

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>포근한 섬 마을</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%9D%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <script>@@THREE@@</script>
 <script type="application/json" id="island-pigments">@@PIGMENTS@@</script>
 <!-- three.js r128 GLTFLoader (2P 스킨 모델·애니메이션용, 파일 안에 포함) -->
@@ -56,6 +57,7 @@
       <button class="pill-btn" id="btn-dex" type="button">📖 물고기 도감 (K)</button>
       <button class="pill-btn" id="btn-leaf-mode" type="button">🍃 가구: 나뭇잎</button>
       <button class="pill-btn" id="btn-help" type="button">? 조작법</button>
+      <button class="pill-btn" id="btn-save-backup" type="button">💾 저장 백업</button>
       <button class="pill-btn" id="btn-reset-save" type="button" style="color:#c24130;">🗑️ 저장 초기화</button>
     </div>
     <div class="indoor-bar" id="indoor-bar">
@@ -260,6 +262,28 @@
     <div class="fm-row"><button type="button" id="fm-pause">▶</button><button type="button" id="fm-open">⚙️ 설정</button></div>
     <div id="fm-todos"></div>
     <div class="fm-reacts" id="fm-reacts"></div>
+  </div>
+  <!-- 저장 백업 -->
+  <div class="modal-backdrop" id="save-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>💾 저장 백업</h2>
+        <button class="close-btn" id="btn-close-save" type="button">✕</button>
+      </div>
+      <div class="modal-body save-body">
+        <div class="desk-hint" id="save-info"></div>
+        <textarea id="save-text" rows="5" spellcheck="false"></textarea>
+        <div class="board-post-row">
+          <button class="focus-btn primary" id="btn-save-copy" type="button">📋 복사하기</button>
+          <button class="focus-btn" id="btn-save-file" type="button">📄 파일로 받기</button>
+        </div>
+        <div class="desk-hint">다른 기기에서 이어 하려면: 여기 글자를 복사해 두고, 그 기기에서 이 창에 붙여 넣은 뒤 '불러오기'</div>
+        <div class="board-post-row">
+          <button class="focus-btn" id="btn-save-load" type="button">📥 붙여 넣은 저장 불러오기</button>
+          <button class="focus-btn" id="btn-save-prev" type="button">⏪ 하루 전으로</button>
+        </div>
+      </div>
+    </div>
   </div>
   <!-- 원목 이정표 글씨 -->
   <div class="modal-backdrop" id="sign-modal">

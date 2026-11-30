@@ -33,7 +33,7 @@ window.onload = async () => {
     buildWorld();
     optimizeStaticWorld(preWorld);
     buildInteriorRoom();
-    const loaded = loadGame();
+    const loaded = loadGameSafe(); // 망가졌으면 하루 전 백업으로 (systems/save-version.js)
     initDailyResources();
     initWeatherFx();
     buildMailboxes();
@@ -54,6 +54,7 @@ window.onload = async () => {
     bindFocusUI();
     bindDeskUI();
     bindYardUI();
+    bindSaveUI();
     bindWatchUI();
     bindNightUI();
     updateHUD();

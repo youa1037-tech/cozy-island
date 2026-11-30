@@ -122,7 +122,7 @@ function tryYardAction(p) {
       if (sp) addHarvestItem(id, sp.name, sp.icon, sp.price);
       showToast(`🍃 ${sp ? sp.name : '물고기'}을(를) 주머니에 넣었어요`);
       SFX.pickup();
-    } else { showToast('🎣 낚은 물고기를 들고 오면 어항에 넣을 수 있어요'); return true; }
+    } else { delete D.fish; yardTrim(d.key); showToast('🎣 낚은 물고기를 들고 오면 어항에 넣을 수 있어요'); return true; }
     if (!D.fish.length) delete D.fish;
     renderSubBar();
   } else if (t === 'wall_frame') {
@@ -264,7 +264,7 @@ function yardBuildMesh(type) {
     const mat = yardBasic(tex);
     const f1 = at(new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.37), mat), 0, 1.25, 0.037);
     const f2 = at(new THREE.Mesh(new THREE.PlaneGeometry(0.98, 0.37), mat), 0, 1.25, -0.037); f2.rotation.y = Math.PI;
-    g.userData.sign = { c, ctx: c.getContext('2d'), tex };
+    g.userData.sign = { c, ctx: c.getContext('2d'), tex, mat };
     drawSign(g.userData.sign, '');
   } else if (type === 'parasol') {
     at(ymesh(Cy(0.03, 0.03, 2.15, 6), 0xf4efe4), 0, 1.07, 0);
@@ -439,6 +439,7 @@ function tickYard(dt, elapsed) {
     const m = d.f.mesh;
     if (!m) return;
     const t = d.f.type;
+    if (m.userData.sign) { const dim = state.timeIndex === 2 && !state.insideHouse ? 0.5 : state.timeIndex === 1 && !state.insideHouse ? 0.85 : 1; m.userData.sign.mat.color.setScalar(dim); }
     if (t === 'windmill' && m.userData.spin) m.userData.spin.rotation.z -= dt * 0.9;
     if (t === 'mini_fridge' && m.userData.door) {
       const D = yardData(d.key);
