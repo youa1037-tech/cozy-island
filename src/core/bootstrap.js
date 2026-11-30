@@ -1,0 +1,70 @@
+
+// [최적화] 월드 생성 직후, 움직이거나 나중에 바뀌는 것을 뺀 나머지를 정적 배치로 합친다
+function optimizeStaticWorld(preWorld) {
+  const dynamic = new Set([skyDomeMesh, oceanMesh, foamMesh, waterfallMesh, waterfallFoam, previewMesh]);
+  Object.values(houseExteriorRefs).forEach((r) => dynamic.add(r.group));
+  state.droppedItems.forEach((d) => dynamic.add(d.mesh));
+  state.shells.forEach((sh) => dynamic.add(sh.mesh));
+  state.fossilSpots.forEach((f) => dynamic.add(f.mesh));
+  state.fishEntities.forEach((f) => dynamic.add(f.mesh));
+  state.butterflies.forEach((b) => dynamic.add(b.mesh));
+  state.clouds.forEach((c) => dynamic.add(c.mesh));
+  state.plots.forEach((pl) => dynamic.add(pl.group));
+  const candidates = scene.children.filter((o) => !preWorld.has(o) && !dynamic.has(o) && !o.isLight);
+  const protectedMats = new Set([].concat(treeCrownMats.broad, treeCrownMats.fruit, treeCrownMats.cedar, treeCrownMats.tuft));
+  const stats = batchStaticWorld(candidates, protectedMats);
+  // 집은 증축 시 크기가 바뀌고 지붕색이 바뀌므로, 집 그룹 안에서만 따로 합친다
+  Object.values(houseExteriorRefs).forEach((r) => batchGroupLocal(r.group, new Set([r.roof.material])));
+  console.info('[optimize] static meshes merged:', stats.removed, '→ batches:', stats.batches);
+}
+
+// ============================================================================
+// 13. BOOTSTRAP
+// ============================================================================
+window.onload = async () => {
+  try {
+    initThree();
+    // 동물의숲 느낌: 둥글고 매끈한 도형 (enableLowPoly()를 켜면 각진 로우폴리)
+    setRenderMode('hd');
+    initNightPool();
+    const preWorld = new Set(scene.children);
+    buildWorld();
+    optimizeStaticWorld(preWorld);
+    buildInteriorRoom();
+    const loaded = loadGame();
+    initDailyResources();
+    const instantiateChar = await loadEmbeddedChestnutGLB();
+
+    const p1 = createPlayer(1, -17.5, -4.2, 0xff6b6b, instantiateChar);
+    let instantiateNoir = null;
+    try { instantiateNoir = await loadNoirGLB(); } catch (e) { console.warn('2P 모델 불러오기 실패, 1P 모델로 대체', e); }
+    const p2 = createPlayer(2, 16.5, 8.2, 0x3bc9db, instantiateNoir || instantiateChar);
+    p2.group.visible = false;
+    players = [p1, p2];
+    attachCoupleRings();
+    updateBondHUD();
+
+    bindControls();
+    updateHUD();
+    renderSubBar();
+    applyTimeMode();
+
+    if (rafId) cancelAnimationFrame(rafId);
+    prevTime = performance.now();
+    rafId = requestAnimationFrame(tick);
+
+    document.getElementById('loading').classList.add('hidden');
+    setupTitle(loaded);
+    document.getElementById('tc-no').addEventListener('click', () => document.getElementById('title-confirm').classList.remove('show'));
+    document.getElementById('to-host').addEventListener('click', netHostStart);
+    document.getElementById('to-join').addEventListener('click', netJoin);
+    document.getElementById('to-back').addEventListener('click', () => netShowPanel(false));
+    document.getElementById('to-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') netJoin(); e.stopPropagation(); });
+    document.getElementById('tc-yes').addEventListener('click', () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      location.reload(); // 저장이 없으니 타이틀이 '시작' 메뉴로 다시 뜸
+    });
+  } catch (err) {
+    document.getElementById('load-status').textContent = '초기화 오류: ' + (err && err.message ? err.message : String(err));
+  }
+};

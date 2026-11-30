@@ -1,0 +1,52 @@
+'use strict';
+
+// ============================================================================
+// 1. AUDIO SYNTHESIZER (Web Audio API - Cozy ACWW-inspired chimes)
+// ============================================================================
+const SFX = (() => {
+  let ctx = null;
+  let muted = false;
+  function ensure() {
+    if (muted) return null;
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(freq, dur, type, vol, slide) {
+    const c = ensure();
+    if (!c) return;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, c.currentTime);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, c.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.12, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + dur);
+  }
+  return {
+    toggleMute() { muted = !muted; return muted; },
+    isMuted() { return muted; },
+    step() { tone(160 + Math.random() * 35, 0.045, 'triangle', 0.04, 95); },
+    till() { tone(180, 0.09, 'square', 0.07, 85); },
+    plant() { tone(440, 0.08, 'sine', 0.1, 660); },
+    water() { tone(520, 0.12, 'sine', 0.09, 320); setTimeout(() => tone(680, 0.1, 'sine', 0.07, 420), 55); },
+    harvest() { tone(523, 0.1, 'triangle', 0.12); setTimeout(() => tone(659, 0.1, 'triangle', 0.12), 75); setTimeout(() => tone(784, 0.16, 'triangle', 0.14), 150); },
+    pickup() { tone(587, 0.07, 'sine', 0.11, 880); },
+    drop() { tone(390, 0.09, 'triangle', 0.1, 210); },
+    cast() { tone(360, 0.14, 'sine', 0.09, 190); },
+    bite() { tone(880, 0.09, 'square', 0.11); setTimeout(() => tone(1174, 0.14, 'square', 0.11), 80); },
+    catchFish() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'triangle', 0.12), i * 75)); },
+    place() { tone(240, 0.09, 'triangle', 0.12, 140); },
+    coin() { tone(987, 0.08, 'sine', 0.11); setTimeout(() => tone(1318, 0.14, 'sine', 0.11), 70); },
+    ui() { tone(580, 0.05, 'sine', 0.07, 680); },
+    shake() { for (let i = 0; i < 4; i++) setTimeout(() => tone(300 + Math.random() * 200, 0.05, 'triangle', 0.05, 180), i * 45); },
+    rock() { tone(140, 0.09, 'square', 0.13, 70); setTimeout(() => tone(95, 0.08, 'square', 0.08), 40); },
+    pluck() { tone(700, 0.05, 'sine', 0.08, 1100); }
+  };
+})();
+
