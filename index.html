@@ -4332,6 +4332,23 @@
   #focus-chip { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 30; border: 0; border-radius: 999px;
     padding: 7px 16px; font-weight: 800; font-size: 14px; line-height: 1.2; font-family: inherit; color: #fff; background: #d9534a; box-shadow: 0 3px 0 rgba(0,0,0,.18); cursor: pointer; white-space: nowrap; }
   #focus-chip.rest { background: #4f9b6a; }
+  #desk-chip { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; gap: 6px; }
+  #desk-chip button { border: 2px solid #e2cfa9; border-radius: 999px; padding: 6px 13px; font-weight: 800; font-size: 13px; font-family: inherit;
+    color: #4b3a2a; background: rgba(255,250,240,.95); box-shadow: 0 3px 0 rgba(0,0,0,.14); cursor: pointer; white-space: nowrap; min-height: 34px; }
+  body.mini-view #desk-chip { display: none !important; }
+  .desk-head { font-weight: 800; color: #6e5b47; font-size: 13px; margin-bottom: 8px; }
+  .desk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .desk-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px; border: 2px dashed #e2cfa9; border-radius: 14px;
+    background: #fffaf0; color: #8f7b62; font-family: inherit; cursor: pointer; min-height: 92px; }
+  .desk-slot.filled { border-style: solid; color: #4b3a2a; background: #fff; }
+  .desk-slot.on { border-color: #e0a93a; background: #ffe9b8; }
+  .desk-slot .ds-k { font-size: 11px; font-weight: 800; color: #a08a6c; }
+  .desk-slot .ds-ico { font-size: 28px; line-height: 1.1; }
+  .desk-slot .ds-nm { font-size: 13px; font-weight: 700; }
+  .desk-slot .ds-from { font-size: 11px; font-weight: 800; color: #d9668f; }
+  .desk-pick { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .desk-items { display: flex; flex-wrap: wrap; gap: 6px; }
+  .desk-hint { font-size: 12.5px; color: #8f7b62; line-height: 1.5; }
   .focus-tag { position: fixed; left: 0; top: 0; z-index: 24; pointer-events: none; display: none; white-space: nowrap;
     padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: rgba(217,83,74,.92); }
   .focus-tag.rest { background: rgba(79,155,106,.92); }
@@ -4637,6 +4654,17 @@
     <div id="fm-todos"></div>
     <div class="fm-reacts" id="fm-reacts"></div>
   </div>
+  <!-- 작업 책상 -->
+  <div id="desk-chip" style="display:none"><button type="button" id="dc-edit">🖊️ 책상 꾸미기 (G)</button><button type="button" id="dc-cam">🎥 시점 끄기</button></div>
+  <div class="modal-backdrop" id="desk-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🖊️ 내 책상</h2>
+        <button class="close-btn" id="btn-close-desk" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="desk-body"></div>
+    </div>
+  </div>
   <div class="modal-backdrop" id="focus-modal">
     <div class="modal">
       <div class="modal-header">
@@ -4710,6 +4738,7 @@
         • <strong>빠른 도구</strong>: <span class="kbd">1</span> 괭이 · <span class="kbd">2</span> 씨앗 · <span class="kbd">3</span> 물뿌리개 · <span class="kbd">4</span> 낚싯대 · <span class="kbd">5</span> 가구 · <span class="kbd">Q</span> 집어넣기(빈손), 가구 회전 <span class="kbd">R</span><br>
         • <strong>밤하늘</strong>: 밤에 밖에서 <span class="kbd">V</span>(또는 🌌)로 하늘 보기 · 별똥별이 떨어지면 <span class="kbd">E</span>로 소원 → 다음 날 해변에 별의 조각<br>
         • <strong>집중 타이머</strong>: 위쪽 <strong>⏱️</strong> 또는 <span class="kbd">P</span> · 미니 뷰 끄기 <span class="kbd">M</span><br>
+        • <strong>작업 책상</strong>: 앉으면 책상 시점 · 꾸미기 <span class="kbd">G</span> · 소품을 들고 책상 앞에서 <span class="kbd">E</span>로 올려두기 (친구가 앉아 있으면 몰래 두기)<br>
         • <strong>달리기</strong>: <span class="kbd">Shift</span>를 누른 채 이동 (한 화면 2인은 1P 왼쪽 <span class="kbd">Shift</span> · 2P 오른쪽 <span class="kbd">Shift</span>, 터치 패드는 🚶 걷기 버튼)<br>
         • <strong>2인용 로컬 협동</strong>: 메뉴의 <strong>1인용 모드</strong> 클릭 → 2P는 <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 이동, <span class="kbd">Enter</span> 실행, <span class="kbd">/</span> 소셜, <span class="kbd">.</span> 주머니</p>
         <p><strong>💞 둘이서 (호감도)</strong><br>
@@ -4857,7 +4886,8 @@ const FURNITURE_CATALOG = {
   sofa: { id: 'sofa', name: '포근한 소파', icon: '🛋️', price: 280, desc: '집 안 거실을 아늑하게 만드는 2인용 패브릭 소파' },
   rug: { id: 'rug', name: '체크 러그', icon: '🧶', price: 140, desc: '바닥에 깔아 포인트를 주는 따뜻한 러그' },
   bookshelf: { id: 'bookshelf', name: '원목 책장', icon: '📚', price: 220, desc: '알록달록한 책이 가득 꽂힌 원목 책장' },
-  desk: { id: 'desk', name: '원목 책상', icon: '🖥️', price: 200, desc: '미니 스탠드와 노트가 놓인 아담한 책상' },
+  desk: { id: 'desk', name: '원목 작업 책상', icon: '🖥️', price: 300, desc: '의자 세트 · 앉으면 책상 시점, 위에 소품 칸 4개 · 탁상시계에 집중 타이머' },
+  desk2: { id: 'desk2', name: '나란히 2인 책상', icon: '👫', price: 800, desc: '둘이 나란히 앉는 긴 책상 · 자리마다 소품 칸 4개' },
   plant: { id: 'plant', name: '실내 몬스테라', icon: '🌿', price: 130, desc: '집 안에 생기를 더하는 도자기 화분' },
   standlamp: { id: 'standlamp', name: '무드 스탠드', icon: '💡', price: 160, desc: '실내를 은은하게 비추는 원목 플로어 램프' },
   table_round: { id: 'table_round', name: '원목 티테이블', icon: '☕', price: 180, desc: '찻잔이 놓인 아담한 거실 원형 테이블' },
@@ -4871,12 +4901,20 @@ const FURNITURE_CATALOG = {
   star_lantern: { id: 'star_lantern', name: '별빛 랜턴', icon: '🌟', price: 450, desc: '저녁이 되면 따뜻하게 켜지는 캠핑 랜턴' },
   picnic_mat: { id: 'picnic_mat', name: '별자리 돗자리', icon: '🧺', price: 350, desc: '둘이 나란히 누워 밤하늘을 봐요' },
   moon_chair: { id: 'moon_chair', name: '초승달 의자', icon: '🌙', price: 600, needs: { res_star: 1 }, desc: '밤이면 은은하게 빛나는 달 모양 의자 · 별의 조각 1개 필요' },
-  star_lamp: { id: 'star_lamp', name: '별 무드등', icon: '⭐', price: 400, needs: { res_star: 2 }, desc: '어두우면 반짝 빛나는 별 모양 조명 · 별의 조각 2개 필요' },
-  firefly_jar: { id: 'firefly_jar', name: '반딧불이 병', icon: '🫙', price: 400, limited: true, desc: '잡은 반딧불이를 담은 병 조명' },
+  star_lamp: { id: 'star_lamp', name: '별 무드등', icon: '⭐', price: 400, needs: { res_star: 2 }, desk: 'lamp', desc: '어두우면 반짝 빛나는 별 모양 조명 · 별의 조각 2개 필요 · 책상 조명 칸에도 OK' },
+  firefly_jar: { id: 'firefly_jar', name: '반딧불이 병', icon: '🫙', price: 400, limited: true, desk: 'lamp', desc: '잡은 반딧불이를 담은 병 조명 · 책상 조명 칸에도 OK' },
+  // [책상 소품] 작업 책상의 소품 칸에 올려요 (바닥에 놓아도 돼요)
+  desk_mug: { id: 'desk_mug', name: '머그컵', icon: '☕', price: 90, desk: 1, desc: '책상 소품 · 김이 모락모락 나는 줄무늬 머그' },
+  desk_plant: { id: 'desk_plant', name: '책상 다육이', icon: '🌵', price: 160, desk: 1, desc: '책상 소품 · 꽃봉오리가 달린 작은 다육 화분' },
+  desk_books: { id: 'desk_books', name: '책 더미', icon: '📚', price: 120, desk: 1, desc: '책상 소품 · 알록달록 쌓아 둔 책 세 권' },
+  desk_lamp: { id: 'desk_lamp', name: '탁상 램프', icon: '💡', price: 240, desk: 'lamp', desc: '책상 조명 · 밤이면 은은하게 빛나요' },
+  mini_tank: { id: 'mini_tank', name: '미니 어항', icon: '🐠', price: 500, limited: true, desk: 1, desc: '책상 소품 · 주머니에서 물고기 1마리로 만들어요' },
+  shell_weight: { id: 'shell_weight', name: '조개 문진', icon: '🐚', price: 300, limited: true, desk: 1, desc: '책상 소품 · 주머니에서 조개나 소라로 만들어요' },
+  fish_figure: { id: 'fish_figure', name: '물고기 피규어', icon: '🏆', price: 1500, limited: true, desk: 1, desc: '책상 소품 · 물고기 도감 8종 달성 보상' },
   // [집중 보상] 상점에서 안 팔고 집중으로만 얻음
-  tomato_timer: { id: 'tomato_timer', name: '토마토 타이머', icon: '🍅', price: 600, limited: true, desc: '집중 보상 한정 · 책상 위 귀여운 토마토 타이머' },
-  focus_lamp: { id: 'focus_lamp', name: '집중 스탠드', icon: '🪔', price: 600, limited: true, desc: '집중 보상 한정 · 따뜻한 불빛의 책상 스탠드' },
-  study_globe: { id: 'study_globe', name: '공부 지구본', icon: '🌐', price: 600, limited: true, desc: '집중 보상 한정 · 빙글 도는 원목 지구본' },
+  tomato_timer: { id: 'tomato_timer', desk: 1, name: '토마토 타이머', icon: '🍅', price: 600, limited: true, desc: '집중 보상 한정 · 책상 위 귀여운 토마토 타이머' },
+  focus_lamp: { id: 'focus_lamp', desk: 'lamp', name: '집중 스탠드', icon: '🪔', price: 600, limited: true, desc: '집중 보상 한정 · 따뜻한 불빛의 책상 스탠드' },
+  study_globe: { id: 'study_globe', desk: 1, name: '공부 지구본', icon: '🌐', price: 600, limited: true, desc: '집중 보상 한정 · 빙글 도는 원목 지구본' },
   // [가공] 밖에 놓고 작물을 넣으면 며칠 뒤 비싼 물건이 됨
   jar: { id: 'jar', name: '잼 병', icon: '🫙', price: 300, proc: { days: 2 }, desc: '과일은 잼, 채소는 피클로 (2일). 밖에 놓고 써요' },
   keg: { id: 'keg', name: '주스 통', icon: '🛢️', price: 500, proc: { days: 3 }, desc: '작물을 넣으면 주스가 돼요 (3일). 밖에 놓고 써요' }
@@ -5000,6 +5038,8 @@ const state = {
   },
   plots: new Map(),
   placedFurniture: [],
+  desks: {},          // 작업 책상 소품 칸 (systems/desk.js)
+  deskPrize: {},
   droppedItems: [], // { id, category: 'furniture'|'seed'|'harvest', itemId, label, x, z, mesh, phase }
   shells: [],
   fishEntities: [],
@@ -9217,6 +9257,7 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
 
 function buildFurnitureMesh(type) {
   if (FURNITURE_CATALOG[type] && FURNITURE_CATALOG[type].proc) return buildMachineMesh(type);
+  { const dm = typeof deskBuildMesh === 'function' ? deskBuildMesh(type) : null; if (dm) return dm; } // 작업 책상 · 책상 소품 (systems/desk.js)
   const g = new THREE.Group();
   if (type === 'bench') {
     const wood = makeMat(0xb67b45);
@@ -9324,22 +9365,6 @@ function buildFurnitureMesh(type) {
         g.add(bk);
       }
     });
-  } else if (type === 'desk') {
-    const wood = makeMat(0xc58d53);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.14, 0.95), wood);
-    top.position.y = 0.85; top.castShadow = true;
-    [[-0.75, -0.36], [0.75, -0.36], [-0.75, 0.36], [0.75, 0.36]].forEach(([lx, lz]) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), wood);
-      leg.position.set(lx, 0.425, lz);
-      g.add(leg);
-    });
-    const note = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.32), makeMat(0xfffdf2));
-    note.position.set(-0.25, 0.94, 0.08);
-    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.35, 8), makeMat(0x5ec2a6));
-    lampBase.position.set(0.5, 1.08, -0.15);
-    const lampTop = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.24, 8), makeMat(0xfff1b8));
-    lampTop.position.set(0.5, 1.32, -0.15);
-    g.add(top, note, lampBase, lampTop);
   } else if (type === 'plant') {
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.26, 0.5, 10), makeMat(0xf2efe6));
     pot.position.y = 0.25; pot.castShadow = true;
@@ -10546,6 +10571,8 @@ function buildSavePayload() {
       trees: state.trees,
       fishDex: state.fishDex,
       focusStats: state.focusStats || {},
+      desks: state.desks || {},
+      deskPrize: state.deskPrize || {},
       watchKit: state.watchKit || 0,
       mail: state.mail,
       houses: {
@@ -10626,6 +10653,8 @@ function applySaveData(data) {
     if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.watchKit) state.watchKit = 1;
+    state.desks = data.desks && typeof data.desks === 'object' ? data.desks : {};
+    state.deskPrize = data.deskPrize && typeof data.deskPrize === 'object' ? data.deskPrize : {};
     if (data.mail && typeof data.mail === 'object') state.mail = { 1: Array.isArray(data.mail[1]) ? data.mail[1] : [], 2: Array.isArray(data.mail[2]) ? data.mail[2] : [] };
     if (Array.isArray(data.drops)) {
       state.droppedItems.forEach((d) => { scene.remove(d.mesh); disposeGeometries(d.mesh); });
@@ -10930,6 +10959,7 @@ function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
+  { const dp = deskPlacePrompt(p); if (dp) return dp; } // 소품을 들고 책상 앞 (systems/desk.js)
   { const sp = seatPrompt(p); if (sp) return sp; }
   { const mp = mailboxPrompt(p); if (mp) return mp; }
   { const wp = watchPrompt(p); if (wp) return wp; }
@@ -11017,6 +11047,7 @@ function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
+  if (!p.fishing && tryDeskPlaceAction(p)) return; // 책상 소품 올리기 · 몰래 두기 (systems/desk.js)
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   if (!p.fishing && tryMailboxAction(p)) return; // 우편함
   if (!p.fishing && tryWatchAction(p)) return; // TV·빔프로젝터 리모컨 (systems/watch.js)
@@ -11070,6 +11101,7 @@ function performAction(p) {
       const lz = Math.round((p.z + fz * 1.6) - INTERIOR_ORIGIN.z);
       const h = state.houses[state.insideHouse];
       const idx = h.furniture.findIndex((f) => dist2D(lx, lz, f.x, f.z) < 1.25);
+      if (idx >= 0 && deskBlockRemove(h.furniture[idx], state.insideHouse)) return;
       if (idx >= 0) {
         const removed = h.furniture.splice(idx, 1)[0];
         if (removed.mesh) { scene.remove(removed.mesh); disposeGeometries(removed.mesh); }
@@ -11244,6 +11276,7 @@ function performAction(p) {
   if (state.tool === 'decor') {
     const idx = state.placedFurniture.findIndex((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
     if (idx >= 0 && state.placedFurniture[idx].proc) { showToast('안에 든 게 완성될 때까지 치울 수 없어요'); return; }
+    if (idx >= 0 && deskBlockRemove(state.placedFurniture[idx], 'o')) return;
     if (idx >= 0) {
       const removed = state.placedFurniture.splice(idx, 1)[0];
       standFromFurniture(removed);
@@ -11591,6 +11624,7 @@ function landFish(p, f) {
   dex.n += 1;
   if (cm > dex.best) dex.best = cm;
   addHarvestItem('fish_' + sp.id, sp.name, sp.icon, sp.price);
+  if (first) deskDexPrize(); // 도감 8종 → 책상 소품 피규어 (systems/desk.js)
   f.mode = 'gone'; f.lure = 0; f.respawn = 8 + Math.random() * 10;
   endFishing(p);
   bondTogether(p);
@@ -11852,6 +11886,8 @@ function focusAdopt(t, r) {
 function focusSitDown(p) {
   if (!p || p.sit || p.fishing || p.link) return;
   if (state.insideShop || state.insideMuseum) return;
+  // 바로 옆에 빈 작업 책상이 있으면 그 의자에 앉음 (systems/desk.js)
+  { const dk = deskSeatTarget(p); if (dk && dist2D(p.x, p.z, dk.w.x, dk.w.z) < 1.3) { deskSit(p, dk); return; } }
   actorSit(p, p.x, p.z, p.rotY, groundHeightAt(p.x, p.z) + 0.24);
   p.sit.cushion = true; // 바닥 방석 (일어나면 사라짐)
 }
@@ -11868,9 +11904,10 @@ function applyFocusReward(pid, minutes, session) {
   const st = state.focusStats[pid] || (state.focusStats[pid] = { sessions: 0, minutes: 0, day: state.day, today: 0 });
   if (st.day !== state.day) { st.day = state.day; st.today = 0; }
   st.minutes += minutes;
-  const bells = minutes * FOCUS_BELLS_PER_MIN;
+  const dn = typeof deskItemCount === 'function' ? deskItemCount(pid) : 0; // 책상 소품 하나당 +10%
+  const bells = Math.round(minutes * FOCUS_BELLS_PER_MIN * (1 + dn * 0.1));
   state.bells += bells;
-  const got = [`💰${bells.toLocaleString()}벨`];
+  const got = [`💰${bells.toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`];
   if (session) {
     st.sessions += 1; st.today += 1;
     // 4회마다 한정 가구 확정, 그 밖엔 15%
@@ -12028,8 +12065,9 @@ function updateFocusProps(p, elapsed) {
   P.g.position.set(p.x, gy, p.z);
   P.g.rotation.y = p.rotY;
   P.floor.visible = onFloor;
-  const deskY = onFloor ? 0.45 : SIT_HIP_HEIGHT + 0.12; // 바닥이면 좌식 책상 위, 의자면 무릎 위
-  const deskZ = onFloor ? 0.6 : 0.36;
+  const atDesk = !onFloor && !!p.sit.desk; // 작업 책상: 책상 위에 (systems/desk.js)
+  const deskY = onFloor ? 0.45 : atDesk ? DESK_TOP + 0.005 : SIT_HIP_HEIGHT + 0.12; // 바닥이면 좌식 책상 위, 의자면 무릎 위
+  const deskZ = onFloor ? 0.6 : atDesk ? 0.64 : 0.36;
   P.laptop.visible = pose === 'type';
   P.laptop.position.set(0, deskY, deskZ);
   P.notebook.visible = pose === 'write';
@@ -13124,6 +13162,10 @@ function pocketActions(e) {
     } });
     acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else {
+    // 책상 소품 만들기: 물고기 → 미니 어항, 조개 → 문진 (systems/desk.js)
+    Object.keys(DESK_CRAFTS).forEach((kind) => {
+      if (e.category === 'harvest' && DESK_CRAFTS[kind].test(e.itemId)) acts.push({ label: DESK_CRAFTS[kind].label, run: () => { deskCraft(kind, e.itemId); closeBagModal(); } });
+    });
     acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   }
   acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });
@@ -13723,7 +13765,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -13752,6 +13794,7 @@ function bindControls() {
     if (k === 'b' || k === 'i') { openBagModal('normal', LP); return; }
     if (k === 'k') { openDexModal(); return; }
     if (k === 'p') { openFocusModal(); return; }
+    if (k === 'g' && players[LP - 1] && players[LP - 1].sit && players[LP - 1].sit.desk) { openDeskModal(); return; }
     if (k === 'm' && state.miniView) { setMiniView(false); return; }
     if (k === 'r') {
       state.decorRotation = (state.decorRotation + Math.PI / 2) % (Math.PI * 2);
@@ -14081,6 +14124,7 @@ function tick(now) {
     camera.lookAt(camTargetUniform.value.x, camHeight + 1.58 + .32*openSky, camTargetUniform.value.z - 0.65);
   }
 
+  deskViewCamera(dt); // 책상에 앉으면 어깨 너머 시점 (systems/desk.js)
   miniViewCamera(dt); // 미니 뷰: 캐릭터를 가까이 (systems/focus.js)
   skyViewCamera(dt); // 하늘 보기·망원경·돗자리 (world/night.js)
 
@@ -14114,7 +14158,8 @@ function tick(now) {
     }
   }
   updateSocialLayer(dt, modalOpen);
-  tickFocus(dt, elapsed); // 집중 타이머·자세·소품·머리 위 태그
+  tickFocus(dt, elapsed);
+  tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
   tickWatch(dt); // TV·빔프로젝터 같이 보기
   tickNight(dt, elapsed); // 밤하늘·반딧불이·불꽃
   netTick(dt);
@@ -14940,6 +14985,7 @@ function bedSpot() {
 function findSeatTarget(p) {
   if (state.insideHouse) {
     if (p.sit) return { stand: true };
+    { const dk = deskSeatTarget(p); if (dk) return dk; } // 작업 책상 (systems/desk.js)
     const b = bedSpot();
     if (dist2D(p.x, p.z, b.x, b.z) > 2.15) return null;
     let pick = null, pd = Infinity;
@@ -14955,6 +15001,7 @@ function findSeatTarget(p) {
   if (p.sit) return { stand: true };
   if (state.tool === 'decor') return null; // 가구를 든 상태에선 배치·회수가 먼저
   if (state.droppedItems.some((d) => dist2D(p.x, p.z, d.x, d.z) < 1.3)) return null; // 바로 옆 물건 줍기가 먼저
+  { const dk = deskSeatTarget(p); if (dk) return dk; }
   let best = null, bd = 1.7;
   allSeats().forEach((f) => {
     const T = SEAT_TYPES[f.type];
@@ -14979,6 +15026,7 @@ function seatPrompt(p) {
   const t = findSeatTarget(p);
   if (!t) return '';
   if (t.stand) return p.sit && p.sit.lie ? '일어나기' : '일어나기';
+  if (t.desk) return `${seatName(t.f)}에 앉기`;
   if (t.bed) return bothActive() ? '침대에 눕기 (둘 다 누우면 다음 날)' : '침대에서 자기 (다음 날)';
   return SEAT_TYPES[t.f.type] && SEAT_TYPES[t.f.type].lie ? `${seatName(t.f)}에 눕기 (밤하늘 보기)` : `${seatName(t.f)}에 앉기`;
 }
@@ -14988,6 +15036,7 @@ function trySitAction(p) {
   const t = findSeatTarget(p);
   if (!t) return false;
   if (t.stand) { actorStand(p); SFX.step(); return true; }
+  if (t.desk) { deskSit(p, t); return true; }
   if (t.bed) {
     actorSit(p, t.w.x, t.w.z, 0, t.y);
     p.sit.lie = true; p.sit.slot = t.slot; p.sit.furn = null;
@@ -15023,11 +15072,11 @@ function applyRemoteSit(p, s) {
   if (p.sit && Math.abs(p.sit.x - s.x) < 0.01 && Math.abs(p.sit.z - s.z) < 0.01) return;
   const f = allSeats().find((q) => dist2D(q.x, q.z, s.fx, s.fz) < 0.05) || null;
   actorSit(p, s.x, s.z, s.r, s.y);
-  p.sit.furn = f; p.sit.slot = s.slot; p.sit.lie = !!s.lie; p.sit.cushion = !!s.c;
+  p.sit.furn = f; p.sit.slot = s.slot; p.sit.lie = !!s.lie; p.sit.cushion = !!s.c; p.sit.desk = s.dk || null;
 }
 function sitPayload(p) {
   if (!p.sit) return null;
-  return { x: p.sit.x, z: p.sit.z, r: p.sit.rotY, y: p.sit.y, slot: p.sit.slot, lie: p.sit.lie ? 1 : 0, c: p.sit.cushion ? 1 : 0, fx: p.sit.furn ? p.sit.furn.x : 0, fz: p.sit.furn ? p.sit.furn.z : 0 };
+  return { x: p.sit.x, z: p.sit.z, r: p.sit.rotY, y: p.sit.y, slot: p.sit.slot, lie: p.sit.lie ? 1 : 0, c: p.sit.cushion ? 1 : 0, fx: p.sit.furn ? p.sit.furn.x : 0, fz: p.sit.furn ? p.sit.furn.z : 0, dk: p.sit.desk || 0 };
 }
 
 // 잠자기: 섬에 있는 사람이 모두 침대에 누우면 잠깐 뒤 다음 날 (온라인 손님은 방장이 판단)
@@ -15044,6 +15093,610 @@ function updateSleep(dt) {
   active.forEach((p) => actorStand(p));
   advanceDay();
   saveGame();
+}
+
+// ---- src/systems/desk.js ----
+// ============================================================================
+// [책상] 작업 책상 · 소품 슬롯 · 책상 시점 · 몰래 두고 가기
+//
+//  - 원목 작업 책상(1인) · 나란히 2인 책상: 의자마다 소품 칸 4개 (왼쪽 · 오른쪽 · 안쪽 · 조명)
+//    칸은 정해진 자리라서 소품이 서로 겹치지 않음
+//  - 소품을 손에 들고 책상 앞에서 E → 그 자리 빈 칸에 올려둠
+//    친구가 앉아 있는 자리에 올리면 '몰래 두기' → 포장된 상자로 놓였다가 친구가 집중을 마치면 풀림
+//  - 책상에 앉으면 책상 시점(어깨 너머)으로 바뀌고 🖊️ 책상 꾸미기(G)로 칸을 정리
+//  - 탁상시계: 앉은 사람의 집중 타이머 (안 하면 현재 시각)
+//  - 소품 하나당 집중 보상 벨 +10%
+//  - 누가 앉아 있거나 소품이 있으면 책상을 치울 수 없음
+//  - 저장: state.desks[키] = { s: [[칸0..칸3], ...의자별] }, 키 = 'o:x,z'(밖) · '1P:x,z'(집 안, 방 기준 좌표)
+//    온라인은 방장이 정하고(netRpc 'desk') 상태 묶음(desks)으로 손님에게 감
+// ============================================================================
+const DESK_TYPES = {
+  desk: { seats: [0], w: 1.75 },
+  desk2: { seats: [-0.82, 0.82], w: 3.3 }
+};
+const DESK_TOP = 0.95;       // 책상 윗면 높이
+const DESK_CHAIR_Z = 0.86;   // 의자 자리 (책상 중심에서 +z 쪽)
+const DESK_SEAT_Y = 0.62;    // 의자 방석 높이 (= 앉은 엉덩이 높이)
+const DESK_SLOTS = [
+  { name: '왼쪽', icon: '◀', x: -0.6, z: 0.12, max: 0.34 },
+  { name: '오른쪽', icon: '▶', x: 0.6, z: 0.12, max: 0.34 },
+  { name: '안쪽', icon: '▲', x: -0.42, z: -0.27, max: 0.32 },
+  { name: '조명', icon: '💡', x: 0.5, z: -0.27, max: 0.4, lamp: true }
+];
+const DESK_CRAFTS = {
+  mini_tank: { test: (id) => /^fish_/.test(id), label: '🐠 미니 어항 만들기 (책상 소품)', done: '🐠 미니 어항을 만들었어요! 책상에 올려 보세요' },
+  shell_weight: { test: (id) => /^shell_(pearl|conch)$/.test(id), label: '🐚 조개 문진 만들기 (책상 소품)', done: '🐚 조개 문진을 만들었어요! 책상에 올려 보세요' }
+};
+const DESK_FIGURE_AT = 8; // 도감 몇 종이면 물고기 피규어
+
+const DESK = { cam: true, camOn: false, camPos: new THREE.Vector3(), look: new THREE.Vector3(), _v: new THREE.Vector3(), t: 0, sel: -1 };
+try { DESK.cam = localStorage.getItem('cozy-desk-cam') !== '0'; } catch (e) {}
+
+// ---------------------------------------------------------------- 지금 장소의 책상들
+function deskWhere() {
+  if (state.insideHouse) return state.insideHouse;
+  if (state.insideMuseum || state.insideShop) return null;
+  return 'o';
+}
+function deskList() {
+  const w = deskWhere();
+  if (!w) return [];
+  const out = [];
+  if (w === 'o') {
+    state.placedFurniture.forEach((f) => { if (DESK_TYPES[f.type]) out.push({ f, key: `o:${f.x},${f.z}`, wx: f.x, wz: f.z, y: groundHeightAt(f.x, f.z), rot: f.rot || 0 }); });
+  } else {
+    state.houses[w].furniture.forEach((f) => { if (DESK_TYPES[f.type]) out.push({ f, key: `${w}:${f.x},${f.z}`, wx: INTERIOR_ORIGIN.x + f.x, wz: INTERIOR_ORIGIN.z + f.z, y: 0, rot: f.rot || 0 }); });
+  }
+  return out;
+}
+function deskKeyFor(f, where) { return `${where}:${f.x},${f.z}`; }
+function deskLocal(d, lx, lz) {
+  const c = Math.cos(d.rot), s = Math.sin(d.rot);
+  return { x: d.wx + c * lx + s * lz, z: d.wz - s * lx + c * lz };
+}
+const DESK_EMPTY_ROW = [null, null, null, null];
+function deskRow(key, seat) { const d = state.desks && state.desks[key]; return (d && d.s && d.s[seat]) || DESK_EMPTY_ROW; }
+function deskRowW(key, type, seat) {
+  if (!state.desks || typeof state.desks !== 'object') state.desks = {};
+  const d = state.desks[key] || (state.desks[key] = { s: [] });
+  while (d.s.length < DESK_TYPES[type].seats.length) d.s.push([null, null, null, null]);
+  return d.s[seat];
+}
+function deskTrim(key) {
+  const d = state.desks[key];
+  if (d && d.s.every((row) => row.every((x) => !x))) delete state.desks[key];
+}
+function deskOccupant(key, seat) {
+  return players.find((p) => p.visible && p.sit && p.sit.desk === key && p.sit.slot === seat) || null;
+}
+function deskFits(itemId, k) {
+  const C = FURNITURE_CATALOG[itemId];
+  if (!C || !C.desk) return false;
+  return !DESK_SLOTS[k].lamp || C.desk === 'lamp';
+}
+function deskOf(p) { return p && p.sit && p.sit.desk ? deskList().find((d) => d.key === p.sit.desk) || null : null; }
+// 집중 보상 보너스: 내 자리의 소품 수 (아직 포장된 선물은 빼고)
+function deskItemCount(pid) {
+  const p = players[pid - 1];
+  if (!p || !p.sit || !p.sit.desk) return 0;
+  return deskRow(p.sit.desk, p.sit.slot).filter((x) => x && !x.g).length;
+}
+// 치우기 막기: 앉은 사람이 있거나 소품이 있으면 true (안내도 띄움)
+function deskBlockRemove(f, where) {
+  if (!DESK_TYPES[f.type]) return false;
+  const key = deskKeyFor(f, where);
+  if (players.some((p) => p.sit && p.sit.desk === key)) { showToast('🪑 누가 앉아 있는 책상은 치울 수 없어요'); return true; }
+  if (state.desks && state.desks[key]) { showToast('🖊️ 책상 위 소품을 먼저 주머니로 옮겨 주세요'); return true; }
+  return false;
+}
+
+// ---------------------------------------------------------------- 앉기 (systems/bench.js에서 부름)
+function deskSeatTarget(p) {
+  if (state.tool === 'decor') return null;
+  let best = null, bd = 1.8;
+  deskList().forEach((d) => {
+    DESK_TYPES[d.f.type].seats.forEach((lx, i) => {
+      const o = deskOccupant(d.key, i);
+      if (o && o !== p) return;
+      const w = deskLocal(d, lx, DESK_CHAIR_Z);
+      const dd = dist2D(p.x, p.z, w.x, w.z);
+      if (dd < bd) { bd = dd; best = { desk: d.key, d, f: d.f, slot: i, w, y: d.y + DESK_SEAT_Y }; }
+    });
+  });
+  return best;
+}
+function deskSit(p, t) {
+  actorSit(p, t.w.x, t.w.z, t.d.rot + Math.PI, t.y);
+  p.sit.desk = t.desk; p.sit.slot = t.slot; p.sit.furn = t.f;
+  SFX.place();
+  const o = players.find((q) => q !== p && q.visible && q.sit && q.sit.desk === t.desk);
+  if (o) {
+    setBubble(1, '☺️', 1.8); setBubble(2, '☺️', 1.8);
+    spawnHeartBurst(p, 6); spawnHeartBurst(o, 6);
+    if (typeof addBond === 'function') addBond('bench', 4, 8);
+  }
+  if (focusIsLocal(p.id) && p.id === focusLocalPid()) {
+    const n = deskItemCount(p.id);
+    showToast(`🖥️ 책상에 앉았어요 · 🖊️ 꾸미기 (G)${n ? ` · 소품 ${n}개로 집중 보상 +${n * 10}%` : ''}`);
+  }
+}
+
+// ---------------------------------------------------------------- 소품 올리기 · 가져오기
+function deskOp(pid, op, key, seat, k, itemId) {
+  if (isGuest()) { netRpc('desk', [op, key, seat, k, itemId || null]); return; }
+  const d = deskList().find((x) => x.key === key);
+  if (!d) return;
+  const T = DESK_TYPES[d.f.type];
+  if (!(seat >= 0 && seat < T.seats.length && k >= 0 && k < 4)) return;
+  withPid(pid, () => {
+    const row = deskRowW(key, d.f.type, seat);
+    if (op === 'put') {
+      const C = FURNITURE_CATALOG[itemId];
+      if (!C) return;
+      if (row[k]) { showToast('그 칸엔 이미 소품이 있어요'); return; }
+      if (!deskFits(itemId, k)) { showToast(DESK_SLOTS[k].lamp ? '💡 조명 칸에는 조명만 놓을 수 있어요' : '책상에 올릴 수 없는 가구예요'); return; }
+      if ((state.inventory.furniture[itemId] || 0) <= 0) { showToast('주머니에 없어요'); return; }
+      state.inventory.furniture[itemId] -= 1;
+      const occ = deskOccupant(key, seat);
+      const gift = !!(occ && occ.id !== pid);
+      row[k] = { id: itemId, by: pid, g: gift ? 1 : 0 };
+      SFX.place();
+      const at = deskLocal(d, T.seats[seat] + DESK_SLOTS[k].x, DESK_SLOTS[k].z);
+      spawnBurst(at.x, d.y + DESK_TOP + 0.2, at.z, gift ? 0xffb6d5 : 0xfff0b5, 6);
+      if (gift) showToast(`🤫 ${occ.id}P 책상에 ${C.icon} ${C.name}을(를) 몰래 두었어요. 집중을 마치면 발견할 거예요`);
+      else showToast(`✨ 책상 ${DESK_SLOTS[k].name} 칸에 ${C.icon} ${C.name}을(를) 놓았어요`);
+      if (state.tool === 'decor' && state.selectedFurniture === itemId && (state.inventory.furniture[itemId] || 0) <= 0) state.tool = 'none';
+    } else if (op === 'take') {
+      const it = row[k];
+      if (!it) return;
+      row[k] = null;
+      state.inventory.furniture[it.id] = (state.inventory.furniture[it.id] || 0) + 1;
+      SFX.pickup();
+      const C = FURNITURE_CATALOG[it.id];
+      showToast(`🍃 ${C ? C.icon + ' ' + C.name : '소품'}을(를) 주머니에 넣었어요`);
+    }
+    deskTrim(key);
+    renderSubBar(); updateHUD(); saveGame();
+  });
+  renderDeskUI();
+}
+
+// 소품을 들고 책상 앞에서 E
+function deskPlaceTarget(p) {
+  if (state.tool !== 'decor') return null;
+  const C = FURNITURE_CATALOG[state.selectedFurniture];
+  if (!C || !C.desk || (state.inventory.furniture[C.id] || 0) <= 0) return null;
+  let best = null, bd = 2.0;
+  deskList().forEach((d) => DESK_TYPES[d.f.type].seats.forEach((lx, i) => {
+    const w = deskLocal(d, lx, 0.1);
+    const dd = dist2D(p.x, p.z, w.x, w.z);
+    if (dd < bd) { bd = dd; best = { d, seat: i }; }
+  }));
+  if (!best) return null;
+  const row = deskRow(best.d.key, best.seat);
+  const order = C.desk === 'lamp' ? [3, 0, 1, 2] : [0, 1, 2];
+  const k = order.find((i) => !row[i]);
+  best.k = k === undefined ? -1 : k;
+  best.C = C;
+  best.occ = deskOccupant(best.d.key, best.seat);
+  return best;
+}
+function deskPlacePrompt(p) {
+  const t = deskPlaceTarget(p);
+  if (!t) return '';
+  if (t.k < 0) return '이 자리는 소품 칸이 가득 찼어요';
+  if (t.occ && t.occ.id !== p.id) return `🤫 ${t.occ.id}P 책상에 ${t.C.icon} 몰래 두기`;
+  return `책상에 ${t.C.icon} ${t.C.name} 올려두기`;
+}
+function tryDeskPlaceAction(p) {
+  const t = deskPlaceTarget(p);
+  if (!t) return false;
+  if (t.k < 0) { showToast('빈 칸이 없어요. 앉아서 🖊️ 책상 꾸미기로 정리해 보세요'); return true; }
+  p.swingTimer = 0.25;
+  deskOp(p.id, 'put', t.d.key, t.seat, t.k, t.C.id);
+  return true;
+}
+
+// 몰래 둔 선물: 앉은 사람이 집중 중이 아니면 풀림 (방장·혼자 하기에서만 판단)
+function deskRevealGifts() {
+  if (isGuest()) return;
+  players.forEach((p) => {
+    if (!p.visible || !p.sit || !p.sit.desk) return;
+    const row = deskRow(p.sit.desk, p.sit.slot);
+    const s = focusStatusOf(p.id);
+    if (s && !s.paused && (s.mode === 'focus' || s.mode === 'watch')) return;
+    row.forEach((it) => {
+      if (!it || !it.g) return;
+      it.g = 0;
+      const C = FURNITURE_CATALOG[it.id] || { icon: '🎁', name: '선물' };
+      setBubble(p.id, '💝', 2.6);
+      const giver = players[it.by - 1];
+      if (giver && giver.visible) setBubble(it.by, '☺️', 2.2);
+      spawnHeartBurst(p, 8);
+      spawnBurst(p.x, (p.sit.y || 0) + 1.2, p.z, 0xff8fb8, 12);
+      SFX.harvest();
+      if (typeof addBond === 'function') addBond('gift', 6, 24, true);
+      const msg = `💝 ${it.by}P가 책상에 ${C.icon} ${C.name}을(를) 몰래 두고 갔어요!`;
+      if (typeof netToastFor === 'function' && isOnline()) netToastFor(p.id, msg); else showToast(msg);
+      saveGame();
+    });
+  });
+}
+
+// 주머니: 물고기 → 미니 어항, 조개 → 문진
+function deskCraft(kind, itemId) {
+  if (isGuest()) { netRpc('deskCraft', [kind, itemId]); return; }
+  const C = DESK_CRAFTS[kind];
+  const it = state.inventory.harvest[itemId];
+  if (!C || !it || it.count <= 0 || !C.test(itemId)) return;
+  it.count -= 1;
+  state.inventory.furniture[kind] = (state.inventory.furniture[kind] || 0) + 1;
+  SFX.place(); renderSubBar(); saveGame();
+  showToast(C.done);
+}
+// 도감 보상: 물고기 8종을 처음 채우면 피규어 (섬마다 한 번, 낚은 사람 주머니로)
+function deskDexPrize() {
+  if (!state.deskPrize || typeof state.deskPrize !== 'object') state.deskPrize = {};
+  if (state.deskPrize.fig) return;
+  const n = Object.values(state.fishDex || {}).filter((x) => x && x.n > 0).length;
+  if (n < DESK_FIGURE_AT) return;
+  state.deskPrize.fig = 1;
+  state.inventory.furniture.fish_figure = (state.inventory.furniture.fish_figure || 0) + 1;
+  setTimeout(() => showToast(`🏆 도감 ${DESK_FIGURE_AT}종 달성! 책상 소품 '물고기 피규어'를 받았어요`), 1800);
+}
+
+// 테스트 선물 (섬마다 한 번): 1P 주머니에 2인 책상, 둘 다 소품 3개
+function grantDeskTestKit() {
+  if (isGuest()) return;
+  if (!state.deskPrize || typeof state.deskPrize !== 'object') state.deskPrize = {};
+  if (state.deskPrize.kit) return;
+  state.deskPrize.kit = 1;
+  [1, 2].forEach((pid) => withPid(pid, () => {
+    const F = state.inventory.furniture;
+    if (pid === 1) F.desk2 = (F.desk2 || 0) + 1;
+    ['desk_mug', 'desk_plant', 'desk_lamp'].forEach((id) => { F[id] = (F[id] || 0) + 1; });
+  }));
+  setTimeout(() => showToast('🎁 테스트 선물! 1P 주머니에 나란히 2인 책상, 둘 다 머그컵·다육이·탁상 램프를 넣어 뒀어요'), 2500);
+  renderSubBar(); saveGame();
+}
+
+// ---------------------------------------------------------------- 3D: 책상 · 의자 · 탁상시계 · 소품
+function deskClockFace() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const tex = new THREE.CanvasTexture(c);
+  const mat = applyCurveShader(new THREE.MeshBasicMaterial({ map: tex }));
+  return { c, ctx: c.getContext('2d'), tex, mat, txt: '' };
+}
+function drawDeskClock(cl, txt, mode) {
+  const sig = txt + '|' + mode;
+  if (cl.txt === sig) return;
+  cl.txt = sig;
+  const x = cl.ctx;
+  x.fillStyle = mode === 'focus' ? '#e0584b' : mode === 'rest' ? '#4f9b6a' : '#3d3b4a';
+  x.fillRect(0, 0, 128, 64);
+  x.fillStyle = '#fff7e6';
+  x.font = `bold ${txt.length > 5 ? 30 : 40}px monospace`;
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(txt, 64, 35);
+  cl.tex.needsUpdate = true;
+}
+function buildDeskMesh(type) {
+  const T = DESK_TYPES[type];
+  const g = new THREE.Group();
+  const wood = makeMat(0xc58d53), dark = makeMat(0x9a6a3c);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(T.w, 0.1, 0.95), wood);
+  top.position.y = DESK_TOP - 0.05; top.castShadow = true; top.receiveShadow = true;
+  g.add(top);
+  const hx = T.w / 2 - 0.09, legH = DESK_TOP - 0.1;
+  [[-hx, -0.39], [hx, -0.39], [-hx, 0.39], [hx, 0.39]].forEach(([x, z]) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, legH, 0.1), dark);
+    leg.position.set(x, legH / 2, z); g.add(leg);
+  });
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(T.w - 0.2, 0.34, 0.04), dark);
+  panel.position.set(0, DESK_TOP - 0.27, -0.4); g.add(panel);
+  const clocks = [];
+  const cushions = [0xf2a7a0, 0x9fc8e8];
+  T.seats.forEach((lx, i) => {
+    // 의자 (등받이는 앉은 사람 뒤쪽 = +z)
+    const chair = new THREE.Group();
+    const cw = makeMat(0xb07a46);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.07, 0.56), cw);
+    seat.position.y = DESK_SEAT_Y - 0.06;
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.05, 0.48), makeMat(cushions[i % 2]));
+    cushion.position.y = DESK_SEAT_Y - 0.01;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.06), cw);
+    back.position.set(0, DESK_SEAT_Y + 0.3, 0.29);
+    chair.add(seat, cushion, back);
+    [[-0.26, -0.22], [0.26, -0.22], [-0.26, 0.24], [0.26, 0.24]].forEach(([x, z]) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, DESK_SEAT_Y - 0.09, 0.06), dark);
+      leg.position.set(x, (DESK_SEAT_Y - 0.09) / 2, z); chair.add(leg);
+    });
+    chair.position.set(lx, 0, DESK_CHAIR_Z);
+    g.add(chair);
+    // 탁상시계 (앉은 사람 쪽 +z를 봄)
+    const cl = deskClockFace();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.2, 0.08), makeMat(0xfff1dc));
+    body.position.set(lx + 0.04, DESK_TOP + 0.12, -0.3);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 0.12), dark);
+    foot.position.set(lx + 0.04, DESK_TOP + 0.015, -0.3);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.14), cl.mat);
+    face.position.set(lx + 0.04, DESK_TOP + 0.12, -0.255);
+    g.add(body, foot, face);
+    drawDeskClock(cl, '--:--', 'idle');
+    clocks.push(cl);
+  });
+  g.userData.deskClocks = clocks;
+  return g;
+}
+// 책상 소품 (바닥에 놓아도 귀엽게)
+function buildDeskItemMesh(type) {
+  const g = new THREE.Group();
+  if (type === 'desk_mug') {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.3, 14), makeMat(0xfff4e6));
+    cup.position.y = 0.15;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.162, 0.162, 0.07, 14), makeMat(0x7fb7d9));
+    band.position.y = 0.17;
+    const coffee = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.01, 14), makeMat(0x7a4a2a));
+    coffee.position.y = 0.29;
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.025, 6, 12), makeMat(0xfff4e6));
+    handle.position.set(0.17, 0.16, 0); handle.rotation.y = 0;
+    g.add(cup, band, coffee, handle);
+  } else if (type === 'desk_plant') {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.2, 10), makeMat(0xd9824e));
+    pot.position.y = 0.1;
+    const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.02, 10), makeMat(0x5c3c24));
+    soil.position.y = 0.2;
+    g.add(pot, soil);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.07, 7, 5), makeMat(i % 2 ? 0x7cc492 : 0x5aa874));
+      leaf.scale.set(0.8, 1.6, 0.5);
+      leaf.position.set(Math.cos(a) * 0.07, 0.29, Math.sin(a) * 0.07);
+      leaf.rotation.z = Math.cos(a) * 0.5; leaf.rotation.x = -Math.sin(a) * 0.5;
+      g.add(leaf);
+    }
+    const bud = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 5), makeMat(0xffa3b5));
+    bud.position.y = 0.37; g.add(bud);
+  } else if (type === 'desk_books') {
+    [[0x4f7d96, 0.02, 0.05], [0xd9534a, -0.03, -0.12], [0xf2c94c, 0.04, 0.2]].forEach(([c, dx, r], i) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.09, 0.3), makeMat(c));
+      b.position.set(dx, 0.045 + i * 0.09, 0); b.rotation.y = r;
+      const pg = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.07, 0.28), makeMat(0xfffbef));
+      pg.position.set(dx + 0.012, 0.045 + i * 0.09, 0); pg.rotation.y = r;
+      g.add(b, pg);
+    });
+  } else if (type === 'desk_lamp') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 0.06, 12), makeMat(0x5ec2a6));
+    base.position.y = 0.03;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), makeMat(0xf4efe4));
+    stem.position.y = 0.27;
+    const shade = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), makeMat(0x5ec2a6, { side: THREE.DoubleSide }));
+    shade.position.y = 0.5;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), glowMat(0xfff1b8));
+    bulb.position.y = 0.48;
+    g.add(base, stem, shade, bulb);
+  } else if (type === 'mini_tank') {
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.34, 0.3), makeMat(0xcfeef7, { transparent: true, opacity: 0.35 }));
+    glass.position.y = 0.19;
+    const water = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.26, 0.26), makeMat(0x6cc3e8, { transparent: true, opacity: 0.5 }));
+    water.position.y = 0.16;
+    const sand = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.26), makeMat(0xf0dca8));
+    sand.position.y = 0.04;
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.03, 0.32), makeMat(0x3d4a5a));
+    rim.position.y = 0.36;
+    const fish = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), makeMat(0xff8a3d));
+    fish.scale.set(1.6, 1, 0.6); fish.position.set(0.05, 0.19, 0);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.06, 4), makeMat(0xff8a3d));
+    tail.rotation.z = Math.PI / 2; tail.position.set(-0.05, 0.19, 0);
+    const weed = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.18, 5), makeMat(0x4f9b3a));
+    weed.position.set(-0.15, 0.13, 0.04);
+    g.add(sand, water, fish, tail, weed, glass, rim);
+  } else if (type === 'shell_weight') {
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), makeMat(0xffc6d9));
+    shell.scale.set(1, 0.45, 0.85);
+    g.add(shell);
+    for (let i = 0; i < 5; i++) {
+      const a = -0.9 + i * 0.45;
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.03, 0.2), makeMat(0xe89ab4));
+      rib.position.set(Math.sin(a) * 0.1, 0.07, Math.cos(a) * 0.1 - 0.02); rib.rotation.y = a;
+      g.add(rib);
+    }
+    const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), makeMat(0xfffaf0));
+    pearl.position.set(0, 0.03, 0.17); g.add(pearl);
+  } else if (type === 'fish_figure') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.08, 12), makeMat(0x8d5b32));
+    base.position.y = 0.04;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.16, 6), makeMat(0xd9a64a));
+    post.position.y = 0.16;
+    const fish = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), makeMat(0xf2c94c));
+    fish.scale.set(1.7, 1, 0.55); fish.position.y = 0.32; fish.rotation.z = 0.25;
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.12, 4), makeMat(0xf2c94c));
+    tail.rotation.z = Math.PI / 2 + 0.25; tail.position.set(-0.24, 0.27, 0);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), makeMat(0x2a2a2a));
+    eye.position.set(0.14, 0.36, 0.06);
+    g.add(base, post, fish, tail, eye);
+  } else return null;
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+// farm-furniture.js의 buildFurnitureMesh가 먼저 물어봄
+function deskBuildMesh(type) {
+  if (DESK_TYPES[type]) return buildDeskMesh(type);
+  return buildDeskItemMesh(type);
+}
+// 소품을 칸 크기에 맞춰 줄이고 책상 위에 올림 (조명 광원은 뺌: 빛은 발광 재질로)
+function deskFitMesh(m, slot) {
+  const lights = [];
+  m.traverse((o) => { if (o.isLight) lights.push(o); });
+  lights.forEach((l) => { if (l.parent) l.parent.remove(l); const i = state.nightLights.indexOf(l); if (i >= 0) state.nightLights.splice(i, 1); });
+  m.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(m);
+  const sx = box.max.x - box.min.x, sy = box.max.y - box.min.y, sz = box.max.z - box.min.z;
+  const k = Math.min(slot.max / Math.max(sx, sz, 0.01), (slot.lamp ? 0.62 : 0.44) / Math.max(sy, 0.01), 1.2);
+  m.scale.multiplyScalar(k);
+  m.position.set(slot.x - (box.min.x + box.max.x) / 2 * k, DESK_TOP - box.min.y * k, slot.z - (box.min.z + box.max.z) / 2 * k);
+  return m;
+}
+function deskRefreshMesh(d) {
+  const mesh = d.f.mesh;
+  if (!mesh) return;
+  const data = (state.desks && state.desks[d.key]) || null;
+  const sig = JSON.stringify(data);
+  if (mesh.userData.deskSig === sig) return;
+  mesh.userData.deskSig = sig;
+  let g = mesh.userData.deskItems;
+  if (!g) { g = new THREE.Group(); mesh.add(g); mesh.userData.deskItems = g; }
+  while (g.children.length) { const c = g.children[g.children.length - 1]; g.remove(c); disposeGeometries(c); }
+  if (!data) return;
+  DESK_TYPES[d.f.type].seats.forEach((lx, si) => {
+    (data.s[si] || []).forEach((it, k) => {
+      if (!it || !FURNITURE_CATALOG[it.id]) return;
+      const S = DESK_SLOTS[k];
+      const slot = { x: lx + S.x, z: S.z, max: S.max, lamp: S.lamp };
+      const src = it.g ? buildGiftBoxMesh(it.by) : buildFurnitureMesh(it.id);
+      g.add(deskFitMesh(src, it.g ? { x: slot.x, z: slot.z, max: 0.26 } : slot));
+    });
+  });
+}
+
+// ---------------------------------------------------------------- 매 프레임
+function tickDesk(dt) {
+  DESK.t -= dt;
+  if (DESK.t > 0) return;
+  DESK.t = 0.25;
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  deskList().forEach((d) => {
+    deskRefreshMesh(d);
+    const cls = d.f.mesh && d.f.mesh.userData.deskClocks;
+    if (!cls) return;
+    cls.forEach((cl, i) => {
+      const o = deskOccupant(d.key, i);
+      const s = o ? focusStatusOf(o.id) : null;
+      if (s && (s.mode === 'focus' || s.mode === 'watch' || s.mode === 'rest')) drawDeskClock(cl, fmtClock(s.remain), s.mode === 'rest' ? 'rest' : 'focus');
+      else drawDeskClock(cl, hhmm, 'idle');
+    });
+  });
+  deskRevealGifts();
+  renderDeskChip();
+}
+
+// 책상 시점: 어깨 너머로 책상을 내려다봄 (main-loop에서 부름, 미니 뷰·하늘 보기가 우선)
+function deskViewCamera(dt) {
+  const p = players && players[focusLocalPid() - 1];
+  const sky = typeof SKYN !== 'undefined' && SKYN.view;
+  const d = DESK.cam && !state.miniView && !title.on && !sky ? deskOf(p) : null;
+  if (!d) { DESK.camOn = false; return; }
+  const lx = DESK_TYPES[d.f.type].seats[p.sit.slot] || 0;
+  const side = lx < 0 ? -1 : 1;
+  const goal = deskLocal(d, lx + side * 1.15, DESK_CHAIR_Z + 1.55);
+  const look = deskLocal(d, lx - side * 0.05, -0.05);
+  if (!DESK.camOn) {
+    DESK.camOn = true;
+    DESK.camPos.copy(camera.position);
+    camera.getWorldDirection(DESK._v);
+    DESK.look.copy(camera.position).addScaledVector(DESK._v, 8);
+  }
+  const k = Math.min(1, dt * 3.5);
+  DESK.camPos.lerp(DESK._v.set(goal.x, d.y + 2.35, goal.z), k);
+  DESK.look.lerp(DESK._v.set(look.x, d.y + DESK_TOP, look.z), k);
+  camera.position.copy(DESK.camPos);
+  camera.lookAt(DESK.look);
+}
+function toggleDeskCam() {
+  DESK.cam = !DESK.cam;
+  try { localStorage.setItem('cozy-desk-cam', DESK.cam ? '1' : '0'); } catch (e) {}
+  SFX.ui();
+  showToast(DESK.cam ? '🎥 책상 시점을 켰어요' : '🎥 책상 시점을 껐어요');
+  renderDeskChip(true);
+}
+
+// ---------------------------------------------------------------- UI: 앉으면 뜨는 칩 · 꾸미기 창
+function renderDeskChip(force) {
+  const chip = document.getElementById('desk-chip');
+  if (!chip) return;
+  const p = players && players[focusLocalPid() - 1];
+  const on = !!(p && p.sit && p.sit.desk) && !title.on;
+  chip.style.display = on ? '' : 'none';
+  if (!on) { if (document.getElementById('desk-modal').classList.contains('show')) closeDeskModal(); return; }
+  const cam = document.getElementById('dc-cam');
+  const t = DESK.cam ? '🎥 시점 끄기' : '🎥 책상 시점';
+  if (force || cam.textContent !== t) cam.textContent = t;
+}
+function openDeskModal() {
+  const p = players[focusLocalPid() - 1];
+  if (!deskOf(p)) { showToast('🖥️ 작업 책상에 앉으면 꾸밀 수 있어요'); return; }
+  DESK.sel = -1;
+  document.getElementById('desk-modal').classList.add('show');
+  renderDeskUI();
+  SFX.ui();
+}
+function closeDeskModal() { document.getElementById('desk-modal').classList.remove('show'); }
+function renderDeskUI() {
+  const modal = document.getElementById('desk-modal');
+  if (!modal || !modal.classList.contains('show')) return;
+  const pid = focusLocalPid(), p = players[pid - 1];
+  const d = deskOf(p);
+  if (!d) { closeDeskModal(); return; }
+  const row = deskRow(d.key, p.sit.slot);
+  const body = document.getElementById('desk-body');
+  body.innerHTML = '';
+  const n = deskItemCount(pid);
+  const head = document.createElement('div');
+  head.className = 'desk-head';
+  head.textContent = `${FURNITURE_CATALOG[d.f.type].icon} ${FURNITURE_CATALOG[d.f.type].name} · 소품 ${row.filter(Boolean).length}/4 · 집중 보상 벨 +${n * 10}%`;
+  body.appendChild(head);
+  const grid = document.createElement('div');
+  grid.className = 'desk-grid';
+  DESK_SLOTS.forEach((S, k) => {
+    const it = row[k];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'desk-slot' + (it ? ' filled' : '') + (DESK.sel === k ? ' on' : '');
+    const C = it && FURNITURE_CATALOG[it.id];
+    const ico = it ? (it.g ? '🎁' : C.icon) : '＋';
+    const nm = it ? (it.g ? '포장된 선물' : C.name) : '비어 있음';
+    const from = it && it.by !== pid ? `<span class="ds-from">💝 ${it.by}P가 줌</span>` : '';
+    b.innerHTML = `<span class="ds-k">${S.icon} ${S.name}</span><span class="ds-ico">${ico}</span><span class="ds-nm">${nm}</span>${from}`;
+    b.addEventListener('click', () => { DESK.sel = DESK.sel === k ? -1 : k; renderDeskUI(); SFX.ui(); });
+    grid.appendChild(b);
+  });
+  body.appendChild(grid);
+  const box = document.createElement('div');
+  box.className = 'desk-pick';
+  const k = DESK.sel;
+  if (k < 0) {
+    box.innerHTML = '<div class="desk-hint">칸을 눌러 소품을 올리거나 주머니로 옮겨요.<br>소품은 상점 · 집중 보상 · 낚시(미니 어항) · 조개(문진) · 도감으로 모아요.</div>';
+  } else if (row[k]) {
+    const it = row[k];
+    const tb = document.createElement('button');
+    tb.type = 'button'; tb.className = 'focus-btn primary';
+    tb.textContent = it.g ? '🎁 포장된 채로 주머니에 넣기' : '🍃 주머니로 옮기기';
+    tb.addEventListener('click', () => deskOp(pid, 'take', d.key, p.sit.slot, k));
+    box.appendChild(tb);
+  } else {
+    const own = withPid(pid, () => Object.values(FURNITURE_CATALOG).filter((f) => f.desk && (state.inventory.furniture[f.id] || 0) > 0 && deskFits(f.id, k)).map((f) => [f, state.inventory.furniture[f.id]]));
+    if (!own.length) {
+      box.innerHTML = `<div class="desk-hint">${DESK_SLOTS[k].lamp ? '주머니에 책상 조명이 없어요. (탁상 램프 · 집중 스탠드 · 별 무드등 · 반딧불이 병)' : '주머니에 책상 소품이 없어요. 상점 가구 칸에서 머그컵 · 다육이 · 책 더미를 살 수 있어요.'}</div>`;
+    } else {
+      const list = document.createElement('div');
+      list.className = 'desk-items';
+      own.forEach(([f, cnt]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'focus-btn';
+        b.textContent = `${f.icon} ${f.name}${cnt > 1 ? ' ×' + cnt : ''}`;
+        b.addEventListener('click', () => deskOp(pid, 'put', d.key, p.sit.slot, k, f.id));
+        list.appendChild(b);
+      });
+      box.appendChild(list);
+    }
+  }
+  body.appendChild(box);
+}
+function bindDeskUI() {
+  document.getElementById('btn-close-desk').addEventListener('click', closeDeskModal);
+  document.getElementById('dc-edit').addEventListener('click', openDeskModal);
+  document.getElementById('dc-cam').addEventListener('click', toggleDeskCam);
 }
 
 // ---- src/systems/mail.js ----
@@ -16690,6 +17343,7 @@ function netSections() {
     daily: state.daily,
     trees: state.trees,
     focusStats: state.focusStats || {},
+    desks: { d: state.desks || {}, pz: state.deskPrize || {} },
     watch: watchState(),
     school: fishNetPayload(),
     dex: state.fishDex,
@@ -16756,6 +17410,7 @@ function netApplySnapshot(sn) {
     if (sn.school) fishNetApply(sn.school);
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.focusStats) state.focusStats = sn.focusStats;
+    if (sn.desks) { state.desks = sn.desks.d || {}; state.deskPrize = sn.desks.pz || {}; renderDeskUI(); }
     if (sn.watch) watchOnSnapshot(sn.watch);
     if (NET.dayChanged) { NET.dayChanged = false; refreshDayWorld(); players.forEach((p) => { if (p.sit && p.sit.lie) actorStand(p); }); } // 날짜로 정해지는 조개·웅덩이·날씨 (조개 주운 표시는 아래 shells가 덮어씀)
     if (sn.mail) { state.mail = sn.mail; updateMailboxes(); if (mailUI.view !== 'write') renderMail(); }
@@ -16918,6 +17573,8 @@ function hostRunRpc(m) {
       case 'watch': watchApply(String(a[0] || ''), a[1] || {}); break;
       case 'wish': { const now = Date.now(); if (now - (NET.lastWish || 0) > 1500) { NET.lastWish = now; makeWish(2); } break; }
       case 'jar': jarFirefly(); break;
+      case 'desk': deskOp(2, String(a[0]), String(a[1]), a[2] | 0, a[3] | 0, a[4] ? String(a[4]) : null); break;
+      case 'deskCraft': deskCraft(String(a[0]), String(a[1])); break;
       case 'focusReward': { // 손님 집중 보상: 너무 자주 오는 요청은 무시
         const min = Math.max(0, Math.min(120, a[0] | 0)), now = Date.now();
         if (min && now - (NET.lastFocusReward || 0) > Math.min(min, 25) * 60000 * 0.8) { NET.lastFocusReward = now; applyFocusReward(2, min, !!a[1]); }
@@ -17174,6 +17831,7 @@ window.onload = async () => {
 
     bindControls();
     bindFocusUI();
+    bindDeskUI();
     bindWatchUI();
     bindNightUI();
     updateHUD();
@@ -17191,6 +17849,7 @@ window.onload = async () => {
     const cloud = await cloudInit();
     setupTitle.pending = false;
     grantWatchTestKit();
+    grantDeskTestKit();
     setupTitle(loaded || !!(cloud && cloud.hadCloud));
     document.getElementById('tc-no').addEventListener('click', () => document.getElementById('title-confirm').classList.remove('show'));
     document.getElementById('to-host').addEventListener('click', netHostStart);
