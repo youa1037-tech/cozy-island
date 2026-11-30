@@ -4,7 +4,7 @@ function optimizeStaticWorld(preWorld) {
   const dynamic = new Set([TF.group, skyDomeMesh, iglooGroup, garlandMesh, oceanMesh, foamMesh, waterfallMesh, waterfallFoam, previewMesh]);
   Object.values(houseExteriorRefs).forEach((r) => dynamic.add(r.group));
   PLAZA.dynamic.forEach((o) => dynamic.add(o));
-  CLIFF_KEEP.forEach((o) => dynamic.add(o)); // 절벽 껍데기·바위는 꼭짓점 색을 써서 합치지 않음 // 분수 물 · 게시판 앞면
+  CLIFF_KEEP.forEach((o) => dynamic.add(o)); FOREST_KEEP.forEach((o) => dynamic.add(o)); // 숲길 모닥불·이정표 // 절벽 껍데기·바위는 꼭짓점 색을 써서 합치지 않음 // 분수 물 · 게시판 앞면
   state.droppedItems.forEach((d) => dynamic.add(d.mesh));
   state.shells.forEach((sh) => dynamic.add(sh.mesh));
   state.fossilSpots.forEach((f) => dynamic.add(f.mesh));

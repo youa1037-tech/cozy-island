@@ -49,6 +49,7 @@ function netPrompt(p) {
     const q = bonkTarget(p);
     if (q) return isCaught(q) ? `🥍 잡힌 ${q.id}P를 한 번 더 퐁!` : `🥍 ${q.id}P를 잠자리채로 퐁!`;
     if (typeof nightTarget === 'function') { const t = nightTarget(p); if (t && t.kind === 'fly') return '🥍 반딧불이 잡기'; }
+    { const bp = bugPrompt(p); if (bp) return bp; } // 숲길 곤충 (systems/bugs.js)
     return '🥍 잠자리채 휘두르기';
   }
   const q = bonkTarget(p, 1.6);
@@ -74,6 +75,7 @@ function trySwingNet(p) {
     const t = nightTarget(p);
     if (t && t.kind === 'fly') { performNight(p, t); return true; }
   }
+  if (tryCatchBug(p)) return true; // 숲길 곤충 (systems/bugs.js)
   const q = bonkTarget(p);
   if (q) bonk(p, q);
   return true;

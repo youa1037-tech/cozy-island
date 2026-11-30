@@ -137,6 +137,7 @@ function netSections() {
     watch: watchState(),
     school: fishNetPayload(),
     dex: state.fishDex,
+    bugs: state.bugs || {},
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
     mail: state.mail,
@@ -199,6 +200,7 @@ function netApplySnapshot(sn) {
     if (sn.trees) { state.trees = sn.trees; treeFieldSync(); }
     if (sn.school) fishNetApply(sn.school);
     if (sn.dex) state.fishDex = sn.dex;
+    if (sn.bugs) state.bugs = sn.bugs;
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;
     if (sn.goals) { state.stats = sn.goals.s || {}; state.goals = sn.goals.g || {}; renderGoalsUI(); }
@@ -325,6 +327,7 @@ function netOnFx(f) {
     else if (f.k === 'bonk') { if (f.pid === LOCAL_PID) bonkKnock(f.pid, f.dx, f.dz); }
     else if (f.k === 'caught') BUGNET.caught[f.pid] = performance.now() + (f.ms || 2600);
     else if (f.k === 'wet') BUGNET.wet[f.pid] = performance.now() + (f.ms || 6000);
+    else if (f.k === 'bugGone') bugFxGone(f);
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
@@ -414,6 +417,7 @@ function netInstallGuestHooks() {
   const fwd = (name, fn) => { O[name] = window[name]; window[name] = function (...args) { if (NET.applying) return O[name].apply(this, args); return fn(...args); }; };
   fwd('performAction', (p) => {
     if (!p || p.id !== 2) return;
+    if (tryForestGate(p)) return; // 숲길 오가기는 내 기기에서 (위치만 전달)
     if (tryWishAction(p)) return; // 소원은 내 화면의 별똥별로 판단, 횟수는 방장에게
     { const yd = yardTarget(p); if (yd && yd.f.type === 'signpost') { openSignModal(yd.key); return; } } // 이정표 글씨는 내 화면에서 입력
     if (holdsNet(p) && !p.sit && !p.fishing) { netRpc('act'); return; } // 잠자리채는 방장이 판정

@@ -128,6 +128,7 @@ function isCliffEdge(x, z, r) {
 
 function groundHeightAt(x, z) {
   if (state.insideHouse || state.insideMuseum || state.insideShop) return 0;
+  if (inForest(x, z)) return forestGround(x, z); // 숲길 (world/forest.js)
   if (isOnPier(x, z)) return -0.05;
   if (isOnBridge(x, z)) {
     for (const b of BRIDGES) {
@@ -195,6 +196,8 @@ function isBlocked(x, z, radius) {
     return false;
   }
   // Enclosed by West/East cliffs (x = ±37.2), North cliff (z = -35.0), South ocean (or pier end)
+  if (inForest(x, z)) { if (forestBlockedBase(x, z, r)) return true; } // 숲길 (world/forest.js)
+  else {
   if (x < -37.2 || x > 37.2 || z < -35.0) return true;
   if (z > 28.7 && !isOnPier(x, z)) return true;
   if (z > PIER.zEnd - 0.4) return true;
@@ -204,6 +207,7 @@ function isBlocked(x, z, radius) {
     if (isWater(x + r * 0.65, z) || isWater(x - r * 0.65, z) || isWater(x, z + r * 0.65) || isWater(x, z - r * 0.65)) {
       return true;
     }
+  }
   }
   for (const b of boxColliders) {
     if (Math.abs(x - b.x) < b.hw + r && Math.abs(z - b.z) < b.hd + r) return true;

@@ -141,7 +141,7 @@ function drawMinimapDynamic(ctx, W, H, toM) {
     const col = ['A', 'B', 'C', 'D', 'E'][Math.min(4, Math.max(0, Math.floor((p1.x + 40) / 16)))];
     const row = Math.min(5, Math.max(1, Math.floor((p1.z + 40) / 16) + 1));
     const zone = isOnPier(p1.x, p1.z) ? '부두' : p1.z > 24.5 ? '해변' : (Math.abs(p1.x - 3) < 7 && Math.abs(p1.z + 8) < 6) ? '중앙 광장' : (p1.x > 14 && p1.z < -12) ? '박물관' : (p1.x < -15 && p1.z > 6) ? '상점가' : '마을';
-    const acreText = `${col}${row} ${zone}`;
+    const acreText = inForest(p1.x, p1.z) ? '🌲 숲길 산책로' : `${col}${row} ${zone}`;
     if (acreText !== _lastAcreText) {
       _lastAcreText = acreText;
       document.getElementById('acre-display').textContent = acreText;

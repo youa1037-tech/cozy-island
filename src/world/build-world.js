@@ -446,6 +446,7 @@ function buildWorld() {
   populateNature();
   buildBeachExtras();
   buildFixedSeats();
+  buildForestZone(); // 관문 너머 숲길 (world/forest.js)
   spawnFishShadows();
   // Cloud banks are painted into the panoramic sky.
 

@@ -1,6 +1,7 @@
 
 function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
+  { const fg = forestGatePrompt(p); if (fg) return fg; } // 관문 ↔ 숲길 (world/forest.js)
   { const yp = yardPrompt(p); if (yp) return yp; } // 우물·이정표·턴테이블·어항 등 (systems/yard-deco.js)
   { const np = netPrompt(p); if (np) return np; }
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
@@ -61,6 +62,7 @@ function getContextPrompt(p) {
   for (const s of state.shells) {
     if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) return `${SHELL_KINDS[s.kind || 'pearl'].name} 줍기`;
   }
+  if (inForest(p.x, p.z)) return ''; // 숲길에선 밭·나무 심기 없음
   if (state.tool === 'axe') { const at = axeTarget(p); if (at) return at.label; }
   if (state.tool === 'sapling') return saplingPrompt(p);
   { const dt = getDailyTarget(p); if (dt) return dt.label; }
@@ -95,6 +97,7 @@ function addHarvestItem(id, name, icon, price) {
 
 function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
+  if (tryForestGate(p)) return; // 관문 ↔ 숲길 (world/forest.js)
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (tryYardAction(p)) return; // 소품 상호작용 (systems/yard-deco.js)
@@ -112,6 +115,7 @@ function performAction(p) {
 
   // 1.5 상점 실내
   if (state.insideShop) { performShopAction(p); return; }
+  if (inForest(p.x, p.z)) { showToast('🌲 숲길은 산책·곤충 잡기 구역이에요 (잠자리채 7)'); return; }
 
   // 2. Shop Door
   if (state.insideMuseum) {

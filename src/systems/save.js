@@ -38,6 +38,7 @@ function buildSavePayload() {
       daily: state.daily,
       trees: state.trees,
       fishDex: state.fishDex,
+      bugs: state.bugs || {},
       focusStats: state.focusStats || {},
       desks: state.desks || {},
       deskPrize: state.deskPrize || {},
@@ -126,6 +127,7 @@ function applySaveData(data) {
     }
     if (data.museumDonations) state.museumDonations = data.museumDonations;
     if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
+    state.bugs = data.bugs && typeof data.bugs === 'object' ? data.bugs : {};
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.watchKit) state.watchKit = 1;
     state.desks = data.desks && typeof data.desks === 'object' ? data.desks : {};

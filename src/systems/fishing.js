@@ -361,6 +361,8 @@ function openDexModal() {
   const timeName = (s) => !s.time ? '하루 종일' : s.time.map((t) => ['낮', '노을', '밤'][t]).join('·');
   const got = FISH_LIST.filter((s) => state.fishDex[s.id] && state.fishDex[s.id].n > 0).length;
   body.innerHTML = '';
+  dexTabsBar(body, openDexModal); // 물고기 · 곤충 탭 (systems/bugs.js)
+  if (dexTab === 'bug') { renderBugDex(body); document.getElementById('dex-modal').classList.add('show'); return; }
   const head = document.createElement('div');
   head.className = 'dex-head';
   head.textContent = `${got} / ${FISH_LIST.length}종 · 그림자 크기와 사는 곳으로 어떤 물고기인지 짐작해 봐요`;
