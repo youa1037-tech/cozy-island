@@ -51,6 +51,7 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
 function buildFurnitureMesh(type) {
   if (FURNITURE_CATALOG[type] && FURNITURE_CATALOG[type].proc) return buildMachineMesh(type);
   { const dm = typeof deskBuildMesh === 'function' ? deskBuildMesh(type) : null; if (dm) return dm; }
+  { const sm = typeof streetBuildMesh === 'function' ? streetBuildMesh(type) : null; if (sm) return sm; } // 동네 골목 소품 (systems/street-deco.js)
   { const im = typeof interiorBuildMesh === 'function' ? interiorBuildMesh(type) : null; if (im) return im; } // 실내 인테리어 소품 (systems/interior-deco.js)
   { const ym = typeof yardBuildMesh === 'function' ? yardBuildMesh(type) : null; if (ym) return ym; } // 마당·해변·실내 소품 (systems/yard-deco.js) // 작업 책상 · 책상 소품 (systems/desk.js)
   const g = new THREE.Group();
