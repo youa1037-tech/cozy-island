@@ -4690,7 +4690,7 @@
   <div class="modal-backdrop" id="shop-modal">
     <div class="modal">
       <div class="modal-header">
-        <h2>🏪 너굴 스타일 잡화점</h2>
+        <h2>🏪 상점</h2>
         <button class="close-btn" id="btn-close-shop" type="button">✕</button>
       </div>
       <div class="modal-tabs">
@@ -5617,7 +5617,7 @@ const circleColliders = [];
 const LANDMARKS = {
   house1P: { x: -24.5, z: -14, doorX: -24.5, doorZ: -9.4, label: '1P 집' },
   house2P: { x: 25.5, z: 5, doorX: 25.5, doorZ: 9.6, label: '2P 집' },
-  shop: { x: -24, z: 12, doorX: -24, doorZ: 16.6, label: '너굴 스타일 상점' },
+  shop: { x: -24, z: 12, doorX: -24, doorZ: 16.6, label: '상점' },
   museum: { x: 22.5, z: -22, doorX: 22.5, doorZ: -16.6, label: '마을 박물관' },
   plaza: { x: 3, z: -8 },
   gate: { x: 0, z: -36.5 }
@@ -7384,7 +7384,7 @@ function buildWorld() {
     scene.add(st);
   });
 
-  // 11. Upgraded Detailed Buildings (1P House, 2P House, Nook-style Shop) — ZERO NPC Villagers
+  // 11. Upgraded Detailed Buildings (1P House, 2P House, Shop) — ZERO NPC Villagers
   houseExteriorRefs['1P'] = buildHouse(LANDMARKS.house1P.x, LANDMARKS.house1P.z, ROOF_STYLES[0].color, 0xfff3dc);
   boxColliders.push({ x: LANDMARKS.house1P.x, z: LANDMARKS.house1P.z, hw: 3.2, hd: 2.8 });
 
@@ -16411,7 +16411,7 @@ function enterShop() {
   if (players[1]) { players[1].x = SHOP_ORIGIN.x + 0.9; players[1].z = SHOP_ORIGIN.z + SHOP_HALF_D - 2.0; players[1].rotY = Math.PI; }
   document.getElementById('shop-bar').classList.add('show');
   document.getElementById('minimap-card').classList.add('collapsed');
-  document.getElementById('acre-display').textContent = '너굴 상점';
+  document.getElementById('acre-display').textContent = '상점';
   _lastAcreText = '';
   SFX.ui();
   showToast('🛍️ 어서 오세요! 진열대 앞에서 E로 바로 구매, 계산대에서 카탈로그·판매를 할 수 있어요.');
@@ -17781,7 +17781,7 @@ function buildNetProp() {
   hoop.position.y = -1.265; // 고리 면이 막대와 나란함 (라켓처럼)
   // 망: 고리 아래로 늘어진 반투명 주머니
   const bag = new THREE.Mesh(new THREE.ConeGeometry(0.23, 0.42, 12, 1, true), makeMat(0xfdfbf3, { transparent: true, opacity: 0.55, side: THREE.DoubleSide }));
-  bag.position.set(0, -1.265, -0.21); bag.rotation.x = -Math.PI / 2;
+  bag.position.set(0, -1.265, 0.21); bag.rotation.x = Math.PI / 2; // 망 끝(뾰족한 쪽)이 반대쪽으로
   g.add(rod, hoop, bag);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
