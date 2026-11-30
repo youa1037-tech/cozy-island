@@ -4375,6 +4375,19 @@
     background: #14181f; color: #fff; font-weight: 800; font-size: 12px; text-decoration: none; line-height: 1.3; }
   body.mini-view #watch-overlay:not(.big) { display: none !important; }
 
+  /* 밤하늘 */
+  #sky-panel { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 31; width: min(420px, calc(100vw - 24px));
+    background: rgba(20,24,48,.82); color: #eef2ff; border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  #sky-panel .sky-title { font-weight: 900; font-size: 15px; }
+  #sky-panel .sky-small { font-size: 11px; color: #b9c2e8; }
+  #sky-panel .sky-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  #sky-panel button { border: 0; border-radius: 999px; padding: 7px 14px; min-height: 36px; font-weight: 800; font-size: 14px; font-family: inherit; background: #eef2ff; color: #20243e; cursor: pointer; }
+  #sky-hint { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 32; border: 0; border-radius: 999px; padding: 8px 18px;
+    font-weight: 900; font-size: 15px; font-family: inherit; color: #20243e; background: #fff3b0; box-shadow: 0 0 18px rgba(255,236,140,.8); cursor: pointer; }
+  .sky-label { position: fixed; left: 0; top: 0; z-index: 21; display: none; pointer-events: none; color: #d8e4ff; font-size: 12px; font-weight: 800;
+    text-shadow: 0 1px 3px rgba(0,0,0,.7); white-space: nowrap; }
+  body.mini-view #sky-panel { display: none !important; }
+
 </style>
 </head>
 <body>
@@ -4398,6 +4411,7 @@
       <span><span id="day-display">1일차</span> · <span id="time-display">낮</span></span>
       <span class="hud-sep"></span>
       <span id="acre-display">B2 마을</span>
+      <button class="hud-icon-btn" id="btn-sky" type="button" title="하늘 보기 (V)" aria-label="하늘 보기" style="display:none">🌌</button>
       <button class="hud-icon-btn" id="btn-focus" type="button" title="집중 타이머 (P)" aria-label="집중 타이머">⏱️</button>
       <button class="hud-icon-btn" id="btn-menu" type="button" title="메뉴 열기/닫기" aria-label="메뉴">☰</button>
     </div>
@@ -4598,6 +4612,10 @@
     </div>
   </div>
 
+  <!-- 밤하늘: 하늘 보기 안내 · 소원 빌기 -->
+  <div id="sky-panel" style="display:none"></div>
+  <button id="sky-hint" type="button" style="display:none">🌠 별똥별! E로 소원 빌기</button>
+
   <!-- 같이 보기: 유튜브 플레이어를 TV·스크린 위치에 겹쳐 띄움 (아티팩트에선 링크) -->
   <div id="watch-overlay"><div id="yt-player"></div><a id="watch-card" target="_blank" rel="noopener" href="#"></a></div>
   <div class="modal-backdrop" id="watch-modal">
@@ -4690,6 +4708,7 @@
         <p><strong>🎮 조작 방법</strong><br>
         • <strong>1P 이동 / 실행</strong>: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> + <span class="kbd">E</span>(또는 <span class="kbd">Space</span>)<br>
         • <strong>빠른 도구</strong>: <span class="kbd">1</span> 괭이 · <span class="kbd">2</span> 씨앗 · <span class="kbd">3</span> 물뿌리개 · <span class="kbd">4</span> 낚싯대 · <span class="kbd">5</span> 가구 · <span class="kbd">Q</span> 집어넣기(빈손), 가구 회전 <span class="kbd">R</span><br>
+        • <strong>밤하늘</strong>: 밤에 밖에서 <span class="kbd">V</span>(또는 🌌)로 하늘 보기 · 별똥별이 떨어지면 <span class="kbd">E</span>로 소원 → 다음 날 해변에 별의 조각<br>
         • <strong>집중 타이머</strong>: 위쪽 <strong>⏱️</strong> 또는 <span class="kbd">P</span> · 미니 뷰 끄기 <span class="kbd">M</span><br>
         • <strong>달리기</strong>: <span class="kbd">Shift</span>를 누른 채 이동 (한 화면 2인은 1P 왼쪽 <span class="kbd">Shift</span> · 2P 오른쪽 <span class="kbd">Shift</span>, 터치 패드는 🚶 걷기 버튼)<br>
         • <strong>2인용 로컬 협동</strong>: 메뉴의 <strong>1인용 모드</strong> 클릭 → 2P는 <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 이동, <span class="kbd">Enter</span> 실행, <span class="kbd">/</span> 소셜, <span class="kbd">.</span> 주머니</p>
@@ -4846,6 +4865,14 @@ const FURNITURE_CATALOG = {
   projector: { id: 'projector', name: '야외 빔프로젝터', icon: '📽️', price: 900, desc: '스크린과 세트 · 밖에 놓고 유튜브를 같이 봐요' },
   fireplace: { id: 'fireplace', name: '따뜻한 벽난로', icon: '🔥', price: 450, desc: '은은한 불빛이 감도는 클래식 벽돌 벽난로' },
   clock: { id: 'clock', name: '클래식 괘종시계', icon: '🕰️', price: 260, desc: '집 안의 품격을 높여주는 원목 괘종시계' },
+  // [밤] 천문·캠핑 가구 (별 가구는 별의 조각이 필요)
+  telescope: { id: 'telescope', name: '천체 망원경', icon: '🔭', price: 1200, desc: '밤에 앞에서 E · 별자리를 확대해서 봐요' },
+  campfire: { id: 'campfire', name: '모닥불', icon: '🔥', price: 500, desc: '낮엔 장작, 저녁부터 불이 타올라요' },
+  star_lantern: { id: 'star_lantern', name: '별빛 랜턴', icon: '🌟', price: 450, desc: '저녁이 되면 따뜻하게 켜지는 캠핑 랜턴' },
+  picnic_mat: { id: 'picnic_mat', name: '별자리 돗자리', icon: '🧺', price: 350, desc: '둘이 나란히 누워 밤하늘을 봐요' },
+  moon_chair: { id: 'moon_chair', name: '초승달 의자', icon: '🌙', price: 600, needs: { res_star: 1 }, desc: '밤이면 은은하게 빛나는 달 모양 의자 · 별의 조각 1개 필요' },
+  star_lamp: { id: 'star_lamp', name: '별 무드등', icon: '⭐', price: 400, needs: { res_star: 2 }, desc: '어두우면 반짝 빛나는 별 모양 조명 · 별의 조각 2개 필요' },
+  firefly_jar: { id: 'firefly_jar', name: '반딧불이 병', icon: '🫙', price: 400, limited: true, desc: '잡은 반딧불이를 담은 병 조명' },
   // [집중 보상] 상점에서 안 팔고 집중으로만 얻음
   tomato_timer: { id: 'tomato_timer', name: '토마토 타이머', icon: '🍅', price: 600, limited: true, desc: '집중 보상 한정 · 책상 위 귀여운 토마토 타이머' },
   focus_lamp: { id: 'focus_lamp', name: '집중 스탠드', icon: '🪔', price: 600, limited: true, desc: '집중 보상 한정 · 따뜻한 불빛의 책상 스탠드' },
@@ -4909,6 +4936,8 @@ const FISH_LIST = [
   { id: 'flounder', name: '넙치', icon: '🐟', price: 300, zones: ['ocean'], cls: 4, rare: 2, weight: 14, cm: [30, 72], color: 0x8a7a5e },
   { id: 'squid', name: '오징어', icon: '🦑', price: 400, zones: ['ocean'], cls: 3, rare: 2, weight: 12, cm: [20, 40], time: [1, 2], color: 0xf2c2b4 },
   { id: 'tuna', name: '참다랑어', icon: '🐟', price: 3000, zones: ['ocean'], cls: 6, rare: 3, weight: 3, cm: [120, 230], color: 0x2f4f78 },
+  { id: 'eel', name: '뱀장어', icon: '🐍', price: 900, zones: ['river', 'mouth'], cls: 4, rare: 2, weight: 14, cm: [40, 90], time: [2], color: 0x3e4a3a },
+  { id: 'oarfish', name: '산갈치', icon: '🎗️', price: 9000, zones: ['ocean'], cls: 6, rare: 3, weight: 2, cm: [300, 520], time: [2], color: 0xc9d3e6 },
   { id: 'shark', name: '상어', icon: '🦈', price: 4000, zones: ['ocean'], cls: 6, fin: true, rare: 3, weight: 2, cm: [200, 360], time: [2], color: 0x6f8798 }
 ];
 
@@ -4933,6 +4962,8 @@ const MUSEUM_CATALOG = [
   { key: 'fish_squid', cat: 'fish', name: '오징어', icon: '🦑', color: 0xf2c2b4 },
   { key: 'fish_tuna', cat: 'fish', name: '참다랑어', icon: '🐟', color: 0x2f4f78 },
   { key: 'fish_shark', cat: 'fish', name: '상어', icon: '🦈', color: 0x6f8798 },
+  { key: 'fish_eel', cat: 'fish', name: '뱀장어', icon: '🐍', color: 0x3e4a3a },
+  { key: 'fish_oarfish', cat: 'fish', name: '산갈치', icon: '🎗️', color: 0xc9d3e6 },
   { key: 'fish_golden', cat: 'fish', name: '황금잉어', icon: '✨', color: 0xf7c936 },
   { key: 'fossil_ammonite', cat: 'fossil', name: '암모나이트 화석', icon: '🐚', color: 0xd9c29c },
   { key: 'fossil_trex_skull', cat: 'fossil', name: '티라노 두개골', icon: '🦖', color: 0xece3d0 },
@@ -8518,6 +8549,535 @@ function treeFieldNewDay() {
   TF.planted.forEach(treeRecordChanged);
 }
 
+// ---- src/world/night.js ----
+// ============================================================================
+// [밤] 하늘 보기 · 달 위상 · 은하수 · 별자리 · 유성우와 소원 · 오로라
+//      반딧불이 · 야광 조개 · 별의 조각 · 별자리 돗자리 · 망원경 · 밤에 빛나는 가구
+//
+//  - 게임 카메라는 땅을 내려다봐서 하늘이 거의 안 보임 → '하늘 보기' 시점(V · 🌌 버튼)에서 고개를 들어 봄
+//    돗자리에 누우면 자동으로, 망원경은 별자리를 확대해서 봄
+//  - 날마다 정해지는 밤(같은 날이면 두 기기가 같음): 유성우 밤 · 오로라 밤(맑은 가을·겨울) · 달 모양(8일 주기)
+//  - 별똥별이 떨어질 때 E로 소원 → 다음 날 해변에 별의 조각 (state.daily.stars)
+//  - 반딧불이는 강·연못 둘레(겨울 제외), 야광 조개는 밤의 해변에만. 잡은 것은 state.daily에 기록 → 온라인 동기화
+// ============================================================================
+const SKYN = { view: null, scope: 0, group: null, moon: null, moonGlow: null, moonPhase: -1, milky: null, aurora: null, auroraU: null,
+  cons: null, consLines: null, labels: [], meteors: [], meteorT: 4, wishUntil: 0, flies: null, collect: null, notified: '', lookBlend: 0, fov: 42, panel: null, hint: null };
+const NIGHT_GLOW_MATS = [];
+function nightHash(day, salt) { let x = Math.sin(day * 127.1 + salt * 311.7) * 43758.5453; return x - Math.floor(x); }
+function isNightNow() { return state.timeIndex === 2 && !title.on; }
+function isOutdoors() { return !state.insideHouse && !state.insideMuseum && !state.insideShop; }
+function clearSkyOn(day) { const w = weatherOf(day); return w === 'sun' || w === 'cloud'; }
+function isShowerNight(day) { return clearSkyOn(day) && nightHash(day, 7) < 0.3; }
+function isAuroraNight(day) { const s = seasonOf(day); return (s === 2 || s === 3) && weatherOf(day) === 'sun' && nightHash(day, 13) < 0.35; }
+const MOON_NAMES = ['그믐달', '초승달', '상현달', '차오르는 달', '보름달', '기우는 달', '하현달', '그믐 무렵 달'];
+function moonPhaseIdx(day) { return ((day % 8) + 8) % 8; }
+
+// 하늘 돔 기준 방향 (az: 북쪽(-z)에서 동쪽(+x)으로, el: 지평선 위 각도)
+function skyDir(az, el, R) {
+  const a = az * Math.PI / 180, e = el * Math.PI / 180;
+  return new THREE.Vector3(Math.sin(a) * Math.cos(e) * R, Math.sin(e) * R, -Math.cos(a) * Math.cos(e) * R);
+}
+function faceCenter(mesh) {
+  const m = new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), mesh.position, new THREE.Vector3(0, 1, 0));
+  mesh.quaternion.setFromRotationMatrix(m);
+}
+function glowTexture(inner, outer) {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, inner); g.addColorStop(1, outer);
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+// ---------------------------------------------------------------- 별자리 (실제 별자리 모양을 단순하게)
+const CONSTELLATIONS = [
+  { name: '북두칠성', desc: '국자 모양 일곱 별. 국자 끝 두 별을 이어 다섯 배 가면 북극성이 있어요', stars: [[-40, 31], [-33, 29], [-27, 28], [-21, 30], [-18, 24], [-11, 25], [-12, 31]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
+  { name: '카시오페이아', desc: '하늘에 쓴 W 모양 다섯 별. 북두칠성 반대편에 있어요', stars: [[10, 41], [14, 36], [18, 40], [22, 35], [26, 39]], lines: [[0, 1], [1, 2], [2, 3], [3, 4]] },
+  { name: '백조자리', desc: '은하수 위를 날아가는 커다란 십자. 꼬리별이 데네브예요', stars: [[1, 24], [1, 19], [1, 14], [-5, 18], [7, 19], [1, 9]], lines: [[0, 1], [1, 2], [2, 5], [3, 1], [1, 4]] },
+  { name: '거문고자리', desc: '작은 평행사변형과 아주 밝은 직녀성(베가)', stars: [[-8, 43], [-6, 39], [-3, 38], [-5, 35], [-8, 36]], lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1]] },
+  { name: '오리온자리', desc: '세 별이 나란히 놓인 허리띠가 보이는 겨울 별자리', stars: [[32, 27], [42, 26], [35, 20], [37, 19.5], [39, 19], [33, 12], [43, 13]], lines: [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]] }
+];
+function consCenter(c) {
+  let a = 0, e = 0; c.stars.forEach(([x, y]) => { a += x; e += y; });
+  return [a / c.stars.length, e / c.stars.length];
+}
+
+// ---------------------------------------------------------------- 하늘 물체 만들기 (하늘 돔에 붙임)
+function buildNightSky() {
+  if (SKYN.group || !skyDomeMesh) return;
+  const g = new THREE.Group();
+  SKYN.group = g;
+  skyDomeMesh.add(g);
+  const R = 132;
+  // 은하수: 부드러운 구름 띠 + 촘촘한 작은 별
+  {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
+    const x = c.getContext('2d'), rnd = sceneryRandom(808);
+    for (let i = 0; i < 160; i++) {
+      const px = rnd() * 1024, py = 128 + (rnd() - 0.5) * 120 * (0.4 + rnd() * 0.6), r = 30 + rnd() * 70;
+      const gr = x.createRadialGradient(px, py, 0, px, py, r);
+      const col = ['200,190,255', '170,200,255', '255,225,240'][i % 3];
+      gr.addColorStop(0, `rgba(${col},0.10)`); gr.addColorStop(1, `rgba(${col},0)`);
+      x.fillStyle = gr; x.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+    for (let i = 0; i < 2200; i++) {
+      const px = rnd() * 1024, py = 128 + (rnd() + rnd() + rnd() - 1.5) * 70;
+      x.globalAlpha = 0.25 + rnd() * 0.6; x.fillStyle = i % 5 ? '#fff8ea' : '#cde8ff';
+      x.fillRect(px, py, rnd() < 0.1 ? 2 : 1, 1);
+    }
+    x.globalAlpha = 1;
+    // 가운데 어두운 먼지띠
+    for (let i = 0; i < 60; i++) {
+      const px = rnd() * 1024, py = 128 + Math.sin(px / 90) * 10, r = 14 + rnd() * 22;
+      const gr = x.createRadialGradient(px, py, 0, px, py, r);
+      gr.addColorStop(0, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      x.globalCompositeOperation = 'destination-out'; x.fillStyle = gr; x.fillRect(px - r, py - r, r * 2, r * 2);
+    }
+    x.globalCompositeOperation = 'source-over';
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(200, 50), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, opacity: 0.8 }));
+    m.position.copy(skyDir(0, 30, R)); faceCenter(m); m.rotateZ(0.55);
+    g.add(m); SKYN.milky = m;
+  }
+  // 별자리: 밝은 별 + 선 (선은 하늘 보기 때만)
+  {
+    const pos = [], lpos = [];
+    CONSTELLATIONS.forEach((c) => {
+      const pts = c.stars.map(([az, el]) => skyDir(az, el, R - 2));
+      pts.forEach((v) => pos.push(v.x, v.y, v.z));
+      c.lines.forEach(([a, b]) => { lpos.push(pts[a].x, pts[a].y, pts[a].z, pts[b].x, pts[b].y, pts[b].z); });
+    });
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    SKYN.cons = new THREE.Points(sg, new THREE.PointsMaterial({ size: 9, sizeAttenuation: false, map: glowTexture('rgba(255,255,255,1)', 'rgba(170,210,255,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lpos, 3));
+    SKYN.consLines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    g.add(SKYN.cons, SKYN.consLines);
+    CONSTELLATIONS.forEach((c) => {
+      const el = document.createElement('div'); el.className = 'sky-label'; el.textContent = c.name; document.body.appendChild(el);
+      const [az, e] = consCenter(c);
+      SKYN.labels.push({ el, pos: skyDir(az, e - 4.5, R - 2) });
+    });
+  }
+  // 달 (모양은 날짜마다)
+  SKYN.moonGlow = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshBasicMaterial({ map: glowTexture('rgba(255,246,214,0.45)', 'rgba(255,246,214,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  SKYN.moon = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, fog: false }));
+  SKYN.moonGlow.position.copy(skyDir(24, 20, R - 1)); SKYN.moon.position.copy(skyDir(24, 20, R - 3));
+  faceCenter(SKYN.moonGlow); faceCenter(SKYN.moon);
+  g.add(SKYN.moonGlow, SKYN.moon);
+  // 오로라 커튼 (셰이더로 일렁임)
+  SKYN.auroraU = { uTime: { value: 0 }, uA: { value: 0 } };
+  SKYN.aurora = new THREE.Mesh(new THREE.PlaneGeometry(230, 44, 96, 4), new THREE.ShaderMaterial({
+    uniforms: SKYN.auroraU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+    vertexShader: `uniform float uTime; varying vec2 vUv;
+      void main() { vUv = uv; vec3 p = position;
+        p.z += sin(p.x * 0.045 + uTime * 0.35) * 7.0 + sin(p.x * 0.11 - uTime * 0.6) * 2.5;
+        p.y += sin(p.x * 0.03 + uTime * 0.2) * 3.0;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform float uTime; uniform float uA; varying vec2 vUv;
+      void main() {
+        float rays = 0.55 + 0.45 * sin(vUv.x * 140.0 + sin(vUv.x * 9.0 + uTime * 0.7) * 3.0 + uTime * 0.9);
+        float band = 0.6 + 0.4 * sin(vUv.x * 18.0 - uTime * 0.4);
+        vec3 col = mix(vec3(0.25, 1.0, 0.55), vec3(0.65, 0.35, 1.0), smoothstep(0.25, 0.95, vUv.y));
+        float a = smoothstep(0.0, 0.18, vUv.y) * pow(1.0 - vUv.y, 1.3) * rays * band * uA;
+        gl_FragColor = vec4(col * a, a);
+      }`
+  }));
+  SKYN.aurora.position.copy(skyDir(0, 15, R - 6)); faceCenter(SKYN.aurora);
+  g.add(SKYN.aurora);
+  // 별똥별 (3개를 돌려 씀)
+  for (let i = 0; i < 3; i++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+      uniforms: { uA: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uA; varying vec2 vUv;
+        void main() { float w = 1.0 - smoothstep(0.0, 0.5, abs(vUv.y - 0.5) * (1.4 - vUv.x * 0.6));
+          float a = (pow(vUv.x, 2.2) * w + smoothstep(0.9, 1.0, vUv.x) * w * 0.8) * uA; gl_FragColor = vec4(vec3(0.9, 0.96, 1.0) * a, a); }`
+    }));
+    m.scale.set(18, 0.5, 1); m.visible = false;
+    g.add(m);
+    SKYN.meteors.push({ m, t: -1, dir: new THREE.Vector3() });
+  }
+  g.visible = false;
+}
+function moonTexture(phase) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'), r = 54, cx = 64;
+  x.fillStyle = 'rgba(70,80,120,0.55)'; x.beginPath(); x.arc(cx, cx, r, 0, Math.PI * 2); x.fill();
+  const f = phase / 8, k = Math.cos(2 * Math.PI * f), waxing = f < 0.5;
+  if (phase !== 0) {
+    x.save();
+    if (!waxing) { x.translate(128, 0); x.scale(-1, 1); }
+    x.fillStyle = '#fff6d6';
+    x.beginPath();
+    x.arc(cx, cx, r, -Math.PI / 2, Math.PI / 2, false);
+    x.ellipse(cx, cx, Math.max(0.01, Math.abs(k) * r), r, 0, Math.PI / 2, -Math.PI / 2, k > 0);
+    x.fill();
+    x.restore();
+  }
+  // 바다(어두운 무늬)
+  x.globalCompositeOperation = 'source-atop';
+  x.fillStyle = 'rgba(190,180,150,0.35)';
+  [[50, 50, 12], [76, 60, 9], [60, 82, 10]].forEach(([a, b, s]) => { x.beginPath(); x.arc(a, b, s, 0, Math.PI * 2); x.fill(); });
+  return new THREE.CanvasTexture(c);
+}
+
+// ---------------------------------------------------------------- 하늘 보기 시점
+function setSkyView(mode) {
+  if (mode && !(isOutdoors() && isNightNow())) { showToast('🌌 하늘은 밤에 밖에서 볼 수 있어요'); return; }
+  SKYN.view = mode;
+  if (mode === 'scope') SKYN.scope = SKYN.scope % CONSTELLATIONS.length;
+  renderSkyPanel();
+}
+function skyViewCamera(dt) {
+  const p = players[(isOnline() ? LOCAL_PID : 1) - 1];
+  // 돗자리에 누우면 자동으로 하늘 보기
+  if (p && p.sit && p.sit.lie && p.sit.furn && p.sit.furn.type === 'picnic_mat' && isNightNow() && isOutdoors()) { if (SKYN.view !== 'mat') { SKYN.view = 'mat'; renderSkyPanel(); } }
+  else if (SKYN.view === 'mat') { SKYN.view = null; renderSkyPanel(); }
+  if (SKYN.view && (!isNightNow() || !isOutdoors())) { SKYN.view = null; renderSkyPanel(); }
+  const want = SKYN.view === 'scope' ? 20 : 42;
+  if (Math.abs(camera.fov - want) > 0.05) { camera.fov += (want - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
+  if (!SKYN.view || !p) return;
+  const gy = groundHeightAt(p.x, p.z);
+  const k = Math.min(1, dt * 3);
+  if (SKYN.view === 'scope') {
+    const c = CONSTELLATIONS[SKYN.scope], [az, el] = consCenter(c);
+    const d = skyDir(az, el, 140);
+    camera.position.lerp(_camGoal.set(p.x, gy + 1.9, p.z + 0.6), k);
+    camera.lookAt(camTargetUniform.value.x + d.x, d.y, camTargetUniform.value.z + d.z);
+  } else {
+    const lying = SKYN.view === 'mat';
+    camera.position.lerp(_camGoal.set(p.x, gy + (lying ? 1.2 : 2.1), p.z + (lying ? 1.6 : 2.6)), k);
+    camera.lookAt(p.x, gy + 34, p.z - 80);
+  }
+}
+
+// ---------------------------------------------------------------- 별똥별 · 소원
+function spawnMeteor() {
+  const M = SKYN.meteors.find((q) => q.t < 0);
+  if (!M) return;
+  const az = (Math.random() * 2 - 1) * 45, el = 12 + Math.random() * 26;
+  M.m.position.copy(skyDir(az, el, 128));
+  faceCenter(M.m);
+  M.m.rotateZ(Math.random() < 0.5 ? -0.5 : Math.PI + 0.5);
+  M.dir.set(1, 0, 0).applyQuaternion(M.m.quaternion);
+  M.t = 0; M.m.visible = true;
+  SKYN.wishUntil = performance.now() + 1700;
+}
+function canWish() {
+  const d = state.daily;
+  return performance.now() < SKYN.wishUntil && isNightNow() && isOutdoors() && d && (d.wishes || 0) < 5;
+}
+function tryWishAction(p) {
+  if (!canWish()) return false;
+  SKYN.wishUntil = 0;
+  ((typeof NET !== 'undefined' && NET.orig && NET.orig.setBubble) || setBubble)(p.id, '🌠', 2);
+  if (isGuest()) { netRpc('wish', []); showToast('🌠 소원을 빌었어요! 내일 해변을 살펴봐요'); return true; }
+  makeWish(p.id);
+  return true;
+}
+function makeWish(pid) {
+  const d = state.daily;
+  if (!d || (d.wishes || 0) >= 5) return;
+  d.wishes = (d.wishes || 0) + 1;
+  SFX.bell();
+  showToast(`🌠 ${state.coop ? pid + 'P가 ' : ''}소원을 빌었어요! 내일 해변을 살펴봐요 (오늘 밤 ${d.wishes}/5)`);
+  saveGame();
+}
+// 해변 빈자리 (집 안에서 잠들어 날이 바뀌어도 맞게 동작하도록 isBlocked 대신 직접 검사)
+function beachSpotOK(x, z) {
+  if (isWater(x, z) || isOnPier(x, z)) return false;
+  for (const c of circleColliders) if (!c.off && dist2D(x, z, c.x, c.z) < c.r + 0.5) return false;
+  for (const b of boxColliders) if (Math.abs(x - b.x) < b.hw + 0.5 && Math.abs(z - b.z) < b.hd + 0.5) return false;
+  return true;
+}
+// 다음 날 아침: 소원 수만큼 해변에 별의 조각 (dailyNewDay에서 부름)
+function nightNewDay(d) {
+  const prev = state.day - 1, n = Math.min(6, (d.wishes || 0) + (d.wishes && isShowerNight(prev) ? 1 : 0));
+  d.wishes = 0;
+  d.flies = [];
+  d.stars = [];
+  const rnd = dayRand(state.day, 91);
+  for (let k = 0; k < 80 && d.stars.length < n; k++) {
+    const x = -33 + rnd() * 66, z = 25.6 + rnd() * 2.4;
+    if (Math.abs(x - RIVER_MOUTH_X) < 6 || !beachSpotOK(x, z)) continue;
+    if (d.stars.some((s) => dist2D(s.x, s.z, x, z) < 2)) continue;
+    d.stars.push({ x: +x.toFixed(2), z: +z.toFixed(2) });
+  }
+  // 야광 조개: 밤에만 보이는 2~3개
+  d.glow = [];
+  const r2 = dayRand(state.day, 97);
+  for (let k = 0; k < 60 && d.glow.length < 2 + (state.day % 2); k++) {
+    const x = -34 + r2() * 68, z = 26 + r2() * 2.2;
+    if (Math.abs(x - RIVER_MOUTH_X) < 6 || !beachSpotOK(x, z)) continue;
+    if (d.glow.some((s) => dist2D(s.x, s.z, x, z) < 3) || d.stars.some((s) => dist2D(s.x, s.z, x, z) < 1.5)) continue;
+    d.glow.push({ x: +x.toFixed(2), z: +z.toFixed(2) });
+  }
+}
+
+// ---------------------------------------------------------------- 반딧불이 · 별의 조각 · 야광 조개
+const FLY_ANCHORS = [];
+function initFireflyAnchors() {
+  if (FLY_ANCHORS.length) return;
+  [-24, -15, -3, 3, 9, 17, 21].forEach((z, i) => {
+    const hw = riverHalfWidth(z) + 0.9, side = i % 2 ? 1 : -1;
+    FLY_ANCHORS.push({ x: riverCenterX(z) + side * hw, z });
+  });
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2;
+    FLY_ANCHORS.push({ x: POND.x + Math.cos(a) * (POND.rx + 1), z: POND.z + Math.sin(a) * (POND.rz + 1) });
+  }
+}
+function fireflyPos(i, t) {
+  const A = FLY_ANCHORS[i];
+  return [A.x + Math.sin(t * 0.55 + i * 1.7) * 1.1, A.z + Math.cos(t * 0.47 + i * 2.3) * 1.1, 0.9 + Math.sin(t * 1.3 + i) * 0.35];
+}
+function firefliesOut() { return isNightNow() && isOutdoors() && landscapeSeason() !== 3; }
+function nightTarget(p) {
+  const d = state.daily;
+  if (!d || !isOutdoors()) return null;
+  for (let i = 0; i < (d.stars || []).length; i++) { const s = d.stars[i]; if (dist2D(p.x, p.z, s.x, s.z) < 1.3) return { kind: 'star', i, label: '⭐ 별의 조각 줍기' }; }
+  if (isNightNow()) {
+    for (let i = 0; i < (d.glow || []).length; i++) { const s = d.glow[i]; if (dist2D(p.x, p.z, s.x, s.z) < 1.3) return { kind: 'glow', i, label: '✨ 야광 조개 줍기' }; }
+  }
+  if (firefliesOut()) {
+    const t = Date.now() / 1000;
+    for (let i = 0; i < FLY_ANCHORS.length; i++) {
+      if ((d.flies || []).includes(i)) continue;
+      const [x, z] = fireflyPos(i, t);
+      if (dist2D(p.x, p.z, x, z) < 1.5) return { kind: 'fly', i, label: '✨ 반딧불이 잡기' };
+    }
+  }
+  return null;
+}
+function performNight(p, t) {
+  const d = state.daily;
+  bondTogether(p);
+  p.swingTimer = 0.24;
+  if (t.kind === 'star') {
+    const s = d.stars.splice(t.i, 1)[0];
+    addHarvestItem(RES.star.id, RES.star.name, RES.star.icon, RES.star.price);
+    SFX.catchFish(); spawnBurst(s.x, groundHeightAt(s.x, s.z) + 0.4, s.z, 0xffe680, 12);
+    showToast('⭐ 별의 조각을 주웠어요! 상점에 팔거나 별 가구 재료로 써요');
+  } else if (t.kind === 'glow') {
+    const s = d.glow.splice(t.i, 1)[0];
+    addHarvestItem(RES.glowshell.id, RES.glowshell.name, RES.glowshell.icon, RES.glowshell.price);
+    SFX.pickup(); spawnBurst(s.x, groundHeightAt(s.x, s.z) + 0.3, s.z, 0x8ff3ff, 10);
+    showToast('✨ 달빛에 반짝이는 야광 조개를 주웠어요!');
+  } else if (t.kind === 'fly') {
+    if (!d.flies) d.flies = [];
+    if (d.flies.includes(t.i)) return;
+    d.flies.push(t.i);
+    addHarvestItem(RES.firefly.id, RES.firefly.name, RES.firefly.icon, RES.firefly.price);
+    SFX.pluck(); spawnBurst(p.x, groundHeightAt(p.x, p.z) + 1, p.z, 0xfff27a, 8);
+    showToast('✨ 반딧불이를 잡았어요! 주머니에서 병에 담으면 조명이 돼요');
+  }
+  rebuildNightCollectibles(); renderSubBar(); saveGame();
+}
+// 반딧불이 병 만들기 (주머니 → 가구)
+function jarFirefly() {
+  if (isGuest()) { netRpc('jar', []); return; }
+  const it = state.inventory.harvest[RES.firefly.id];
+  if (!it || it.count <= 0) return;
+  it.count -= 1;
+  state.inventory.furniture.firefly_jar = (state.inventory.furniture.firefly_jar || 0) + 1;
+  SFX.place(); renderSubBar(); saveGame();
+  showToast('🫙 반딧불이 병을 만들었어요! 가구로 놓으면 은은하게 빛나요');
+}
+function rebuildNightCollectibles() {
+  if (!SKYN.collect) { SKYN.collect = new THREE.Group(); scene.add(SKYN.collect); }
+  const g = SKYN.collect;
+  while (g.children.length) { const c = g.children.pop(); disposeGeometries(c); }
+  const d = state.daily;
+  if (!d) return;
+  const starMat = glowMat(0xffd84a), shellMat = glowMat(0x8ff3ff);
+  (d.stars || []).forEach((s) => {
+    const m = new THREE.Mesh(starGeometry(0.28, 0.12, 0.1), starMat);
+    m.position.set(s.x, treeGroundY(s.x, s.z) + 0.35, s.z); m.userData.spin = true;
+    g.add(m);
+  });
+  (d.glow || []).forEach((s) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), shellMat);
+    m.scale.set(1, 0.6, 0.85); m.position.set(s.x, treeGroundY(s.x, s.z) + 0.02, s.z); m.userData.nightOnly = true;
+    g.add(m);
+  });
+}
+function starGeometry(R, r, depth) {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r : R;
+    const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+    if (i) sh.lineTo(x, y); else sh.moveTo(x, y);
+  }
+  const geo = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 });
+  geo.center();
+  return geo;
+}
+
+// ---------------------------------------------------------------- 밤에 빛나는 가구 재질
+function glowMat(color) {
+  let m = NIGHT_GLOW_MATS.find((x) => x.userData.glow === color);
+  if (!m) {
+    m = applyCurveShader(new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.25 }));
+    m.userData.glow = color;
+    NIGHT_GLOW_MATS.push(m);
+  }
+  return m;
+}
+function nightGlowLevel() { return state.insideHouse ? 0.9 : state.timeIndex === 2 ? 1 : state.timeIndex === 1 ? 0.6 : 0.22; }
+
+// ---------------------------------------------------------------- 망원경 · 돗자리
+function telescopeNear(p) {
+  if (!isOutdoors()) return null;
+  return state.placedFurniture.find((f) => f.type === 'telescope' && dist2D(p.x, p.z, f.x, f.z) < 2.2) || null;
+}
+function telescopePrompt(p) { return telescopeNear(p) ? (isNightNow() ? '🔭 망원경으로 별자리 보기' : '🔭 망원경 (밤에 별이 보여요)') : ''; }
+function tryTelescopeAction(p) {
+  if (!telescopeNear(p)) return false;
+  if (!isNightNow()) { showToast('🔭 밤이 되면 별자리를 볼 수 있어요'); return true; }
+  setSkyView('scope');
+  return true;
+}
+
+// ---------------------------------------------------------------- 매 프레임
+function tickNight(dt, elapsed) {
+  if (!SKYN.group) buildNightSky();
+  if (!SKYN.group) return;
+  initFireflyAnchors();
+  const night = isNightNow() && isOutdoors();
+  SKYN.group.visible = night;
+  // 밤에 빛나는 가구
+  const lv = nightGlowLevel();
+  NIGHT_GLOW_MATS.forEach((m) => { m.emissiveIntensity = lv; });
+  if (night) {
+    const ph = moonPhaseIdx(state.day);
+    if (ph !== SKYN.moonPhase) { SKYN.moonPhase = ph; if (SKYN.moon.material.map) SKYN.moon.material.map.dispose(); SKYN.moon.material.map = moonTexture(ph); SKYN.moon.material.needsUpdate = true; }
+    SKYN.moonGlow.material.opacity = ph === 0 ? 0.15 : 0.35 + 0.65 * (1 - Math.abs(ph - 4) / 4);
+    const clear = clearSkyOn(state.day);
+    SKYN.milky.visible = clear;
+    SKYN.cons.visible = clear;
+    SKYN.consLines.visible = clear && !!SKYN.view;
+    // 오로라
+    const aur = isAuroraNight(state.day);
+    SKYN.auroraU.uTime.value = elapsed;
+    SKYN.auroraU.uA.value += ((aur ? 1 : 0) - SKYN.auroraU.uA.value) * Math.min(1, dt * 0.8);
+    SKYN.aurora.visible = SKYN.auroraU.uA.value > 0.01;
+    // 별똥별
+    if (clear) {
+      SKYN.meteorT -= dt;
+      if (SKYN.meteorT <= 0) { spawnMeteor(); SKYN.meteorT = isShowerNight(state.day) ? 1.5 + Math.random() * 3 : 7 + Math.random() * 12; }
+    }
+    // 밤이 시작되면 한 번 알림
+    const key = state.day + ':' + state.timeIndex;
+    if (SKYN.notified !== key) {
+      SKYN.notified = key;
+      const notes = [`🌙 오늘 밤은 ${MOON_NAMES[ph]}`];
+      if (isShowerNight(state.day)) notes.push('🌠 유성우가 쏟아지는 밤! 별똥별에 E로 소원을 빌어요');
+      if (aur) notes.push('🌌 북쪽 하늘에 오로라가 떴어요');
+      if (landscapeSeason() !== 3) notes.push('✨ 강가에 반딧불이가 날아요');
+      showToast(notes.join(' · ') + ' (V로 하늘 보기)');
+    }
+  }
+  SKYN.meteors.forEach((M) => {
+    if (M.t < 0) return;
+    M.t += dt;
+    M.m.position.addScaledVector(M.dir, 30 * dt);
+    M.m.material.uniforms.uA.value = Math.sin(Math.PI * Math.min(1, M.t / 0.9));
+    if (M.t >= 0.9 || !night) { M.t = -1; M.m.visible = false; }
+  });
+  // 반딧불이
+  if (!SKYN.flies) {
+    SKYN.flies = new THREE.Group();
+    const tex = glowTexture('rgba(255,245,140,1)', 'rgba(255,230,90,0)');
+    FLY_ANCHORS.forEach(() => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      sp.scale.set(0.45, 0.45, 1);
+      SKYN.flies.add(sp);
+    });
+    scene.add(SKYN.flies);
+  }
+  const fliesOn = firefliesOut();
+  SKYN.flies.visible = fliesOn;
+  if (fliesOn) {
+    const t = Date.now() / 1000, caught = (state.daily && state.daily.flies) || [];
+    SKYN.flies.children.forEach((sp, i) => {
+      const [x, z, h] = fireflyPos(i, t);
+      sp.visible = !caught.includes(i);
+      const dzc = z - camTargetUniform.value.z;
+      sp.position.set(x, groundHeightAt(x, z) + h - curveUniform.value * 0.0072 * dzc * dzc, z);
+      const blink = 0.35 + 0.65 * Math.max(0, Math.sin(t * 2.3 + i * 1.9));
+      sp.material.opacity = blink;
+    });
+  }
+  // 별의 조각 빙글 · 야광 조개는 밤에만
+  if (SKYN.collect) SKYN.collect.children.forEach((m) => {
+    if (m.userData.spin) { m.rotation.y = elapsed * 1.5; m.position.y += Math.sin(elapsed * 3) * 0.002; }
+    if (m.userData.nightOnly) m.visible = isNightNow();
+  });
+  // 모닥불·랜턴 불꽃
+  const fireOn = state.timeIndex >= 1 || state.insideHouse;
+  const flick = (o) => { if (o.userData.flame) { o.visible = fireOn; if (fireOn) o.scale.set(1 + Math.sin(elapsed * 17 + o.id) * 0.08, 1 + Math.sin(elapsed * 11 + o.id) * 0.18, 1); } };
+  state.placedFurniture.forEach((f) => { if (f.mesh && (f.type === 'campfire' || f.type === 'star_lantern')) f.mesh.traverse(flick); });
+  if (state.insideHouse) (state.houses[state.insideHouse].furniture || []).forEach((f) => { if (f.mesh && (f.type === 'campfire' || f.type === 'star_lantern')) f.mesh.traverse(flick); });
+  // 별자리 이름 (하늘 보기 때만)
+  const showLabels = night && !!SKYN.view && clearSkyOn(state.day);
+  SKYN.labels.forEach((L, i) => {
+    if (!showLabels || (SKYN.view === 'scope' && i !== SKYN.scope)) { L.el.style.display = 'none'; return; }
+    const v = L.pos.clone().add(skyDomeMesh.position).project(camera);
+    if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { L.el.style.display = 'none'; return; }
+    const cv = renderer.domElement.getBoundingClientRect();
+    L.el.style.display = 'block';
+    L.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * cv.width + cv.left}px, ${(-v.y * 0.5 + 0.5) * cv.height + cv.top}px) translate(-50%, 0)`;
+  });
+  // 소원 안내
+  if (SKYN.hint) {
+    const w = canWish();
+    SKYN.hint.style.display = w ? 'block' : 'none';
+  }
+  // 하늘 보기 버튼은 밤에 밖에서만
+  const sb = document.getElementById('btn-sky');
+  if (sb) sb.style.display = night ? '' : 'none';
+  // 걸으면 하늘 보기 끝
+  const lp = players[(isOnline() ? LOCAL_PID : 1) - 1];
+  if (SKYN.view === 'look' && lp && lp.wasMoving) { SKYN.view = null; renderSkyPanel(); }
+}
+function renderSkyPanel() {
+  const P = SKYN.panel;
+  if (!P) return;
+  if (!SKYN.view) { P.style.display = 'none'; return; }
+  P.style.display = 'block';
+  P.innerHTML = '';
+  const ph = moonPhaseIdx(state.day);
+  const line = (txt, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = txt; P.appendChild(d); };
+  if (SKYN.view === 'scope') {
+    const c = CONSTELLATIONS[SKYN.scope];
+    line(`🔭 ${c.name}`, 'sky-title');
+    line(c.desc);
+    const row = document.createElement('div'); row.className = 'sky-row';
+    const btn = (t, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.addEventListener('click', fn); row.appendChild(b); };
+    btn('◀', () => { SKYN.scope = (SKYN.scope + CONSTELLATIONS.length - 1) % CONSTELLATIONS.length; renderSkyPanel(); });
+    btn('▶', () => { SKYN.scope = (SKYN.scope + 1) % CONSTELLATIONS.length; renderSkyPanel(); });
+    btn('✕ 그만 보기', () => setSkyView(null));
+    P.appendChild(row);
+    line('◀ ▶ (A/D)로 다른 별자리 · E로 그만 보기', 'sky-small');
+  } else {
+    line(`🌌 ${SKYN.view === 'mat' ? '돗자리에 누워 ' : ''}밤하늘 · ${MOON_NAMES[ph]}${isShowerNight(state.day) ? ' · 🌠 유성우' : ''}${isAuroraNight(state.day) ? ' · 🌌 오로라' : ''}`, 'sky-title');
+    if (!clearSkyOn(state.day)) line('오늘은 구름이 끼어 별이 잘 안 보여요');
+    line(SKYN.view === 'mat' ? '별똥별이 떨어지면 E로 소원 · 일어나면 끝' : '별똥별이 떨어지면 E로 소원 · 움직이거나 V로 끝', 'sky-small');
+  }
+}
+function skyViewKey(k) {
+  if (SKYN.view !== 'scope') return false;
+  if (k === 'a' || k === 'arrowleft') { SKYN.scope = (SKYN.scope + CONSTELLATIONS.length - 1) % CONSTELLATIONS.length; renderSkyPanel(); return true; }
+  if (k === 'd' || k === 'arrowright') { SKYN.scope = (SKYN.scope + 1) % CONSTELLATIONS.length; renderSkyPanel(); return true; }
+  if (k === 'e' || k === 'escape' || k === ' ' || k === 'enter' || k === 'v') { setSkyView(null); return true; }
+  return true; // 망원경을 보는 동안엔 다른 키 무시
+}
+function bindNightUI() {
+  SKYN.panel = document.getElementById('sky-panel');
+  SKYN.hint = document.getElementById('sky-hint');
+  document.getElementById('btn-sky').addEventListener('click', () => setSkyView(SKYN.view ? null : 'look'));
+  SKYN.hint.addEventListener('click', () => { const p = players[(isOnline() ? LOCAL_PID : 1) - 1]; if (p) tryWishAction(p); });
+}
+
 // ---- src/systems/dropped-items.js ----
 // ============================================================================
 // 7. 3D DROPPED LEAF ITEMS (ACWW Furniture-as-Leaf on the Ground!)
@@ -8608,6 +9168,14 @@ function refreshDroppedFurnitureVisuals() {
 // ============================================================================
 // 8. FARMING & FURNITURE 3D BUILDERS
 // ============================================================================
+// 밭 없애기 (괭이로 되돌리기)
+function removePlot(gx, gz) {
+  const key = `${gx},${gz}`;
+  const pl = state.plots.get(key);
+  if (!pl) return;
+  if (pl.group) { scene.remove(pl.group); disposeGeometries(pl.group); }
+  state.plots.delete(key);
+}
 function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
   const key = `${gx},${gz}`;
   let plot = state.plots.get(key);
@@ -8879,6 +9447,84 @@ function buildFurnitureMesh(type) {
     beam.rotation.x = 2.26; beam.position.set(0, 1.3, -0.03);
     beam.userData.beam = true; beam.visible = false;
     g.add(frame, scr, stool, box, lens, beam);
+  } else if (type === 'telescope') {
+    const metal = makeMat(0x4a4f5a);
+    [0, 2.09, 4.19].forEach((a) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.3, 6), metal);
+      leg.position.set(Math.sin(a) * 0.28, 0.6, Math.cos(a) * 0.28); leg.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35);
+      g.add(leg);
+    });
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.2, 12), makeMat(0xf2efe6));
+    tube.position.set(0, 1.4, -0.15); tube.rotation.x = -1.0; tube.castShadow = true;
+    const ring = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 12), makeMat(0x3b5b8c));
+    ring.position.set(0, 1.62, -0.48); ring.rotation.x = -1.0;
+    const eye = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.16, 8), metal);
+    eye.position.set(0, 1.12, 0.26); eye.rotation.x = -1.0;
+    g.add(tube, ring, eye);
+  } else if (type === 'campfire') {
+    const stone = makeMat(0x8f8a84);
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * Math.PI * 2;
+      const s = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), stone);
+      s.position.set(Math.cos(a) * 0.55, 0.08, Math.sin(a) * 0.55); s.scale.y = 0.7; g.add(s);
+    }
+    [0, 1.05, 2.1].forEach((a) => {
+      const log = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.8, 7), makeMat(0x7a4e2e));
+      log.rotation.z = Math.PI / 2 - 0.35; log.rotation.y = a; log.position.y = 0.14; log.castShadow = true; g.add(log);
+    });
+    const fire = new THREE.Group(); fire.userData.flame = true;
+    [[0, 0.42, 0.24, 0.8, 0xff7a1f], [0.08, 0.36, 0.16, 0.6, 0xffb02e], [-0.07, 0.34, 0.14, 0.5, 0xffe07a]].forEach(([x, y, r, h, c]) => {
+      const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9 }));
+      f.position.set(x, y, 0); fire.add(f);
+    });
+    const pt = new THREE.PointLight(0xff9a3c, 0, 10); pt.position.y = 0.9; state.nightLights.push(pt); fire.add(pt);
+    g.add(fire);
+  } else if (type === 'star_lantern') {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.5, 6), makeMat(0x3d3a36));
+    pole.position.y = 0.75;
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.02, 4, 10, Math.PI), makeMat(0x3d3a36));
+    hook.position.set(0.12, 1.5, 0);
+    const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.3, 6, 1, true), makeMat(0x3d3a36, { side: THREE.DoubleSide, transparent: true, opacity: 0.5 }));
+    cage.position.set(0.24, 1.26, 0);
+    const flame = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd36b }));
+    flame.position.set(0.24, 1.24, 0); flame.userData.flame = true;
+    const pt = new THREE.PointLight(0xffd275, 0, 8); pt.position.set(0.24, 1.25, 0); state.nightLights.push(pt);
+    g.add(pole, hook, cage, flame, pt);
+  } else if (type === 'picnic_mat') {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#3b5b8c' : '#f3efe2'; x.fillRect(i * 8, j * 8, 8, 8); }
+    const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter;
+    const mat = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.04, 2.3), applyCurveShader(new THREE.MeshLambertMaterial({ map: tex })));
+    mat.position.y = 0.02; mat.receiveShadow = true;
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.3), makeMat(0xc49a5e));
+    basket.position.set(0.85, 0.16, 1.0);
+    g.add(mat, basket);
+  } else if (type === 'moon_chair') {
+    const moon = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.22, 10, 20, Math.PI * 1.15), glowMat(0xfff1b8));
+    moon.rotation.z = Math.PI * 0.93; moon.position.y = 0.72; moon.castShadow = true;
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 16), makeMat(0x6b6fb8));
+    seat.position.set(0, 0.45, 0.05);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 0.4, 8), makeMat(0x8d7a5a));
+    leg.position.y = 0.2;
+    g.add(moon, seat, leg);
+  } else if (type === 'star_lamp') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.1, 10), makeMat(0x8d5b32));
+    base.position.y = 0.05;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 6), makeMat(0x8d5b32));
+    stem.position.y = 0.3;
+    const star = new THREE.Mesh(starGeometry(0.32, 0.14, 0.12), glowMat(0xffe27a));
+    star.position.y = 0.72;
+    g.add(base, stem, star);
+  } else if (type === 'firefly_jar') {
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.42, 14), makeMat(0xcfe9e4, { transparent: true, opacity: 0.45 }));
+    jar.position.y = 0.21;
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.06, 14), makeMat(0x8d5b32));
+    lid.position.y = 0.45;
+    g.add(jar, lid);
+    [[0.06, 0.16, 0.05], [-0.07, 0.28, -0.04], [0.02, 0.33, 0.08], [-0.05, 0.12, 0.06]].forEach(([x, y, z]) => {
+      const f = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), glowMat(0xfff27a)); f.position.set(x, y, z); g.add(f);
+    });
   } else if (type === 'tomato_timer') {
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.12, 14), makeMat(0xb98a5a));
     base.position.y = 0.06;
@@ -10281,11 +10927,13 @@ function leaveGiftFor(sel) {
 // ---- src/systems/interaction.js ----
 
 function getContextPrompt(p) {
+  if (canWish()) return '🌠 별똥별! 소원 빌기';
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
   { const sp = seatPrompt(p); if (sp) return sp; }
   { const mp = mailboxPrompt(p); if (mp) return mp; }
   { const wp = watchPrompt(p); if (wp) return wp; }
+  { const tp = telescopePrompt(p); if (tp) return tp; }
   { const bp = boardPrompt(p); if (bp) return bp; }
   { const mp2 = machinePrompt(p); if (mp2) return mp2; }
   if (state.insideMuseum) {
@@ -10347,7 +10995,7 @@ function getContextPrompt(p) {
 
   if (isRipe(plot)) return `${CROPS[plot.cropId].name} 수확하기`;
   if (plot && plot.dead) return '시든 작물 치우기';
-  if (state.tool === 'hoe') return '밭 갈기';
+  if (state.tool === 'hoe') return plot && !plot.cropId ? '밭 덮기 (되돌리기)' : plot ? '작물이 있는 밭이에요' : '밭 갈기';
   if (state.tool === 'seed') return inSeason(state.selectedSeed, state.day) ? `${CROPS[state.selectedSeed].name} 씨앗 심기` : `${CROPS[state.selectedSeed].name}: ${seasonsText(CROPS[state.selectedSeed])}에 심어요`;
   if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) return `${FERTILIZERS[state.selectedFert].name} 뿌리기`;
   if (state.tool === 'water') return '작물에 물 주기';
@@ -10367,10 +11015,12 @@ function addHarvestItem(id, name, icon, price) {
 
 function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
+  if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   if (!p.fishing && tryMailboxAction(p)) return; // 우편함
   if (!p.fishing && tryWatchAction(p)) return; // TV·빔프로젝터 리모컨 (systems/watch.js)
+  if (!p.fishing && tryTelescopeAction(p)) return; // 망원경 (world/night.js)
   if (!p.fishing && tryBoardAction(p)) return; // 게시판 (날씨 예보)
   if (!p.fishing && tryMachineAction(p)) return; // 잼 병 · 주스 통
   // 1. Fishing reel-in
@@ -10538,7 +11188,16 @@ function performAction(p) {
 
   // 7. Tools
   if (state.tool === 'hoe') {
-    if (plot) { showToast('이미 갈아놓은 밭입니다.'); return; }
+    if (plot) {
+      // 아무것도 안 심은 밭은 괭이로 다시 덮어 잔디로 되돌림
+      if (plot.cropId) { showToast('작물이 자라는 밭은 덮을 수 없어요. 먼저 수확하거나 치워 주세요'); return; }
+      removePlot(gx, gz);
+      p.swingTimer = 0.28; SFX.till();
+      spawnBurst(gx * TILE_SIZE, 0.2, gz * TILE_SIZE, 0x6aa95a, 8);
+      showToast('🌱 밭을 다시 덮었어요');
+      saveGame();
+      return;
+    }
     if (!canFarmAt(gx, gz)) { showToast('이곳은 밭을 갈 수 없는 구역입니다.'); return; }
     createOrUpdatePlot(gx, gz, null, 0, false);
     p.swingTimer = 0.28; SFX.till();
@@ -12348,6 +13007,7 @@ function toggleLeafFurnitureMode() {
 const POCKET_SLOTS = 40;
 let POCKET_COLS = 10; // 좁은 화면에선 8열 (renderBag에서 갱신)
 const TOOL_ITEMS = [
+  { id: 'none', name: '빈손', icon: '✋', desc: '아무것도 들지 않아요 (Q)' },
   { id: 'hoe', name: '괭이', icon: '⛏️', desc: '밭을 갈아요' },
   { id: 'water', name: '물뿌리개', icon: '💧', desc: '작물에 물을 줘요' },
   { id: 'fish', name: '낚싯대', icon: '🎣', desc: '강·연못·바다에서 낚시' },
@@ -12430,7 +13090,9 @@ function pocketActions(e) {
   if (e.category !== 'tool' && e.itemId !== 'ring' && typeof CLOUD !== 'undefined' && CLOUD.ok && !bothActive() && !isGuest()) {
     acts.push({ label: '🎁 친구에게 선물로 두고 가기', run: () => { if (leaveGiftFor(e)) closeBagModal(); else { pocketUI.menuOpen = false; renderBag(); } } });
   }
-  if (e.category === 'tool') {
+  if (e.category === 'tool' && e.itemId === 'none') {
+    acts.push({ label: '✋ 빈손으로 다니기', run: () => { selectTool('none'); closeBagModal(); showToast('✋ 아무것도 안 들었어요'); } });
+  } else if (e.category === 'tool') {
     if (isEquipped(e)) acts.push({ label: '집어넣기', run: () => { selectTool('none'); closeBagModal(); } });
     else acts.push({ label: '손에 들기', run: () => { selectTool(e.itemId); closeBagModal(); } });
   } else if (e.category === 'seed') {
@@ -12446,6 +13108,9 @@ function pocketActions(e) {
       showToast(`🪑 ${e.name}: 놓을 곳 앞에서 E · R로 회전`);
     } });
     acts.push({ label: state.leafFurnitureMode ? '나뭇잎으로 내려놓기' : '바닥에 내려놓기', run: () => dropPocketItem(e) });
+  } else if (e.itemId === 'res_firefly') {
+    acts.push({ label: '🫙 병에 담아 조명 만들기', run: () => { jarFirefly(); closeBagModal(); } });
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else if (SAPLINGS[e.itemId]) {
     acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (심기)', run: () => {
       if (isEquipped(e)) selectTool('none'); else { state.selectedSapling = e.itemId; selectTool('sapling'); }
@@ -12752,6 +13417,11 @@ function shopBuy(kind, id) {
   if (kind === 'seed' && !inSeason(id, state.day)) { showToast(`${CROPS[id].name} 씨앗은 ${seasonsText(CROPS[id])}에 팔아요`); return; }
   const price = kind === 'seed' ? CROPS[id].seedPrice : FURNITURE_CATALOG[id].price;
   if (state.bells < price) { showToast('벨이 부족해요!'); return; }
+  const needs = kind === 'furniture' && FURNITURE_CATALOG[id].needs;
+  if (needs) {
+    for (const k in needs) { const it = state.inventory.harvest[k]; if (!it || it.count < needs[k]) { showToast('⭐ 별의 조각이 모자라요! 별똥별에 소원을 빌어 모아 봐요'); return; } }
+    for (const k in needs) state.inventory.harvest[k].count -= needs[k];
+  }
   state.bells -= price;
   const bag = kind === 'seed' ? state.inventory.seeds : state.inventory.furniture;
   bag[id] = (bag[id] || 0) + 1;
@@ -12851,7 +13521,7 @@ function renderShop() {
             <div class="shop-desc">${f.desc}</div>
           </div>
         </div>
-        <button class="shop-btn" type="button" ${state.bells < f.price ? 'disabled' : ''}>${f.price}벨 구매</button>
+        <button class="shop-btn" type="button" ${state.bells < f.price || (f.needs && Object.keys(f.needs).some((k) => !state.inventory.harvest[k] || state.inventory.harvest[k].count < f.needs[k])) ? 'disabled' : ''}>${f.price}벨 구매</button>
       `;
       row.querySelector('button').addEventListener('click', () => shopBuy('furniture', f.id));
       body.appendChild(row);
@@ -13058,6 +13728,8 @@ function bindControls() {
       }
       return;
     }
+    if (skyViewKey(k)) { e.preventDefault(); return; } // 망원경 보는 중
+    if (k === 'v') { setSkyView(SKYN.view === 'look' ? null : 'look'); return; }
     // [2인] 소셜 메뉴가 열려 있으면 그 플레이어의 키는 메뉴 조작에 씀
     if (k === 'enter' || k === ' ') { e.preventDefault(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
     if (k === 'escape') { [1, 2].forEach((pid) => { if (social.menu[pid]) { social.menu[pid] = null; renderSocialMenu(pid); } }); }
@@ -13410,6 +14082,7 @@ function tick(now) {
   }
 
   miniViewCamera(dt); // 미니 뷰: 캐릭터를 가까이 (systems/focus.js)
+  skyViewCamera(dt); // 하늘 보기·망원경·돗자리 (world/night.js)
 
   // 타일 미리보기 커서 (플레이어마다)
   players.forEach((p, i) => {
@@ -13443,6 +14116,7 @@ function tick(now) {
   updateSocialLayer(dt, modalOpen);
   tickFocus(dt, elapsed); // 집중 타이머·자세·소품·머리 위 태그
   tickWatch(dt); // TV·빔프로젝터 같이 보기
+  tickNight(dt, elapsed); // 밤하늘·반딧불이·불꽃
   netTick(dt);
 
   // Animate Dropped Leaves (gentle bob + spin)
@@ -13573,7 +14247,7 @@ const shopDisplays = []; // { kind:'seed'|'furniture'|'counter'|'sellbox'|'exit'
 let shopColliders = [];
 
 function getTodayFurniture() {
-  const ids = Object.keys(FURNITURE_CATALOG).filter((id) => !FURNITURE_CATALOG[id].limited); // 한정 가구는 안 팖
+  const ids = Object.keys(FURNITURE_CATALOG).filter((id) => !FURNITURE_CATALOG[id].limited && !FURNITURE_CATALOG[id].needs); // 한정·재료가 필요한 가구는 상점 모달에서만
   let seed = (state.day * 7919 + 17) % 2147483647;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   const pool = ids.slice();
@@ -13884,6 +14558,9 @@ const RES = {
   coconut: { id: 'res_coconut', name: '코코넛', icon: '🥥', price: 250, color: 0x7a4b2a },
   branch: { id: 'res_branch', name: '나뭇가지', icon: '🪵', price: 5, color: 0x8a5a33 },
   wood: { id: 'res_wood', name: '목재', icon: '🪵', price: 60, color: 0xb07a45 },
+  star: { id: 'res_star', name: '별의 조각', icon: '⭐', price: 500, color: 0xffd84a },
+  glowshell: { id: 'res_glowshell', name: '야광 조개', icon: '🐚', price: 400, color: 0x8ff3ff },
+  firefly: { id: 'res_firefly', name: '반딧불이', icon: '✨', price: 300, color: 0xfff27a },
   stone: { id: 'res_stone', name: '돌', icon: '🪨', price: 75, color: 0xa4a8ad },
   clay: { id: 'res_clay', name: '점토', icon: '🧱', price: 100, color: 0xc4774c },
   iron: { id: 'res_iron', name: '철광석', icon: '🔩', price: 375, color: 0x6f7b86 },
@@ -13950,6 +14627,10 @@ function ensureDailyShape() {
   if (!Array.isArray(d.weeds)) d.weeds = [];
   if (!Array.isArray(d.flowers)) d.flowers = [];
   if (!Array.isArray(d.mush)) d.mush = [];
+  if (!Array.isArray(d.stars)) d.stars = [];
+  if (!Array.isArray(d.glow)) d.glow = [];
+  if (!Array.isArray(d.flies)) d.flies = [];
+  if (typeof d.wishes !== 'number') d.wishes = 0;
 }
 
 // 비 갠 날: 숲 나무 밑에 버섯
@@ -13991,6 +14672,7 @@ function dailyNewDay() {
   const fresh = typeof isAfterRain === 'function' && isAfterRain(state.day);
   spreadFlowers(Math.min(6, 3 * days) + (fresh ? 5 : 0), state.day);
   if (fresh) sproutMushrooms(state.day); else d.mush = [];
+  nightNewDay(d); // 별의 조각 · 야광 조개 · 반딧불이 (world/night.js)
   rebuildDailyVisuals();
   saveGame();
 }
@@ -14074,12 +14756,14 @@ function rebuildDailyVisuals() {
   batchGroupLocal(g, new Set());
   dailyGroup = g;
   scene.add(g);
+  rebuildNightCollectibles(); // 빛나는 별의 조각·야광 조개는 따로 (world/night.js)
 }
 
 // 플레이어 근처에서 할 수 있는 하루 일과 찾기
 function getDailyTarget(p) {
   const d = state.daily;
   if (!d || state.insideHouse || state.insideMuseum || state.insideShop) return null;
+  { const nt = nightTarget(p); if (nt) return nt; } // 별의 조각 · 야광 조개 · 반딧불이
   // 잡초 · 꽃 (손으로)
   let best = null, bd = 1.25;
   d.weeds.forEach((w, i) => { const dd = dist2D(p.x, p.z, w.x, w.z); if (dd < bd) { bd = dd; best = { kind: 'weed', i, label: '잡초 뽑기' }; } });
@@ -14138,6 +14822,7 @@ function findDropSpot(cx, cz, rnd, minR, maxR) {
 
 function performDaily(p, t) {
   const d = state.daily;
+  if (t.kind === 'star' || t.kind === 'glow' || t.kind === 'fly') { performNight(p, t); return; }
   if (['weed', 'flower', 'rock', 'tree', 'mush'].includes(t.kind)) bondTogether(p);
   if (t.kind === 'mush') {
     const m = d.mush.splice(t.i, 1)[0];
@@ -14236,7 +14921,7 @@ function animateDaily(dt) {
 //  - 벤치 등받이는 모델 기준 -z 쪽 → 앉은 사람은 벤치 회전(rot) 방향(+z)을 봄
 //  - 둘이 같은 벤치에 앉으면 하트 + 호감도(하루 상한)
 // ============================================================================
-const SEAT_TYPES = { bench: { seats: [-0.5, 0.5], y: 0.63 }, log: { seats: [-0.5, 0.5], y: 0.62 } };
+const SEAT_TYPES = { bench: { seats: [-0.5, 0.5], y: 0.63 }, log: { seats: [-0.5, 0.5], y: 0.62 }, moon_chair: { seats: [0], y: 0.52 }, picnic_mat: { seats: [-0.5, 0.5], y: 0.3, lie: true } };
 // 앉을 수 있는 것: 놓은 가구 + 마을에 원래 있는 의자(광장·전망대·해변)
 function allSeats() { return typeof FIXED_SEATS !== 'undefined' ? state.placedFurniture.concat(FIXED_SEATS) : state.placedFurniture; }
 function seatName(f) { return f.name || (FURNITURE_CATALOG[f.type] ? FURNITURE_CATALOG[f.type].name : '의자'); }
@@ -14295,7 +14980,7 @@ function seatPrompt(p) {
   if (!t) return '';
   if (t.stand) return p.sit && p.sit.lie ? '일어나기' : '일어나기';
   if (t.bed) return bothActive() ? '침대에 눕기 (둘 다 누우면 다음 날)' : '침대에서 자기 (다음 날)';
-  return `${seatName(t.f)}에 앉기`;
+  return SEAT_TYPES[t.f.type] && SEAT_TYPES[t.f.type].lie ? `${seatName(t.f)}에 눕기 (밤하늘 보기)` : `${seatName(t.f)}에 앉기`;
 }
 
 // 앉기/일어나기를 처리했으면 true
@@ -14313,8 +14998,9 @@ function trySitAction(p) {
     return true;
   }
   const baseY = groundHeightAt(t.f.x, t.f.z);
-  actorSit(p, t.w.x, t.w.z, t.f.rot || 0, baseY + t.y);
-  p.sit.furn = t.f; p.sit.slot = t.slot;
+  const lie = SEAT_TYPES[t.f.type] && SEAT_TYPES[t.f.type].lie; // 돗자리: 북쪽으로 머리를 두고 누움 → 하늘 보기
+  actorSit(p, t.w.x, t.w.z, lie ? 0 : (t.f.rot || 0), baseY + t.y);
+  p.sit.furn = t.f; p.sit.slot = t.slot; p.sit.lie = !!lie;
   SFX.place();
   const o = players.find((q) => q !== p && q.visible && q.sit && q.sit.furn === t.f);
   if (o) {
@@ -15173,7 +15859,7 @@ function turnToward(p, targetRot, k) {
   p.rotY += diff * Math.min(1, k);
 }
 function canControl(p, modalOpen) {
-  return !modalOpen && !p.fishing && !social.menu[p.id] && !(p.anim && p.anim.lock);
+  return !modalOpen && !p.fishing && !social.menu[p.id] && !(p.anim && p.anim.lock) && !(SKYN.view === 'scope' && p.id === (isOnline() ? LOCAL_PID : 1));
 }
 
 function updatePlayersMovement(dt, elapsed, modalOpen) {
@@ -16230,6 +16916,8 @@ function hostRunRpc(m) {
       case 'unlink': unlink(); break;
       case 'advanceDay': advanceDay(); break;
       case 'watch': watchApply(String(a[0] || ''), a[1] || {}); break;
+      case 'wish': { const now = Date.now(); if (now - (NET.lastWish || 0) > 1500) { NET.lastWish = now; makeWish(2); } break; }
+      case 'jar': jarFirefly(); break;
       case 'focusReward': { // 손님 집중 보상: 너무 자주 오는 요청은 무시
         const min = Math.max(0, Math.min(120, a[0] | 0)), now = Date.now();
         if (min && now - (NET.lastFocusReward || 0) > Math.min(min, 25) * 60000 * 0.8) { NET.lastFocusReward = now; applyFocusReward(2, min, !!a[1]); }
@@ -16270,9 +16958,11 @@ function netInstallGuestHooks() {
   const fwd = (name, fn) => { O[name] = window[name]; window[name] = function (...args) { if (NET.applying) return O[name].apply(this, args); return fn(...args); }; };
   fwd('performAction', (p) => {
     if (!p || p.id !== 2) return;
+    if (tryWishAction(p)) return; // 소원은 내 화면의 별똥별로 판단, 횟수는 방장에게
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
     if (!p.fishing && tryWatchAction(p)) return; // 리모컨 창도 내 기기에서 (명령은 방장에게)
+    if (!p.fishing && tryTelescopeAction(p)) return; // 망원경 보기는 내 화면에서만
     if (!p.fishing && tryBoardAction(p)) return;
     if (!p.fishing && tryMachineAction(p)) return; // 기계: 고르는 창은 내 기기, 넣기·꺼내기는 방장에게
     netRpc('act');
@@ -16485,6 +17175,7 @@ window.onload = async () => {
     bindControls();
     bindFocusUI();
     bindWatchUI();
+    bindNightUI();
     updateHUD();
     renderSubBar();
     applySeasonAndGrass();
