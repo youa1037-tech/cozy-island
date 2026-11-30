@@ -22,7 +22,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -108,6 +108,8 @@ function bindControls() {
   document.getElementById('btn-close-museum').addEventListener('click', closeMuseumModal);
   document.getElementById('btn-close-mail').addEventListener('click', closeMailModal);
   document.getElementById('btn-close-board').addEventListener('click', closeBoardModal);
+  document.getElementById('btn-close-proc').addEventListener('click', closeProcModal);
+  document.getElementById('proc-modal').addEventListener('click', (e) => { if (e.target.id === 'proc-modal') closeProcModal(); });
   document.getElementById('board-modal').addEventListener('click', (e) => { if (e.target.id === 'board-modal') closeBoardModal(); });
   document.getElementById('mail-modal').addEventListener('click', (e) => { if (e.target.id === 'mail-modal') closeMailModal(); });
   document.getElementById('btn-wall-style').addEventListener('click', () => {

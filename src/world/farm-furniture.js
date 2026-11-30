@@ -1,19 +1,21 @@
 // ============================================================================
 // 8. FARMING & FURNITURE 3D BUILDERS
 // ============================================================================
-function createOrUpdatePlot(gx, gz, cropId, stage, watered) {
+function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
   const key = `${gx},${gz}`;
   let plot = state.plots.get(key);
   if (!plot) {
     const group = new THREE.Group();
     group.position.set(gx * TILE_SIZE, groundHeightAt(gx * TILE_SIZE, gz * TILE_SIZE) + 0.03, gz * TILE_SIZE);
     scene.add(group);
-    plot = { gx, gz, cropId: null, stage: 0, watered: false, group };
+    plot = { gx, gz, cropId: null, stage: 0, watered: false, group, fert: null, dead: false, care: [] };
     state.plots.set(key, plot);
   }
   if (cropId !== undefined) plot.cropId = cropId;
   if (stage !== undefined) plot.stage = stage;
   if (watered !== undefined) plot.watered = watered;
+  if (cropId === null) { plot.dead = false; plot.fert = null; plot.care = []; } // 밭이 비면 비료·돌본 사람 기록도 비움
+  if (ex) Object.assign(plot, ex);
 
   while (plot.group.children.length) {
     const c = plot.group.children[0];
@@ -26,30 +28,20 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered) {
   soil.receiveShadow = true;
   plot.group.add(soil);
 
-  if (plot.cropId) {
-    const def = CROPS[plot.cropId];
-    if (plot.stage === 0) {
-      for (let i = -1; i <= 1; i += 2) {
-        const dot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), makeMat(0x7cd44a));
-        dot.position.set(i * 0.28, 0.12, i * 0.18);
-        plot.group.add(dot);
-      }
-    } else if (plot.stage < def.days) {
-      const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.65, 6), makeMat(def.leaf));
-      leaf.position.y = 0.36; leaf.castShadow = true;
-      plot.group.add(leaf);
-    } else {
-      const fruit = new THREE.Mesh(new THREE.DodecahedronGeometry(0.46, 0), makeMat(def.color));
-      fruit.position.y = 0.42; fruit.castShadow = true;
-      const topLeaf = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.45, 5), makeMat(def.leaf));
-      topLeaf.position.y = 0.85;
-      plot.group.add(fruit, topLeaf);
-    }
+  if (plot.fert && FERTILIZERS[plot.fert]) {
+    // 비료 뿌린 밭: 흙 위에 작은 알갱이
+    const fc = plot.fert === 'fert_quality' ? 0xf2c94c : plot.fert === 'fert_speed' ? 0x9be0d8 : 0x7a5638;
+    [[-0.5, -0.45], [0.55, -0.3], [-0.3, 0.55], [0.45, 0.5]].forEach(([x, z]) => {
+      const d = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.12), makeMat(fc));
+      d.position.set(x, 0.08, z); plot.group.add(d);
+    });
   }
+  if (plot.cropId && CROPS[plot.cropId]) buildCropVisual(plot);
   return plot;
 }
 
 function buildFurnitureMesh(type) {
+  if (FURNITURE_CATALOG[type] && FURNITURE_CATALOG[type].proc) return buildMachineMesh(type);
   const g = new THREE.Group();
   if (type === 'bench') {
     const wood = makeMat(0xb67b45);

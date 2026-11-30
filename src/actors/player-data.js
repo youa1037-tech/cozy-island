@@ -4,12 +4,12 @@
 //  → 기존 코드는 그대로 두고, 누가 행동하는지만 ACTIVE_PID로 바꿔 주면 된다.
 // ============================================================================
 let ACTIVE_PID = 1;
-const PER_PLAYER_KEYS = ['inventory', 'bells', 'tool', 'selectedSeed', 'selectedFurniture', 'decorRotation', 'selectedBagKey'];
+const PER_PLAYER_KEYS = ['inventory', 'bells', 'tool', 'selectedSeed', 'selectedFert', 'selectedFurniture', 'decorRotation', 'selectedBagKey'];
 state.pdata = { 1: {}, 2: {} };
 PER_PLAYER_KEYS.forEach((k) => { state.pdata[1][k] = state[k]; });
 state.pdata[2] = {
-  inventory: { seeds: { turnip: 3, strawberry: 1, pumpkin: 0 }, furniture: { flowerpot: 1, plant: 1 }, harvest: {} },
-  bells: 500, tool: 'hoe', selectedSeed: 'turnip', selectedFurniture: 'flowerpot', decorRotation: 0, selectedBagKey: null
+  inventory: { seeds: { turnip: 3, potato: 1, strawberry: 1 }, furniture: { flowerpot: 1, plant: 1 }, harvest: {} },
+  bells: 500, tool: 'hoe', selectedSeed: 'turnip', selectedFert: 'fert_basic', selectedFurniture: 'flowerpot', decorRotation: 0, selectedBagKey: null
 };
 Object.keys(FURNITURE_CATALOG).forEach((id) => { if (state.pdata[2].inventory.furniture[id] === undefined) state.pdata[2].inventory.furniture[id] = 0; });
 PER_PLAYER_KEYS.forEach((k) => {

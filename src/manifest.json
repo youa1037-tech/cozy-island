@@ -30,6 +30,7 @@
   "systems/bench.js",
   "systems/mail.js",
   "systems/board.js",
+  "systems/farming.js",
   "actors/social.js",
   "online/net.js",
   "core/bootstrap.js"

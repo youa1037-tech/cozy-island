@@ -5,6 +5,7 @@ function getContextPrompt(p) {
   { const sp = seatPrompt(p); if (sp) return sp; }
   { const mp = mailboxPrompt(p); if (mp) return mp; }
   { const bp = boardPrompt(p); if (bp) return bp; }
+  { const mp2 = machinePrompt(p); if (mp2) return mp2; }
   if (state.insideMuseum) {
     const rm = state.museumRoom || 'lobby';
     if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z + 5.2) < 1.9) {
@@ -60,9 +61,11 @@ function getContextPrompt(p) {
   const gx = Math.round(tx / TILE_SIZE), gz = Math.round(tz / TILE_SIZE);
   const plot = state.plots.get(`${gx},${gz}`);
 
-  if (plot && plot.cropId && plot.stage >= CROPS[plot.cropId].days) return `${CROPS[plot.cropId].name} 수확하기`;
+  if (isRipe(plot)) return `${CROPS[plot.cropId].name} 수확하기`;
+  if (plot && plot.dead) return '시든 작물 치우기';
   if (state.tool === 'hoe') return '밭 갈기';
-  if (state.tool === 'seed') return `${CROPS[state.selectedSeed].name} 씨앗 심기`;
+  if (state.tool === 'seed') return inSeason(state.selectedSeed, state.day) ? `${CROPS[state.selectedSeed].name} 씨앗 심기` : `${CROPS[state.selectedSeed].name}: ${seasonsText(CROPS[state.selectedSeed])}에 심어요`;
+  if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) return `${FERTILIZERS[state.selectedFert].name} 뿌리기`;
   if (state.tool === 'water') return '작물에 물 주기';
   if (state.tool === 'fish') return getWaterZoneNearby(p.x, p.z, fx, fz) ? '낚시 찌 던지기' : '물가로 다가가세요';
   if (state.tool === 'decor') {
@@ -84,6 +87,7 @@ function performAction(p) {
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   if (!p.fishing && tryMailboxAction(p)) return; // 우편함
   if (!p.fishing && tryBoardAction(p)) return; // 게시판 (날씨 예보)
+  if (!p.fishing && tryMachineAction(p)) return; // 잼 병 · 주스 통
   // 1. Fishing reel-in
   if (p.fishing) {
     if (p.fishing.state === 'bite') {
@@ -252,18 +256,16 @@ function performAction(p) {
   const plot = state.plots.get(key);
 
   // 6. Harvest Ready Crop
-  if (plot && plot.cropId && plot.stage >= CROPS[plot.cropId].days) {
-    const def = CROPS[plot.cropId];
-    addHarvestItem('crop_' + def.id, def.name, def.icon, def.sellPrice);
-    bondTogether(p);
-    createOrUpdatePlot(gx, gz, null, 0, false);
-    p.swingTimer = 0.28;
-    SFX.harvest();
-    spawnBurst(gx * TILE_SIZE, 0.5, gz * TILE_SIZE, def.color, 10);
-    showToast(`🧺 ${def.icon} ${def.name}을(를) 수확해 가방에 넣었습니다!`);
-    updateHUD();
+  if (isRipe(plot)) { harvestPlot(p, plot); return; }
+  if (plot && plot.dead) {
+    createOrUpdatePlot(gx, gz, null, 0, plot.watered);
+    p.swingTimer = 0.24; SFX.pluck();
+    spawnBurst(gx * TILE_SIZE, 0.3, gz * TILE_SIZE, 0x9c7a4a, 8);
+    showToast('🍂 시든 작물을 치웠어요');
+    saveGame();
     return;
   }
+  if (state.tool === 'fert') { applyFertilizer(p, plot); return; }
 
   // 7. Tools
   if (state.tool === 'hoe') {
@@ -284,8 +286,9 @@ function performAction(p) {
     }
     const curPlot = state.plots.get(key);
     if (curPlot.cropId) { showToast('이미 작물이 심어져 있습니다.'); return; }
+    if (!inSeason(seedId, state.day)) { const c = CROPS[seedId]; showToast(`${c.icon} ${c.name}은(는) ${seasonsText(c)}에 심는 작물이에요`); return; }
     state.inventory.seeds[seedId] -= 1;
-    createOrUpdatePlot(gx, gz, seedId, 0, curPlot.watered);
+    createOrUpdatePlot(gx, gz, seedId, 0, curPlot.watered, { care: [seatOf(p)], harvested: false });
     p.swingTimer = 0.28; SFX.plant();
     spawnBurst(gx * TILE_SIZE, 0.25, gz * TILE_SIZE, 0x7cd44a, 7);
     renderSubBar(); saveGame();
@@ -294,6 +297,7 @@ function performAction(p) {
 
   if (state.tool === 'water') {
     if (!plot) { showToast('갈아놓은 밭 앞에서 물을 뿌려주세요.'); return; }
+    if (plot.cropId) markCare(plot, p);
     createOrUpdatePlot(gx, gz, plot.cropId, plot.stage, true);
     p.swingTimer = 0.28; SFX.water();
     spawnBurst(gx * TILE_SIZE, 0.45, gz * TILE_SIZE, 0x5cc9ff, 10); saveGame();
@@ -314,6 +318,7 @@ function performAction(p) {
 
   if (state.tool === 'decor') {
     const idx = state.placedFurniture.findIndex((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
+    if (idx >= 0 && state.placedFurniture[idx].proc) { showToast('안에 든 게 완성될 때까지 치울 수 없어요'); return; }
     if (idx >= 0) {
       const removed = state.placedFurniture.splice(idx, 1)[0];
       standFromFurniture(removed);
@@ -346,20 +351,16 @@ function advanceDay() {
   state.day += 1;
   state.timeIndex = 0;
   const rainy = weatherOf(state.day) === 'rain';
-  let grownCount = 0;
-  state.plots.forEach((plot) => {
-    if (plot.cropId && plot.watered) {
-      const maxStage = CROPS[plot.cropId].days;
-      if (plot.stage < maxStage) { plot.stage += 1; grownCount += 1; }
-    }
-    createOrUpdatePlot(plot.gx, plot.gz, plot.cropId, plot.stage, rainy && !!plot.cropId);
-  });
+  const farm = farmNewDay(rainy);
+  const grownCount = farm.grown;
+  refreshMachineMarks();
   spawnFossilSpots();
   dailyNewDay();
   refreshDayWorld();
   SFX.harvest();
   const wt = weatherMorningText(state.day);
   showToast(`🌅 ${state.day}일차 아침이 밝았습니다! (자란 작물 ${grownCount}개)${wt ? ' · ' + wt : ''}`);
+  if (farm.withered) setTimeout(() => showToast(`🍂 계절이 바뀌어 작물 ${farm.withered}칸이 시들었어요. 치우고 제철 작물을 심어 봐요`), 1800);
   if (typeof mailMorningNotice === 'function') mailMorningNotice();
   updateHUD();
   saveGame();

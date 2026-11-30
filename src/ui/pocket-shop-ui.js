@@ -39,7 +39,7 @@ function getBagEntries() {
   TOOL_ITEMS.forEach((t) => list.push({ key: 'tool:' + t.id, category: 'tool', itemId: t.id, name: t.name, icon: t.icon, count: 1, desc: t.desc }));
   Object.values(CROPS).forEach((c) => {
     const cnt = state.inventory.seeds[c.id] || 0;
-    if (cnt > 0) list.push({ key: 'seed:' + c.id, category: 'seed', itemId: c.id, name: c.name + ' 씨앗', icon: c.icon, count: cnt, desc: `${c.days}일 뒤 수확 · ${c.sellPrice}벨`, badge: '🌱' });
+    if (cnt > 0) list.push({ key: 'seed:' + c.id, category: 'seed', itemId: c.id, name: c.name + ' 씨앗', icon: c.icon, count: cnt, desc: seedDesc(c), badge: '🌱' });
   });
   Object.values(FURNITURE_CATALOG).forEach((f) => {
     const cnt = state.inventory.furniture[f.id] || 0;
@@ -49,7 +49,10 @@ function getBagEntries() {
     });
   });
   Object.values(state.inventory.harvest).forEach((it) => {
-    if (it.count > 0) list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: `개당 ${it.price}벨` });
+    if (it.count <= 0) return;
+    const q = /_q(\d)$/.exec(it.id);
+    const F = FERTILIZERS[it.id];
+    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : '' });
   });
   return list.slice(0, POCKET_SLOTS);
 }
@@ -57,6 +60,7 @@ function getBagEntries() {
 function isEquipped(e) {
   if (e.category === 'tool') return state.tool === e.itemId;
   if (e.category === 'seed') return state.tool === 'seed' && state.selectedSeed === e.itemId;
+  if (FERTILIZERS[e.itemId]) return state.tool === 'fert' && state.selectedFert === e.itemId;
   if (e.category === 'furniture') return state.tool === 'decor' && state.selectedFurniture === e.itemId;
   return false;
 }
@@ -112,6 +116,12 @@ function pocketActions(e) {
       showToast(`🪑 ${e.name}: 놓을 곳 앞에서 E · R로 회전`);
     } });
     acts.push({ label: state.leafFurnitureMode ? '나뭇잎으로 내려놓기' : '바닥에 내려놓기', run: () => dropPocketItem(e) });
+  } else if (FERTILIZERS[e.itemId]) {
+    acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (밭에 뿌리기)', run: () => {
+      if (isEquipped(e)) selectTool('none'); else { state.selectedFert = e.itemId; selectTool('fert'); }
+      closeBagModal();
+    } });
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else {
     acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   }
@@ -335,6 +345,9 @@ function renderHoldingPill(ico, nm) {
   else if (state.tool === 'seed') {
     const c = CROPS[state.selectedSeed];
     icon = c.icon; name = c.name + ' 씨앗'; sub = `×${state.inventory.seeds[c.id] || 0}`;
+  } else if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) {
+    const F = FERTILIZERS[state.selectedFert], it = state.inventory.harvest[F.id];
+    icon = F.icon; name = F.name; sub = `×${it ? it.count : 0}`;
   } else if (state.tool === 'decor') {
     const f = FURNITURE_CATALOG[state.selectedFurniture];
     icon = state.leafFurnitureMode ? '🍃' : getFurnitureIcon(f.id); name = f.name; sub = `×${state.inventory.furniture[f.id] || 0}`;
@@ -349,6 +362,10 @@ function selectTool(tool) {
     const has = Object.keys(CROPS).find((id) => state.inventory.seeds[id] > 0);
     if (!has) { showToast('씨앗이 없어요. 상점에서 사 오세요!'); return; }
     state.selectedSeed = has;
+  }
+  if (tool === 'fert') {
+    const has = (id) => state.inventory.harvest[id] && state.inventory.harvest[id].count > 0;
+    if (!has(state.selectedFert)) { const any = Object.keys(FERTILIZERS).find(has); if (!any) { showToast('비료가 없어요. 상점에서 사 오세요!'); return; } state.selectedFert = any; }
   }
   if (tool === 'decor' && !(state.inventory.furniture[state.selectedFurniture] > 0)) {
     const has = Object.keys(FURNITURE_CATALOG).find((id) => state.inventory.furniture[id] > 0);
@@ -372,6 +389,15 @@ function closeShopModal() {
 }
 
 function shopBuy(kind, id) {
+  if (kind === 'fert') {
+    const F = FERTILIZERS[id];
+    if (state.bells < F.price) { showToast('벨이 부족해요!'); return; }
+    state.bells -= F.price;
+    addHarvestItem(F.id, F.name, F.icon, Math.round(F.price / 2));
+    SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
+    return;
+  }
+  if (kind === 'seed' && !inSeason(id, state.day)) { showToast(`${CROPS[id].name} 씨앗은 ${seasonsText(CROPS[id])}에 팔아요`); return; }
   const price = kind === 'seed' ? CROPS[id].seedPrice : FURNITURE_CATALOG[id].price;
   if (state.bells < price) { showToast('벨이 부족해요!'); return; }
   state.bells -= price;
@@ -389,7 +415,12 @@ function renderShop() {
   });
 
   if (state.shopTab === 'seeds') {
-    Object.values(CROPS).forEach((c) => {
+    const S = seasonOf(state.day);
+    const head = document.createElement('div');
+    head.className = 'shop-desc'; head.style.cssText = 'font-weight:800;color:#6e5b47;';
+    head.textContent = `${SEASONS[S].icon} ${SEASONS[S].name} 제철 씨앗 · 계절이 바뀌면 제철이 아닌 작물은 시들어요`;
+    body.appendChild(head);
+    Object.values(CROPS).filter((c) => c.seasons.includes(S)).forEach((c) => {
       const owned = state.inventory.seeds[c.id] || 0;
       const row = document.createElement('div');
       row.className = 'shop-row';
@@ -398,12 +429,28 @@ function renderShop() {
           <div class="shop-icon">${c.icon}</div>
           <div>
             <div class="shop-name">${c.name} 씨앗 <span style="color:#6e5b47;font-size:12px;">(보유 ${owned}개)</span></div>
-            <div class="shop-desc">성장 ${c.days}일 · 수확 판매가 ${c.sellPrice}벨</div>
+            <div class="shop-desc">${seedDesc(c)}</div>
           </div>
         </div>
         <button class="shop-btn" type="button" ${state.bells < c.seedPrice ? 'disabled' : ''}>${c.seedPrice}벨 구매</button>
       `;
       row.querySelector('button').addEventListener('click', () => shopBuy('seed', c.id));
+      body.appendChild(row);
+    });
+    Object.values(FERTILIZERS).forEach((F) => {
+      const owned = state.inventory.harvest[F.id] ? state.inventory.harvest[F.id].count : 0;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `
+        <div class="shop-info">
+          <div class="shop-icon">${F.icon}</div>
+          <div>
+            <div class="shop-name">${F.name} <span style="color:#6e5b47;font-size:12px;">(보유 ${owned}개)</span></div>
+            <div class="shop-desc">${F.desc}</div>
+          </div>
+        </div>
+        <button class="shop-btn" type="button" ${state.bells < F.price ? 'disabled' : ''}>${F.price}벨 구매</button>`;
+      row.querySelector('button').addEventListener('click', () => shopBuy('fert', F.id));
       body.appendChild(row);
     });
   } else if (state.shopTab === 'furniture') {

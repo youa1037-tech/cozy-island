@@ -17,7 +17,7 @@ function buildSavePayload() {
   {
     const plotsArr = [];
     state.plots.forEach((pl) => {
-      plotsArr.push({ gx: pl.gx, gz: pl.gz, cropId: pl.cropId, stage: pl.stage, watered: pl.watered });
+      plotsArr.push({ gx: pl.gx, gz: pl.gz, cropId: pl.cropId, stage: pl.stage, watered: pl.watered, fert: pl.fert || null, dead: !!pl.dead, care: pl.care || [], h: !!pl.harvested });
     });
     const payload = {
       v: 2,
@@ -31,7 +31,7 @@ function buildSavePayload() {
       leafFurnitureMode: state.leafFurnitureMode,
       inventory: seatData(1).inventory,
       plots: plotsArr,
-      placedFurniture: state.placedFurniture.map((f) => ({ type: f.type, x: f.x, z: f.z, rot: f.rot })),
+      placedFurniture: state.placedFurniture.map((f) => ({ type: f.type, x: f.x, z: f.z, rot: f.rot, proc: f.proc || null })),
       museumDonations: state.museumDonations,
       shopToday: state.shopToday,
       daily: state.daily,
@@ -95,7 +95,7 @@ function applySaveData(data) {
     if (Array.isArray(data.plots)) {
       state.plots.forEach((pl) => scene.remove(pl.group));
       state.plots.clear();
-      data.plots.forEach((pl) => createOrUpdatePlot(pl.gx, pl.gz, pl.cropId, pl.stage, pl.watered));
+      data.plots.forEach((pl) => createOrUpdatePlot(pl.gx, pl.gz, pl.cropId && CROPS[pl.cropId] ? pl.cropId : null, pl.stage, pl.watered, { fert: pl.fert || null, dead: !!pl.dead, care: pl.care || [], harvested: !!pl.h }));
     }
     if (Array.isArray(data.placedFurniture)) {
       state.placedFurniture.forEach((f) => scene.remove(f.mesh));
@@ -106,8 +106,9 @@ function applySaveData(data) {
         mesh.position.set(f.x, groundHeightAt(f.x, f.z), f.z);
         mesh.rotation.y = f.rot || 0;
         scene.add(mesh);
-        state.placedFurniture.push({ id: Date.now() + Math.random(), type: f.type, x: f.x, z: f.z, rot: f.rot || 0, mesh });
+        state.placedFurniture.push({ id: Date.now() + Math.random(), type: f.type, x: f.x, z: f.z, rot: f.rot || 0, mesh, proc: f.proc || null });
       });
+      refreshMachineMarks();
     }
     if (data.museumDonations) state.museumDonations = data.museumDonations;
     if (data.mail && typeof data.mail === 'object') state.mail = { 1: Array.isArray(data.mail[1]) ? data.mail[1] : [], 2: Array.isArray(data.mail[2]) ? data.mail[2] : [] };

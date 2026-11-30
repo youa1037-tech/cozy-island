@@ -620,3 +620,10 @@
   .fc-name { font-size: 13px; font-weight: 800; color: var(--ink); }
   .board-tip { background: #fff6dc; border-radius: 12px; padding: 8px 12px; font-size: 13px; font-weight: 700; color: var(--ink); box-shadow: 0 2px 0 #d8bd8c; }
   .board-news { background: #fffaf0; border-radius: 12px; padding: 8px 12px; font-size: 13px; line-height: 1.7; color: var(--ink); box-shadow: 0 2px 0 #d8bd8c; }
+
+  /* ---------------- 가공 ---------------- */
+  .proc-list { display: flex; flex-direction: column; gap: 6px; }
+  .proc-row { display: flex; align-items: center; gap: 10px; text-align: left; border: 2px solid #eadcc2; background: #fff; border-radius: 14px; padding: 9px 12px; cursor: pointer; color: var(--ink); font-size: 13px; }
+  .proc-row:hover { border-color: #ffb3a3; background: #fff6f1; }
+  .pr-ico { font-size: 24px; }
+  .pr-main small { color: var(--ink-soft); font-weight: 700; }
