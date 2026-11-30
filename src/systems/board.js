@@ -10,7 +10,7 @@ function nearBoard(p) {
   if (state.insideHouse || state.insideMuseum || state.insideShop) return false;
   return dist2D(p.x, p.z, BOARD_POS.x, BOARD_POS.z + 0.6) < 1.7;
 }
-function boardPrompt(p) { return nearBoard(p) ? (boardUnread() ? '📌 게시판에 새 쪽지! 보기' : '📋 게시판 보기 (날씨 예보 · 쪽지)') : ''; }
+function boardPrompt(p) { return nearBoard(p) ? (boardUnread() ? '📌 게시판에 새 소식! 보기' : '📋 게시판 보기 (날씨 예보 · 쪽지)') : ''; }
 function tryBoardAction(p) {
   if (!nearBoard(p)) return false;
   openBoardModal();
@@ -60,6 +60,7 @@ function openBoardModal() {
     return `<div class="fc-day${n === d ? ' today' : ''}"><div class="fc-lab">${label}</div><div class="fc-ico">${I.icon}</div><div class="fc-name">${I.name}${after}</div></div>`;
   };
   document.getElementById('board-body').innerHTML = `
+    ${eventsBoardHtml()}
     <div class="board-cal">${S.icon} <b>${S.name}</b> ${seasonDay(d)}일째 <span>· ${left}일 뒤 ${next.icon} ${next.name}</span></div>
     <div class="fc-row">${day(d, '오늘')}${day(d + 1, '내일')}${day(d + 2, '모레')}</div>
     <div class="board-tip">💡 내일: ${weatherTip(d + 1)}</div>
@@ -92,11 +93,12 @@ function openBoardModal() {
 function boardMe() { return isOnline() ? LOCAL_PID : 1; }
 function boardSeenKey() { return 'cozy-board-seen-' + boardMe() + '-' + (typeof CLOUD !== 'undefined' && CLOUD.code ? CLOUD.code : 'local'); }
 function boardSeen() { try { return +localStorage.getItem(boardSeenKey()) || 0; } catch (e) { return 0; } }
-function boardMarkSeen() { try { localStorage.setItem(boardSeenKey(), String(state.boardSeq || 0)); } catch (e) {} }
+function boardMarkSeen() { if (typeof eventsMarkSeen === 'function') eventsMarkSeen(); try { localStorage.setItem(boardSeenKey(), String(state.boardSeq || 0)); } catch (e) {} }
 // 상대가 붙인, 아직 안 본 쪽지 수 (혼자 하기는 표시 안 함)
 function boardUnread() {
-  if (!isOnline() && !state.coop) return 0;
+  if (!isOnline() && !state.coop) return typeof eventsUnseen === 'function' && eventsUnseen() ? 1 : 0;
   const me = boardMe(), seen = boardSeen();
+  if (typeof eventsUnseen === 'function' && eventsUnseen()) return 1; // 새 행사 소식 (systems/events.js)
   return (state.boardNotes || []).filter((n) => n.id > seen && (isOnline() ? n.by !== me : true)).length;
 }
 function boardNoteOp(pid, op, arg) {

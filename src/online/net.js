@@ -139,7 +139,7 @@ function netSections() {
     dex: state.fishDex,
     bugs: state.bugs || {},
     cat: { c: state.catalog || {}, s: state.catalogSets || {}, t: state.toys || {} },
-    tg: { t: state.together || {}, l: state.islandLog || [], m: state.museumTags || {} },
+    tg: { t: state.together || {}, l: state.islandLog || [], m: state.museumTags || {}, e: state.events || {} },
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
     mail: state.mail,
@@ -203,7 +203,7 @@ function netApplySnapshot(sn) {
     if (sn.school) fishNetApply(sn.school);
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.bugs) state.bugs = sn.bugs;
-    if (sn.tg) { state.together = sn.tg.t || {}; state.islandLog = sn.tg.l || []; state.museumTags = sn.tg.m || {}; }
+    if (sn.tg) { state.events = sn.tg.e || state.events || {}; state.together = sn.tg.t || {}; state.islandLog = sn.tg.l || []; state.museumTags = sn.tg.m || {}; }
     if (sn.cat) { state.catalog = sn.cat.c || {}; state.catalogSets = sn.cat.s || {}; state.toys = sn.cat.t || {}; }
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;

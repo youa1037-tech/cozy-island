@@ -63,8 +63,10 @@ function renderSettings() {
   row('풍경 계절', btn(movedLabel('btn-scenery') || '바꾸기', () => pressMoved('btn-scenery'), false));
   row('잔디 무늬', btn(movedLabel('btn-grass') || '바꾸기', () => pressMoved('btn-grass'), false));
 
-  sec('⏰ 시간 (시험용)');
   const T = TIME_MODES[state.timeIndex];
+  sec('📅 날짜 (시험용 · 현실 기념일 행사)');
+  eventsSettingsRow(row, btn);
+  sec('⏰ 섬 시간 (시험용)');
   row(`지금: ${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대 바꾸기', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
 }
 

@@ -45,6 +45,7 @@ function buildSavePayload() {
       together: state.together || {},
       islandLog: state.islandLog || [],
       museumTags: state.museumTags || {},
+      events: state.events || {},
       focusStats: state.focusStats || {},
       desks: state.desks || {},
       deskPrize: state.deskPrize || {},
@@ -135,7 +136,7 @@ function applySaveData(data) {
     if (data.fishDex && typeof data.fishDex === 'object') state.fishDex = data.fishDex;
     state.bugs = data.bugs && typeof data.bugs === 'object' ? data.bugs : {};
     state.islandLog = Array.isArray(data.islandLog) ? data.islandLog.slice(-30) : [];
-    ['catalog', 'catalogSets', 'toys', 'together', 'museumTags'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
+    ['catalog', 'catalogSets', 'toys', 'together', 'museumTags', 'events'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.watchKit) state.watchKit = 1;
     state.desks = data.desks && typeof data.desks === 'object' ? data.desks : {};

@@ -112,7 +112,8 @@ function tick(now) {
   tickYard(dt, elapsed); // 풍차·냉장고 문·어항·턴테이블 음악
   tickToys(dt, elapsed);
   tickTogether(dt, elapsed);
-  tickInteriorDeco(dt, elapsed); // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
+  tickInteriorDeco(dt, elapsed);
+  tickEvents(dt, elapsed); // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그

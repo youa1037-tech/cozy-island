@@ -149,6 +149,7 @@ function mailSend(fromSeat, toSeat, text, key) {
   updateMailboxes(); renderSubBar(); saveGame();
   return true;
 }
+function mailFrom(m) { return typeof m.from === 'number' ? `${m.from}P` : `🏝️ ${m.from}`; } // 섬에서 온 행사 편지는 from: '섬'
 function findLetter(seat, id) { return (state.mail[seat] || []).find((m) => m.id === id); }
 function mailMarkRead(seat, id) {
   const m = findLetter(seat, id);
@@ -162,7 +163,7 @@ function mailTake(seat, id) {
   const it = m.item;
   if (it.c === 'furniture') state.inventory.furniture[it.i] = (state.inventory.furniture[it.i] || 0) + 1;
   else if (it.c === 'seed') state.inventory.seeds[it.i] = (state.inventory.seeds[it.i] || 0) + 1;
-  else if (it.o) addHarvestItem(it.o.id, it.o.name, it.o.icon, it.o.price);
+  else if (it.o) for (let k = 0; k < (it.n || 1); k++) addHarvestItem(it.o.id, it.o.name, it.o.icon, it.o.price);
   m.taken = true; m.read = true;
   SFX.catchFish();
   showToast(`🎁 ${it.icon} ${it.name}을(를) 주머니에 넣었어요!`);
@@ -238,12 +239,12 @@ function renderMail() {
   if (mailUI.view === 'read') {
     const m = findLetter(seat, mailUI.cur);
     if (!m) { mailUI.view = 'list'; renderMail(); return; }
-    title.textContent = `✉️ ${m.from}P에게서 온 편지`;
+    title.textContent = `✉️ ${mailFrom(m)}에게서 온 편지`;
     body.innerHTML = `
       <div class="letter-paper">
         <div class="lp-to">${seat}P에게</div>
         <div class="lp-text">${m.text ? mailEsc(m.text) : '<i>(말없이 선물만 넣었어요)</i>'}</div>
-        <div class="lp-from">— ${m.from}P가 · ${m.day}일차</div>
+        <div class="lp-from">— ${mailFrom(m)}가 · ${m.day}일차</div>
       </div>
       ${m.item ? `<div class="mail-gift ${m.taken ? 'taken' : ''}"><span class="mg-ico">${m.item.icon}</span><span class="mg-name">${mailEsc(m.item.name)}</span>
         ${m.taken ? '<span class="mg-done">받았어요</span>' : '<button type="button" class="mail-btn" id="mail-take">🎁 받기</button>'}</div>` : ''}
@@ -265,7 +266,7 @@ function renderMail() {
     ${box.length ? `<div class="mail-list">${box.map((m) => `
       <button type="button" class="mail-row ${m.read ? '' : 'unread'}" data-letter="${m.id}">
         <span class="mr-ico">${m.read ? '📭' : '✉️'}</span>
-        <span class="mr-main"><b>${m.from}P에게서</b> · ${m.day}일차<br><span class="mr-prev">${m.text ? mailEsc(m.text) : '선물만 들어 있어요'}</span></span>
+        <span class="mr-main"><b>${mailFrom(m)}에게서</b> · ${m.day}일차<br><span class="mr-prev">${m.text ? mailEsc(m.text) : '선물만 들어 있어요'}</span></span>
         ${m.item && !m.taken ? '<span class="mr-gift">🎁</span>' : ''}
       </button>`).join('')}</div>` : `<div class="mail-empty">아직 받은 편지가 없어요.<br>${other}P에게 먼저 써 보는 건 어때요?</div>`}`;
   document.getElementById('mail-write').addEventListener('click', () => { mailUI.view = 'write'; renderMail(); });

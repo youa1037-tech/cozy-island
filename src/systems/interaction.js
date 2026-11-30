@@ -4,6 +4,7 @@ function getContextPrompt(p) {
   { const fg = forestGatePrompt(p); if (fg) return fg; } // 관문 ↔ 숲길 (world/forest.js)
   { const yp = yardPrompt(p); if (yp) return yp; } // 우물·이정표·턴테이블·어항 등 (systems/yard-deco.js)
   { const tg0 = togetherPrompt(p); if (tg0) return tg0; } // 커피·응원 (systems/together.js)
+  { const ev0 = eventPrompt(p); if (ev0) return ev0; } // 광장 행사 트리 (systems/events.js)
   { const xp0 = xmasPrompt(p); if (xp0) return xp0; } // 크리스마스 (systems/xmas-deco.js)
   { const sp0 = streetPrompt(p); if (sp0) return sp0; } // 자판기·축구공·수돗가 (systems/street-deco.js)
   { const tp0 = toyPrompt(p); if (tp0) return tp0; } // 민들레 · 불 쬐기 (systems/toys.js)
@@ -108,6 +109,7 @@ function performAction(p) {
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (tryYardAction(p)) return; // 소품 상호작용 (systems/yard-deco.js)
   if (tryTogetherAction(p)) return; // 커피·응원 (systems/together.js)
+  if (tryEventAction(p)) return; // 광장 행사 트리 (systems/events.js)
   if (tryXmasAction(p)) return; // 크리스마스 (systems/xmas-deco.js)
   if (tryStreetAction(p)) return; // 자판기·축구공·수돗가 (systems/street-deco.js)
   if (tryToyAction(p)) return; // 민들레 · 불 쬐기 (systems/toys.js)
