@@ -11,7 +11,7 @@
 // ============================================================================
 const CLOUD = {
   db: null, user: null, uid: null, ok: false,
-  seat: 1, seats: null, swapped: false,
+  seat: 1, seats: null, swapped: false, code: null,
   tab: 't' + Math.random().toString(36).slice(2, 10),
   live: null,            // 지금 섬에 있는 다른 사람 { seat, room, at }
   holdingLive: false, liveTimer: null,
@@ -23,7 +23,74 @@ function withTimeout(promise, ms) {
   return Promise.race([promise, new Promise((res) => setTimeout(() => res(null), ms))]);
 }
 
-// 타이틀이 뜨기 전에 호출: 공유 섬을 불러오고 내 자리를 정함
+// ---------------------------------------------------------------- 섬 코드
+// 섬마다 문서를 따로 씀: islands/<코드>/main · seats · live
+// 처음 만든 섬(코드 도입 전)은 예전 경로 island/... 를 그대로 쓰고 코드 'FIRST'로 부름
+// 내가 어느 섬에 사는지: members/<사용자 id> = { island: 코드 } (+ 이 브라우저 localStorage)
+const ISLAND_CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const LEGACY_CODE = 'FIRST';
+const CODE_KEY = 'cozy-island-code';
+function ipath(name) { return CLOUD.code === LEGACY_CODE ? `island/${name}` : `islands/${CLOUD.code}/${name}`; }
+function normIslandCode(c) { return String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); }
+function newIslandCode() { let s = ''; for (let i = 0; i < 5; i++) s += ISLAND_CODE_CHARS[Math.floor(Math.random() * ISLAND_CODE_CHARS.length)]; return s; }
+
+async function readPointer() {
+  let code = null;
+  if (CLOUD.uid) {
+    const p = await withTimeout(CLOUD.db.doc(`members/${CLOUD.uid}`).get(), 6000);
+    if (p && p.exists && p.data().island) code = p.data().island;
+  }
+  if (!code) { try { code = localStorage.getItem(CODE_KEY) || null; } catch (e) {} }
+  if (!code && CLOUD.uid) {
+    // 코드 도입 전부터 살던 섬
+    const s = await withTimeout(CLOUD.db.doc('island/seats').get(), 6000);
+    if (s && s.exists && (s.data().s1 === CLOUD.uid || s.data().s2 === CLOUD.uid)) { code = LEGACY_CODE; writePointer(code); }
+  }
+  return code ? normIslandCode(code) : null;
+}
+async function writePointer(code) {
+  try { if (code) localStorage.setItem(CODE_KEY, code); else localStorage.removeItem(CODE_KEY); } catch (e) {}
+  if (CLOUD.uid) { try { await CLOUD.db.doc(`members/${CLOUD.uid}`).set({ island: code || null, at: Date.now() }); } catch (e) {} }
+}
+// 섬을 바꿀 땐 이 브라우저의 예전 진행이 새 섬에 섞이지 않게 지우고 새로 불러옴
+function reloadIntoIsland() {
+  try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  location.reload();
+}
+async function islandExists(code) {
+  const prev = CLOUD.code; CLOUD.code = code;
+  try {
+    const s = await withTimeout(CLOUD.db.doc(ipath('seats')).get(), 8000);
+    if (s && s.exists) return s.data();
+    const m = await withTimeout(CLOUD.db.doc(ipath('main')).get(), 8000);
+    return m && m.exists ? {} : null;
+  } finally { CLOUD.code = prev; }
+}
+async function cloudCreateIsland() {
+  for (let k = 0; k < 6; k++) {
+    const code = newIslandCode();
+    if (await islandExists(code)) continue;
+    CLOUD.code = code;
+    await CLOUD.db.doc(ipath('seats')).set({ s1: CLOUD.uid || CLOUD.tab, s2: null });
+    await writePointer(code);
+    return code;
+  }
+  throw new Error('code');
+}
+// 결과: 'ok' | 'none'(없는 섬) | 'full'(두 사람이 이미 살고 있음)
+async function cloudJoinIsland(code) {
+  code = normIslandCode(code);
+  if (!code) return 'none';
+  const seats = await islandExists(code);
+  if (!seats) return 'none';
+  const me = CLOUD.uid || CLOUD.tab;
+  if (seats.s1 && seats.s2 && seats.s1 !== me && seats.s2 !== me) return 'full';
+  await writePointer(code);
+  return 'ok';
+}
+async function cloudLeaveIsland() { await writePointer(null); }
+
+// 타이틀이 뜨기 전에 호출: 내 섬을 불러오고 내 자리를 정함
 async function cloudInit(setStatus) {
   if (!window.claude || typeof window.claude.use !== 'function') return { ok: false };
   try {
@@ -33,8 +100,12 @@ async function cloudInit(setStatus) {
     CLOUD.db = db; CLOUD.user = user || null;
     CLOUD.uid = user ? await withTimeout(user.id(), 5000) : null;
 
+    CLOUD.code = await readPointer();
+    CLOUD.ok = true;
+    if (!CLOUD.code) return { ok: true, loaded: false, hadCloud: false, noIsland: true };
+
     // 1) 섬 데이터
-    const snap = await withTimeout(db.doc('island/main').get(), 10000);
+    const snap = await withTimeout(db.doc(ipath('main')).get(), 10000);
     let loaded = false;
     if (snap && snap.exists) {
       const data = snap.data();
@@ -48,7 +119,7 @@ async function cloudInit(setStatus) {
     if (CLOUD.uid) await claimSeat();
 
     // 3) 지금 섬에 누가 있는지
-    const live = await withTimeout(db.doc('island/live').get(), 6000);
+    const live = await withTimeout(db.doc(ipath('live')).get(), 6000);
     if (live && live.exists) {
       const L = live.data();
       if (L && L.tab !== CLOUD.tab && Date.now() - (L.at || 0) < 45000) CLOUD.live = { seat: L.seat, room: L.room || null, at: L.at };
@@ -59,9 +130,8 @@ async function cloudInit(setStatus) {
     return { ok: false };
   }
 }
-
 async function claimSeat() {
-  const ref = CLOUD.db.doc('island/seats');
+  const ref = CLOUD.db.doc(ipath('seats'));
   for (let attempt = 0; attempt < 3; attempt++) {
     const snap = await ref.get();
     const s = snap.exists ? Object.assign({}, snap.data()) : {};
@@ -95,8 +165,8 @@ function afterCloudApply() {
 
 // ---------------------------------------------------------------- 섬에 들어가 있음 표시
 async function cloudEnterIsland(roomCode) {
-  if (!CLOUD.db) return;
-  const ref = CLOUD.db.doc('island/live');
+  if (!CLOUD.db || !CLOUD.code) return;
+  const ref = CLOUD.db.doc(ipath('live'));
   const beat = async () => {
     try {
       const r = await ref.acquire({ holder: CLOUD.tab, ttlMs: 45000, data: { seat: CLOUD.seat, room: roomCode || null, at: Date.now(), tab: CLOUD.tab } });
@@ -111,7 +181,7 @@ async function cloudEnterIsland(roomCode) {
 // ---------------------------------------------------------------- 저장 (한 번에 하나, 모아서)
 let _cloudSaveT = null;
 function cloudQueueSave(payload) {
-  if (!CLOUD.db || !CLOUD.ok || CLOUD.seat === 0 || title.on) return;
+  if (!CLOUD.db || !CLOUD.ok || !CLOUD.code || CLOUD.seat === 0 || title.on) return;
   CLOUD.pending = payload;
   clearTimeout(_cloudSaveT);
   _cloudSaveT = setTimeout(cloudFlush, 1500);
@@ -124,7 +194,7 @@ async function cloudFlush() {
   if (json.length > 240000) { console.warn('[cloud] 저장 데이터가 너무 커요', json.length); return; }
   CLOUD.writing = true;
   try {
-    await CLOUD.db.doc('island/main').set(Object.assign(JSON.parse(json), { by: CLOUD.seat, tab: CLOUD.tab }));
+    await CLOUD.db.doc(ipath('main')).set(Object.assign(JSON.parse(json), { by: CLOUD.seat, tab: CLOUD.tab }));
     CLOUD.lastWritten = json;
     setCloudBadge('saved');
   } catch (e) {
@@ -137,7 +207,7 @@ async function cloudFlush() {
 window.addEventListener('pagehide', () => {
   if (CLOUD.pending) cloudFlush();
   // 섬을 떠남: '지금 섬에 있음' 표시를 지움 (못 지워도 45초 뒤 저절로 만료)
-  if (CLOUD.holdingLive && CLOUD.db) { try { CLOUD.db.doc('island/live').set({ seat: 0, room: null, at: 0, tab: CLOUD.tab }); } catch (e) {} }
+  if (CLOUD.holdingLive && CLOUD.db) { try { CLOUD.db.doc(ipath('live')).set({ seat: 0, room: null, at: 0, tab: CLOUD.tab }); } catch (e) {} }
 });
 
 function setCloudBadge(kind, code) {
