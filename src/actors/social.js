@@ -237,9 +237,10 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
     const carried = p.link && p.link.type === 'carry' && p.link.role === 'carried';
     let gy = groundHeightAt(p.x, p.z);
     if (carried) { const c = pl(otherPid(p.id)); gy = groundHeightAt(c.x, c.z) + 0.62; }
-    if (p.sit) gy = p.sit.y - SIT_HIP_HEIGHT;
+    if (p.sit) gy = p.sit.lie ? p.sit.y : p.sit.y - SIT_HIP_HEIGHT;
     p.group.position.set(p.x, gy, p.z);
     p.group.rotation.y = p.rotY;
+    p.group.rotation.x = p.sit && p.sit.lie ? -Math.PI / 2 : 0; // 침대: 등을 대고 누움 (머리는 베개 쪽)
     animatePlayer(p, p.wasMoving, dt, elapsed);
     animateSocialPose(p, dt, elapsed);
     if (!isGuest()) updateFishing(p, elapsed, dt);

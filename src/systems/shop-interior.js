@@ -266,6 +266,7 @@ function animateShop(dt, elapsed) {
 }
 
 function enterShop() {
+  if (typeof players !== "undefined" && players) players.forEach((q) => actorStand(q)); // 장소가 바뀌면 앉은/누운 사람은 일어남
   indoorCamX = 0;
   state.insideShop = true;
   state.insideHouse = null;
@@ -288,6 +289,7 @@ function enterShop() {
 }
 
 function exitShop() {
+  if (typeof players !== "undefined" && players) players.forEach((q) => actorStand(q)); // 장소가 바뀌면 앉은/누운 사람은 일어남
   state.insideShop = false;
   if (shopGroup) { scene.remove(shopGroup); disposeGeometries(shopGroup); shopGroup = null; }
   shopDisplays.length = 0;

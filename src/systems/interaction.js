@@ -4,6 +4,7 @@ function getContextPrompt(p) {
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
   { const sp = seatPrompt(p); if (sp) return sp; }
   { const mp = mailboxPrompt(p); if (mp) return mp; }
+  { const bp = boardPrompt(p); if (bp) return bp; }
   if (state.insideMuseum) {
     const rm = state.museumRoom || 'lobby';
     if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z + 5.2) < 1.9) {
@@ -82,6 +83,7 @@ function performAction(p) {
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
   if (!p.fishing && tryMailboxAction(p)) return; // 우편함
+  if (!p.fishing && tryBoardAction(p)) return; // 게시판 (날씨 예보)
   // 1. Fishing reel-in
   if (p.fishing) {
     if (p.fishing.state === 'bite') {
@@ -141,7 +143,7 @@ function performAction(p) {
   if (state.insideHouse) {
     const half = getHouseRoomSize(state.houses[state.insideHouse]) / 2;
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) { exitHouse(); return; }
-    if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) { advanceDay(); saveGame(); return; }
+    if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) { showToast('침대에 자리가 없어요'); return; }
     if (state.tool === 'decor') {
       const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
       const lx = Math.round((p.x + fx * 1.6) - INTERIOR_ORIGIN.x);
