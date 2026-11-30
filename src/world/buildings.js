@@ -161,73 +161,7 @@ function buildPlazaLamp(x, z) {
   circleColliders.push({ x, z, r: 0.35 });
 }
 
-function buildFountain(x, z) {
-  const g = new THREE.Group();
-  const stone = makeMat(0xe8e2d3);
-  const stoneDark = makeMat(0xd1c8b4);
-  const waterBlue = makeMat(0x4bc0ee, { transparent: true, opacity: 0.88 });
-
-  // Outer octagonal step & basin wall
-  const step = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.28, 0.16, 8), stoneDark);
-  step.position.y = 0.08; step.receiveShadow = true;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.82, 1.95, 0.52, 8), stone);
-  base.position.y = 0.4; base.castShadow = true; base.receiveShadow = true;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.14, 6, 16), stone);
-  rim.rotation.x = Math.PI / 2; rim.position.y = 0.66;
-  const pool = new THREE.Mesh(new THREE.CylinderGeometry(1.68, 1.68, 0.1, 16), waterBlue);
-  pool.position.y = 0.56;
-
-  // Sculpted 2-tier center column & bowls
-  const col1 = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.52, 1.2, 10), stone);
-  col1.position.y = 1.05; col1.castShadow = true;
-  const bowl1 = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.38, 0.32, 12), stone);
-  bowl1.position.y = 1.65; bowl1.castShadow = true;
-  const water1 = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.06, 12), waterBlue);
-  water1.position.y = 1.8;
-
-  const col2 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.72, 8), stone);
-  col2.position.y = 2.12;
-  const bowl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.2, 0.22, 10), stone);
-  bowl2.position.y = 2.48;
-  const spout = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), makeMat(0xb2ecff, { transparent: true, opacity: 0.9 }));
-  spout.position.y = 2.75;
-  spout.name = 'fountainSpout';
-
-  // 4 Falling water arcs
-  const jetMat = makeMat(0x9ce7ff, { transparent: true, opacity: 0.75 });
-  for (let i = 0; i < 4; i++) {
-    const a = (i / 4) * Math.PI * 2;
-    const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 1.15, 6), jetMat);
-    stream.position.set(Math.cos(a) * 0.88, 1.15, Math.sin(a) * 0.88);
-    stream.rotation.z = -Math.cos(a) * 0.22;
-    stream.rotation.x = Math.sin(a) * 0.22;
-    g.add(stream);
-  }
-
-  g.add(step, base, rim, pool, col1, bowl1, water1, col2, bowl2, spout);
-  g.position.set(x, 0, z);
-  scene.add(g);
-}
-
-function buildBulletinBoard(x, z) {
-  const g = new THREE.Group();
-  const wood = makeMat(0x8d5b32);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.2, 0.72), makeMat(0x4c7c48));
-  roof.position.y = 2.28; roof.castShadow = true;
-  const board = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.18, 0.18), makeMat(0xdcb882));
-  board.position.y = 1.56; board.castShadow = true;
-  const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.25, 0.18), wood);
-  p1.position.set(-0.74, 1.12, 0);
-  const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.25, 0.18), wood);
-  p2.position.set(0.74, 1.12, 0);
-  const note = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.5, 0.04), makeMat(0xfff9db));
-  note.position.set(-0.32, 1.62, 0.1);
-  const note2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.04), makeMat(0xffd6d6));
-  note2.position.set(0.32, 1.52, 0.1);
-  g.add(roof, board, p1, p2, note, note2);
-  g.position.set(x, 0, z);
-  scene.add(g);
-}
+// 분수대·게시판은 world/plaza.js
 
 function buildHouse(x, z, roofColor, wallColor) {
   const g = new THREE.Group();

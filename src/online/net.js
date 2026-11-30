@@ -132,6 +132,7 @@ function netSections() {
     focusStats: state.focusStats || {},
     desks: { d: state.desks || {}, pz: state.deskPrize || {} },
     yard: state.yard || {},
+    board: { n: state.boardNotes || [], s: state.boardSeq || 0, f: state.fortune || {} },
     watch: watchState(),
     school: fishNetPayload(),
     dex: state.fishDex,
@@ -199,6 +200,7 @@ function netApplySnapshot(sn) {
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;
+    if (sn.board) { const before = (state.boardNotes || []).length; state.boardNotes = sn.board.n || []; state.boardSeq = sn.board.s || 0; state.fortune = sn.board.f || {}; if (state.boardNotes.length !== before) renderBoardNotes(); }
     if (sn.desks) { state.desks = sn.desks.d || {}; state.deskPrize = sn.desks.pz || {}; renderDeskUI(); }
     if (sn.watch) watchOnSnapshot(sn.watch);
     if (NET.dayChanged) { NET.dayChanged = false; refreshDayWorld(); players.forEach((p) => { if (p.sit && p.sit.lie) actorStand(p); }); } // 날짜로 정해지는 조개·웅덩이·날씨 (조개 주운 표시는 아래 shells가 덮어씀)
@@ -316,6 +318,7 @@ function netOnFx(f) {
     else if (f.k === 'burst') NET.orig.spawnBurst(...f.a);
     else if (f.k === 'anim') { const pl = players[f.pid - 1]; if (pl) NET.orig.playAnim(pl, f.type, f.dur, f.extra); }
     else if (f.k === 'bubble') NET.orig.setBubble(f.pid, f.text, f.sec);
+    else if (f.k === 'coin' && f.c) throwCoinFx(f.c);
     else if (f.k === 'catch') showCatchFish(f.pid, f.color, f.len);
     else if (f.k === 'bonk') { if (f.pid === LOCAL_PID) bonkKnock(f.pid, f.dx, f.dz); }
     else if (f.k === 'open') {
@@ -365,6 +368,7 @@ function hostRunRpc(m) {
       case 'jar': jarFirefly(); break;
       case 'desk': deskOp(2, String(a[0]), String(a[1]), a[2] | 0, a[3] | 0, a[4] ? String(a[4]) : null); break;
       case 'deskCraft': deskCraft(String(a[0]), String(a[1])); break;
+      case 'boardNote': boardNoteOp(2, String(a[0]), a[1]); break;
       case 'yard': if (a[0] === 'sign') yardSetSign(String(a[1]), String(a[2] || '').slice(0, 14)); break;
       case 'focusReward': { // 손님 집중 보상: 너무 자주 오는 요청은 무시
         const min = Math.max(0, Math.min(120, a[0] | 0)), now = Date.now();

@@ -11,6 +11,7 @@ function getContextPrompt(p) {
   { const wp = watchPrompt(p); if (wp) return wp; }
   { const tp = telescopePrompt(p); if (tp) return tp; }
   { const bp = boardPrompt(p); if (bp) return bp; }
+  { const fp = fountainPrompt(p); if (fp) return fp; } // 분수 동전 (world/plaza.js)
   { const mp2 = machinePrompt(p); if (mp2) return mp2; }
   if (state.insideMuseum) {
     const rm = state.museumRoom || 'lobby';
@@ -104,6 +105,7 @@ function performAction(p) {
   if (!p.fishing && tryWatchAction(p)) return; // TV·빔프로젝터 리모컨 (systems/watch.js)
   if (!p.fishing && tryTelescopeAction(p)) return; // 망원경 (world/night.js)
   if (!p.fishing && tryBoardAction(p)) return; // 게시판 (날씨 예보)
+  if (tryFountainAction(p)) return; // 분수에 동전 던지기 · 오늘의 운세
   if (!p.fishing && tryMachineAction(p)) return; // 잼 병 · 주스 통
   // 1. Fishing reel-in
   if (p.fishing) { reelIn(p); return; } // 간보기 중이면 도망, 입질 때면 낚음 (systems/fishing.js)

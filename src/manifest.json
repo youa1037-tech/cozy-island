@@ -9,6 +9,7 @@
   "render/renderer.js",
   "world/build-world.js",
   "world/buildings.js",
+  "world/plaza.js",
   "world/nature.js",
   "world/areas.js",
   "world/trees.js",

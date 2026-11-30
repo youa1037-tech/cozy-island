@@ -376,7 +376,7 @@ function buildWorld() {
   });
 
   buildFountain(px, pz);
-  boxColliders.push({ x: px, z: pz, hw: 1.75, hd: 1.75 });
+  circleColliders.push({ x: px, z: pz, r: 2.05 }); // 둥근 수반
 
   buildBulletinBoard(px + 4.4, pz - 4.3);
   buildPlazaExtras();

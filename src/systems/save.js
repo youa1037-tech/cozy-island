@@ -41,6 +41,9 @@ function buildSavePayload() {
       desks: state.desks || {},
       deskPrize: state.deskPrize || {},
       yard: state.yard || {},
+      boardNotes: state.boardNotes || [],
+      boardSeq: state.boardSeq || 0,
+      fortune: state.fortune || {},
       watchKit: state.watchKit || 0,
       mail: state.mail,
       houses: {
@@ -124,6 +127,9 @@ function applySaveData(data) {
     state.desks = data.desks && typeof data.desks === 'object' ? data.desks : {};
     state.deskPrize = data.deskPrize && typeof data.deskPrize === 'object' ? data.deskPrize : {};
     state.yard = data.yard && typeof data.yard === 'object' ? data.yard : {};
+    state.boardNotes = Array.isArray(data.boardNotes) ? data.boardNotes : [];
+    state.boardSeq = data.boardSeq || 0;
+    state.fortune = data.fortune && typeof data.fortune === 'object' ? data.fortune : {};
     if (data.mail && typeof data.mail === 'object') state.mail = { 1: Array.isArray(data.mail[1]) ? data.mail[1] : [], 2: Array.isArray(data.mail[2]) ? data.mail[2] : [] };
     if (Array.isArray(data.drops)) {
       state.droppedItems.forEach((d) => { scene.remove(d.mesh); disposeGeometries(d.mesh); });

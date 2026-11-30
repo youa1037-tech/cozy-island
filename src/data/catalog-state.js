@@ -217,7 +217,10 @@ const state = {
   placedFurniture: [],
   desks: {},          // 작업 책상 소품 칸 (systems/desk.js)
   deskPrize: {},
-  yard: {},           // 소품별 정보: 이정표 글씨·어항 물고기·액자 그림·턴테이블 곡 (systems/yard-deco.js)
+  yard: {},
+  boardNotes: [],     // 게시판 쪽지 [{ id, by, t, d }] (systems/board.js)
+  boardSeq: 0,
+  fortune: {},        // 분수 오늘의 운세 { pid: { d, t } }           // 소품별 정보: 이정표 글씨·어항 물고기·액자 그림·턴테이블 곡 (systems/yard-deco.js)
   droppedItems: [], // { id, category: 'furniture'|'seed'|'harvest', itemId, label, x, z, mesh, phase }
   shells: [],
   fishEntities: [],
