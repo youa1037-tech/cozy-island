@@ -90,7 +90,8 @@ const TERRACES = [
 const RAMPS = [
   { x0: -21, x1: -17.6, z0: -21, z1: -17.4, axis: 'z', hFrom: 1.6, hTo: 0 },      // 1단 → 마을 (남쪽으로 내려감)
   { x0: -33.4, x1: -30.2, z0: -29, z1: -25.2, axis: 'z', hFrom: 3.2, hTo: 1.6 },  // 2단 → 1단
-  { x0: 19.6, x1: 22.8, z0: 14.3, z1: 17, axis: 'z', hFrom: 0, hTo: 1.6 }         // 길(z=13) → 남동 언덕 (남쪽으로 올라감)
+  { x0: 19.6, x1: 22.8, z0: 14.3, z1: 17, axis: 'z', hFrom: 0, hTo: 1.6 },        // 길(z=13) → 남동 언덕 (남쪽으로 올라감)
+  { x0: -36.4, x1: -33.2, z0: -21, z1: -17.4, axis: 'z', hFrom: 1.6, hTo: 0 }     // [숲길] 서쪽 출구 → 마을
 ];
 function rampAt(x, z) {
   for (const r of RAMPS) if (x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return r;

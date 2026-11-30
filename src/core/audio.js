@@ -46,6 +46,8 @@ const SFX = (() => {
     ui() { tone(580, 0.05, 'sine', 0.07, 680); },
     shake() { for (let i = 0; i < 4; i++) setTimeout(() => tone(300 + Math.random() * 200, 0.05, 'triangle', 0.05, 180), i * 45); },
     rock() { tone(140, 0.09, 'square', 0.13, 70); setTimeout(() => tone(95, 0.08, 'square', 0.08), 40); },
+    splash() { tone(900 + Math.random() * 200, 0.05, 'sine', 0.05, 420); },
+    mail() { tone(660, 0.07, 'triangle', 0.09, 880); setTimeout(() => tone(990, 0.12, 'sine', 0.09), 90); },
     pluck() { tone(700, 0.05, 'sine', 0.08, 1100); }
   };
 })();

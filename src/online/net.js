@@ -130,6 +130,7 @@ function netSections() {
     daily: state.daily,
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
+    mail: state.mail,
     fossils: state.fossilSpots.map((x) => x.dug ? 1 : 0),
     drops: state.droppedItems.map((d) => [d.id, d.category, d.itemId, d.customItemObj, +d.x.toFixed(2), +d.z.toFixed(2), d.gift || null]),
     inside: whereKey(),
@@ -159,9 +160,11 @@ function netApplySnapshot(sn) {
     if (sn.core) {
       const c = sn.core;
       const look = c.ti !== state.timeIndex || c.se !== state.seasonIdx || c.gr !== state.grassPatternIdx;
+      const newDay = c.day !== state.day;
       state.day = c.day; state.timeIndex = c.ti; state.seasonIdx = c.se; state.grassPatternIdx = c.gr;
       if (c.leaf !== state.leafFurnitureMode) { state.leafFurnitureMode = c.leaf; refreshDroppedFurnitureVisuals(); }
       if (look) { applySeasonAndGrass(); if (!state.insideHouse && !state.insideMuseum && !state.insideShop) applyTimeMode(); }
+      if (newDay) NET.dayChanged = true;
     }
     if (sn.p1) { state.pdata[1].bells = sn.p1.b; state.pdata[1].inventory = sn.p1.inv; }
     if (sn.p2) { state.pdata[2].bells = sn.p2.b; state.pdata[2].inventory = sn.p2.inv; }
@@ -178,11 +181,13 @@ function netApplySnapshot(sn) {
         return { id: Math.random(), type, x, z, rot, mesh };
       });
       // 앉아 있던 벤치 객체가 새로 만들어졌으니 위치로 다시 연결
-      players.forEach((p) => { if (p.sit && p.sit.furn) p.sit.furn = state.placedFurniture.find((f) => dist2D(f.x, f.z, p.sit.furn.x, p.sit.furn.z) < 0.05) || null; });
+      players.forEach((p) => { if (p.sit && p.sit.furn) p.sit.furn = allSeats().find((f) => dist2D(f.x, f.z, p.sit.furn.x, p.sit.furn.z) < 0.05) || null; });
     }
     if (sn.museum) state.museumDonations = sn.museum;
     if (sn.shopToday) { state.shopToday = sn.shopToday; if (state.insideShop) buildShopInterior(); }
     if (sn.daily) { state.daily = sn.daily; rebuildDailyVisuals(); }
+    if (NET.dayChanged) { NET.dayChanged = false; refreshDayWorld(); } // 날짜로 정해지는 조개·웅덩이·날씨 (조개 주운 표시는 아래 shells가 덮어씀)
+    if (sn.mail) { state.mail = sn.mail; updateMailboxes(); if (mailUI.view !== 'write') renderMail(); }
     if (sn.bond) { state.bond = sn.bond; updateBondHUD(true); attachCoupleRings(); }
     if (sn.shells) sn.shells.forEach((v, i) => { const x = state.shells[i]; if (x) { x.collected = !!v; x.mesh.visible = !v; } });
     if (sn.fossils) sn.fossils.forEach((v, i) => { const x = state.fossilSpots[i]; if (x) { x.dug = !!v; x.mesh.visible = !v; } });
@@ -324,6 +329,12 @@ function hostRunRpc(m) {
       case 'gift': { const e = entryByKey(a[0]); if (e) wrapGift(2, e); break; }
       case 'shopBuy': shopBuy(a[0], a[1]); break;
       case 'buyRing': buyRing(); break;
+      case 'mail':
+        if (a[0] === 'send') mailSend(2, 1, a[2], a[3]);
+        else if (a[0] === 'take') mailTake(2, a[1]);
+        else if (a[0] === 'read') mailMarkRead(2, a[1]);
+        else if (a[0] === 'del') mailDelete(2, a[1]);
+        break;
       case 'donate': donateMuseum(a[0]); break;
       case 'social': { social.menu[2] = { idx: Math.max(0, socialMenuItems(2).findIndex((it) => it.id === a[0])) }; runSocial(2); social.menu[2] = null; break; }
       case 'decline': if (social.req && social.req.to === 2) declineRequest(); break;
@@ -365,6 +376,7 @@ function netInstallGuestHooks() {
   fwd('performAction', (p) => {
     if (!p || p.id !== 2) return;
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
+    if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
     netRpc('act');
   });
   fwd('dropPocketItem', (sel) => { netRpc('drop', [sel.key]); pocketUI.menuOpen = false; closeBagModal(); });
@@ -372,6 +384,10 @@ function netInstallGuestHooks() {
   fwd('wrapGift', (from, e) => { if (social.gifts[1]) { showToast('1P가 아직 전에 준 선물을 안 열었어요!'); return false; } netRpc('gift', [e.key]); return true; });
   fwd('shopBuy', (kind, id) => netRpc('shopBuy', [kind, id]));
   fwd('buyRing', () => netRpc('buyRing'));
+  fwd('mailSend', (from, to, text, key) => { netRpc('mail', ['send', to, text, key || null]); return true; });
+  fwd('mailTake', (seat, id) => netRpc('mail', ['take', id]));
+  fwd('mailMarkRead', (seat, id) => netRpc('mail', ['read', id]));
+  fwd('mailDelete', (seat, id) => { const m = findLetter(seat, id); if (m && m.item && !m.taken) { showToast('🎁 동봉된 선물을 먼저 받아 주세요'); return; } netRpc('mail', ['del', id]); });
   fwd('donateMuseum', (key) => netRpc('donate', [key]));
   fwd('declineRequest', () => netRpc('decline'));
   fwd('unlink', () => netRpc('unlink'));

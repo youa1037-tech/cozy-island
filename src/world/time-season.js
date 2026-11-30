@@ -16,8 +16,11 @@ function applySeasonAndGrass() {
 function applyTimeMode() {
   const tm = TIME_MODES[state.timeIndex];
   const s = SEASONS[state.seasonIdx % SEASONS.length];
-  const skyHex = state.timeIndex === 0 ? s.skyHex : tm.sky;
-  const fogHex = state.timeIndex === 0 ? s.fogHex : tm.fog;
+  const wx = typeof todayWeather === 'function' ? todayWeather() : 'sun';
+  const wk = wx === 'rain' ? 0.6 : wx === 'cloud' ? 0.28 : 0;
+  const greyFor = state.timeIndex === 2 ? 0x1a2233 : state.timeIndex === 1 ? 0x8f8790 : 0xb4bcc5;
+  const skyHex = weatherTintHex(state.timeIndex === 0 ? s.skyHex : tm.sky, wk, greyFor);
+  const fogHex = weatherTintHex(state.timeIndex === 0 ? s.fogHex : tm.fog, wk, greyFor);
   scene.background.setHex(skyHex);
   scene.fog.color.setHex(fogHex);
   if (skyDomeMesh) {
@@ -25,18 +28,20 @@ function applyTimeMode() {
     const tTop = state.timeIndex === 0 ? s.skyTop : state.timeIndex === 1 ? '#d96b52' : '#0f1833';
     const tMid = state.timeIndex === 0 ? s.skyMid : state.timeIndex === 1 ? '#f4a27e' : '#1d2d57';
     const tHor = state.timeIndex === 0 ? s.skyHoriz : state.timeIndex === 1 ? '#ffe3b3' : '#2f4273';
-    skyDomeMesh.material.map = createDSSkyTexture(tTop, tMid, tHor);
+    const st = weatherSkyStops(state.timeIndex, [tTop, tMid, tHor]);
+    skyDomeMesh.material.map = createDSSkyTexture(st[0], st[1], st[2]);
     skyDomeMesh.material.needsUpdate = true;
   }
   sunLight.color.setHex(tm.sunColor);
-  sunLight.intensity = tm.sunInt;
+  sunLight.intensity = tm.sunInt * (wx === 'rain' ? 0.45 : wx === 'cloud' ? 0.75 : 1);
   sunOffset.set(tm.sunPos[0], tm.sunPos[1], tm.sunPos[2]).normalize().multiplyScalar(48);
   ambLight.color.setHex(tm.ambColor);
-  ambLight.intensity = tm.ambInt;
+  ambLight.intensity = tm.ambInt * (wx === 'rain' ? 1.08 : 1);
+  if (state.clouds) state.clouds.forEach((c) => { const m = c.mesh.children[0] && c.mesh.children[0].material; if (m) { m.color.setHex(wx === 'rain' ? 0x9aa3ad : wx === 'cloud' ? 0xdde2e8 : 0xffffff); m.opacity = wx === 'sun' ? 0.85 : 0.95; } });
   const nightIntensity = state.timeIndex === 2 ? 1.2 : state.timeIndex === 1 ? 0.55 : 0;
   nightPoolIntensity = nightIntensity;
   updateNightPool(true);
-  document.getElementById('time-display').textContent = tm.name;
+  document.getElementById('time-display').textContent = `${tm.name} ${WEATHER_INFO[wx].icon}`;
   document.getElementById('btn-time').textContent = `${tm.icon} ${tm.name}`;
 }
 

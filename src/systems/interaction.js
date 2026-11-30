@@ -3,6 +3,7 @@ function getContextPrompt(p) {
   if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
   { const sp = seatPrompt(p); if (sp) return sp; }
+  { const mp = mailboxPrompt(p); if (mp) return mp; }
   if (state.insideMuseum) {
     const rm = state.museumRoom || 'lobby';
     if (dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z + 5.2) < 1.9) {
@@ -49,7 +50,7 @@ function getContextPrompt(p) {
   if (nearDrop) return nearDrop.gift ? `🎁 ${nearDrop.gift.from}P의 선물 열기` : `${nearDrop.label} 줍기`;
 
   for (const s of state.shells) {
-    if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) return '조개 줍기';
+    if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) return `${SHELL_KINDS[s.kind || 'pearl'].name} 줍기`;
   }
   { const dt = getDailyTarget(p); if (dt) return dt.label; }
 
@@ -80,6 +81,7 @@ function performAction(p) {
   ACTIVE_PID = p.id; // 이 행동의 결과(아이템·벨·도구)는 행동한 플레이어 것
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
   if (!p.fishing && trySitAction(p)) return; // 벤치 앉기·일어나기
+  if (!p.fishing && tryMailboxAction(p)) return; // 우편함
   // 1. Fishing reel-in
   if (p.fishing) {
     if (p.fishing.state === 'bite') {
@@ -213,15 +215,19 @@ function performAction(p) {
   }
 
   // 5. Collectible Beach Shells
-  for (const s of state.shells) {
+  for (let si = 0; si < state.shells.length; si++) {
+    const s = state.shells[si];
     if (!s.collected && dist2D(p.x, p.z, s.x, s.z) < 1.8) {
       s.collected = true; s.mesh.visible = false;
-      state.bells += 25;
-      addHarvestItem('shell_pearl', '해변 조개', '🦪', 45);
-      SFX.coin();
-      spawnBurst(s.x, 0.2, s.z, 0xffe066, 8);
-      showToast('🐚 예쁜 조개를 주웠습니다! (+25벨)');
-      updateHUD(); saveGame();
+      markShellTaken(si);
+      const K = SHELL_KINDS[s.kind || 'pearl'];
+      addHarvestItem(K.id, K.name, K.icon, K.price);
+      bondTogether(p);
+      p.swingTimer = 0.22;
+      SFX.pickup();
+      spawnBurst(s.x, groundHeightAt(s.x, s.z) + 0.2, s.z, K.color, 8);
+      showToast(s.kind === 'coral' ? `🪸 산호를 주웠어요! 꽤 비싸게 팔릴 것 같아요 (${K.price}벨)` : `${K.icon} ${K.name}을(를) 주웠어요! (${K.price}벨)`);
+      renderSubBar(); saveGame();
       return;
     }
   }
@@ -337,20 +343,22 @@ function performAction(p) {
 function advanceDay() {
   state.day += 1;
   state.timeIndex = 0;
-  applyTimeMode();
+  const rainy = weatherOf(state.day) === 'rain';
   let grownCount = 0;
   state.plots.forEach((plot) => {
     if (plot.cropId && plot.watered) {
       const maxStage = CROPS[plot.cropId].days;
       if (plot.stage < maxStage) { plot.stage += 1; grownCount += 1; }
     }
-    createOrUpdatePlot(plot.gx, plot.gz, plot.cropId, plot.stage, false);
+    createOrUpdatePlot(plot.gx, plot.gz, plot.cropId, plot.stage, rainy && !!plot.cropId);
   });
-  state.shells.forEach((s) => { s.collected = false; s.mesh.visible = true; });
   spawnFossilSpots();
   dailyNewDay();
+  refreshDayWorld();
   SFX.harvest();
-  showToast(`🌅 ${state.day}일차 아침이 밝았습니다! (자란 작물 ${grownCount}개)`);
+  const wt = weatherMorningText(state.day);
+  showToast(`🌅 ${state.day}일차 아침이 밝았습니다! (자란 작물 ${grownCount}개)${wt ? ' · ' + wt : ''}`);
+  if (typeof mailMorningNotice === 'function') mailMorningNotice();
   updateHUD();
   saveGame();
 }

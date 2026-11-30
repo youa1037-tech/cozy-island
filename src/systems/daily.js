@@ -14,10 +14,12 @@ const RES = {
   clay: { id: 'res_clay', name: '점토', icon: '🧱', price: 100, color: 0xc4774c },
   iron: { id: 'res_iron', name: '철광석', icon: '🔩', price: 375, color: 0x6f7b86 },
   weed: { id: 'res_weed', name: '잡초', icon: '🌿', price: 10, color: 0x5aa83c },
-  flower: { id: 'res_flower', name: '꽃', icon: '🌸', price: 40, color: 0xff9ec4 }
+  flower: { id: 'res_flower', name: '꽃', icon: '🌸', price: 40, color: 0xff9ec4 },
+  mush: { id: 'res_mush', name: '숲 버섯', icon: '🍄', price: 180, color: 0xb5713c },
+  mushRed: { id: 'res_mush_red', name: '빨간 버섯', icon: '🍄', price: 600, color: 0xe0483a }
 };
 const ROCK_HITS_PER_DAY = 6;
-const RES_ROCKS = [{ x: -31, z: -3 }, { x: 31.5, z: -12.5 }, { x: -24, z: -31 }];
+const RES_ROCKS = [{ x: -31, z: -3 }, { x: 31.5, z: -12.5 }, { x: -21.2, z: -24.8 }]; // 셋째는 숲속 (짧은 길에서 닿음)
 const FLOWER_SEEDS_SPOTS = [];   // populateNature/scatter가 심은 꽃 위치 (번식 출발점)
 const FLOWER_COLORS = [0xff9ec4, 0xfff1a8, 0xffffff, 0xb9d8ff, 0xffb27a, 0xff6f6f];
 let dailyGroup = null;
@@ -45,14 +47,15 @@ function initDailyResources() {
     rockMeshes.push({ g, bounce: 0 });
     circleColliders.push({ x: r.x, z: r.z, r: 0.95 });
   });
-  const fresh = !state.daily || !state.daily.trees || state.daily.trees.length !== TREE_LIST.length;
+  const fresh = !state.daily || !Array.isArray(state.daily.trees);
+  if (!fresh) ensureDailyShape();
   if (fresh) {
     state.daily = {
       day: state.day,
       trees: TREE_LIST.map(() => ({ fruit: 3, emptiedDay: -99, branchDay: -1 })),
       rocks: RES_ROCKS.map(() => 0),
       moneyRock: Math.floor(dayRand(state.day, 3)() * RES_ROCKS.length),
-      weeds: [], flowers: []
+      weeds: [], flowers: [], mush: []
     };
     growWeeds(10, state.day);
   } else if (state.daily.day !== state.day) {
@@ -62,9 +65,41 @@ function initDailyResources() {
   rebuildDailyVisuals();
 }
 
+// 나무 수가 바뀐 예전 저장 데이터도 깨지지 않게 모양을 맞춤
+function ensureDailyShape() {
+  const d = state.daily;
+  if (!d) return;
+  if (!Array.isArray(d.trees)) d.trees = [];
+  while (d.trees.length < TREE_LIST.length) d.trees.push({ fruit: 3, emptiedDay: -99, branchDay: -1 });
+  if (d.trees.length > TREE_LIST.length) d.trees.length = TREE_LIST.length;
+  if (!Array.isArray(d.rocks)) d.rocks = RES_ROCKS.map(() => 0);
+  if (!Array.isArray(d.weeds)) d.weeds = [];
+  if (!Array.isArray(d.flowers)) d.flowers = [];
+  if (!Array.isArray(d.mush)) d.mush = [];
+}
+
+// 비 갠 날: 숲 나무 밑에 버섯
+function sproutMushrooms(day) {
+  const d = state.daily, rnd = dayRand(day, 71);
+  d.mush = [];
+  if (!FOREST_TREES.length) return;
+  let tries = 0;
+  const n = 4 + Math.floor(rnd() * 3);
+  while (d.mush.length < n && tries < 120) {
+    tries++;
+    const t = FOREST_TREES[Math.floor(rnd() * FOREST_TREES.length)];
+    const a = rnd() * Math.PI * 2, r = 0.95 + rnd() * 0.5;
+    const x = t.x + Math.cos(a) * r, z = t.z + Math.sin(a) * r;
+    if (!isInForest(x, z) || x < -36.3 || z < -34.3 || isCliffEdge(x, z, 0.5) || isBlocked(x, z, 0.55)) continue;
+    if (d.mush.some((m) => dist2D(m.x, m.z, x, z) < 2.5)) continue;
+    d.mush.push({ x: +x.toFixed(2), z: +z.toFixed(2), red: rnd() < 0.2 ? 1 : 0 });
+  }
+}
+
 function dailyNewDay() {
   const d = state.daily;
   if (!d) return;
+  ensureDailyShape();
   const days = Math.max(1, state.day - d.day);
   d.day = state.day;
   d.trees.forEach((t, i) => {
@@ -73,7 +108,9 @@ function dailyNewDay() {
   d.rocks = RES_ROCKS.map(() => 0);
   d.moneyRock = Math.floor(dayRand(state.day, 3)() * RES_ROCKS.length);
   growWeeds(Math.min(8, 4 * days), state.day);
-  spreadFlowers(Math.min(6, 3 * days), state.day);
+  const fresh = typeof isAfterRain === 'function' && isAfterRain(state.day);
+  spreadFlowers(Math.min(6, 3 * days) + (fresh ? 5 : 0), state.day);
+  if (fresh) sproutMushrooms(state.day); else d.mush = [];
   rebuildDailyVisuals();
   saveGame();
 }
@@ -96,7 +133,7 @@ function spreadFlowers(n, day) {
   const d = state.daily, rnd = dayRand(day, 23);
   const sources = FLOWER_SEEDS_SPOTS.concat(d.flowers);
   let tries = 0;
-  while (n > 0 && d.flowers.length < 24 && sources.length && tries < 200) {
+  while (n > 0 && d.flowers.length < 30 && sources.length && tries < 200) {
     tries++;
     const src = sources[Math.floor(rnd() * sources.length)];
     const a = rnd() * Math.PI * 2, r = 0.7 + rnd() * 0.8;
@@ -113,6 +150,7 @@ function rebuildDailyVisuals() {
   if (dailyGroup) { scene.remove(dailyGroup); disposeGeometries(dailyGroup); }
   const g = new THREE.Group();
   const d = state.daily;
+  ensureDailyShape();
   const add = (geo, color, x, y, z, sx, sy, sz) => {
     const m = new THREE.Mesh(geo, makeMat(color));
     m.position.set(x, y, z); if (sx) m.scale.set(sx, sy, sz);
@@ -146,6 +184,12 @@ function rebuildDailyVisuals() {
     }
     add(new THREE.SphereGeometry(0.09), 0xffe14d, f.x, y + 0.37, f.z);
   });
+  (d.mush || []).forEach((m) => {
+    const y = groundHeightAt(m.x, m.z);
+    add(new THREE.CylinderGeometry(0.07, 0.09, 0.22, 6), 0xf3e6cf, m.x, y + 0.11, m.z);
+    add(new THREE.SphereGeometry(0.2, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), m.red ? RES.mushRed.color : RES.mush.color, m.x, y + 0.2, m.z, 1, 0.8, 1);
+    if (m.red) [[0.08, 0.05], [-0.07, 0.08], [0.02, -0.1]].forEach(([ox, oz]) => add(new THREE.SphereGeometry(0.035, 4, 3), 0xffffff, m.x + ox, y + 0.33, m.z + oz));
+  });
   batchGroupLocal(g, new Set());
   dailyGroup = g;
   scene.add(g);
@@ -161,6 +205,9 @@ function getDailyTarget(p) {
   if (best) return best;
   bd = 1.0;
   d.flowers.forEach((f, i) => { const dd = dist2D(p.x, p.z, f.x, f.z); if (dd < bd) { bd = dd; best = { kind: 'flower', i, label: '꽃 꺾기' }; } });
+  if (best) return best;
+  bd = 1.1;
+  (d.mush || []).forEach((m, i) => { const dd = dist2D(p.x, p.z, m.x, m.z); if (dd < bd) { bd = dd; best = { kind: 'mush', i, label: m.red ? '빨간 버섯 따기' : '버섯 따기' }; } });
   if (best) return best;
   // 바위 (괭이)
   for (let i = 0; i < RES_ROCKS.length; i++) {
@@ -209,7 +256,17 @@ function findDropSpot(cx, cz, rnd, minR, maxR) {
 
 function performDaily(p, t) {
   const d = state.daily;
-  if (['weed', 'flower', 'rock', 'tree'].includes(t.kind)) bondTogether(p);
+  if (['weed', 'flower', 'rock', 'tree', 'mush'].includes(t.kind)) bondTogether(p);
+  if (t.kind === 'mush') {
+    const m = d.mush.splice(t.i, 1)[0];
+    const R = m.red ? RES.mushRed : RES.mush;
+    addHarvestItem(R.id, R.name, R.icon, R.price);
+    p.swingTimer = 0.22; SFX.pluck();
+    spawnBurst(m.x, groundHeightAt(m.x, m.z) + 0.3, m.z, R.color, 7);
+    showToast(m.red ? '🍄 빨간 버섯이다! 귀한 거예요 (600벨)' : '🍄 숲 버섯을 땄어요! (180벨)');
+    rebuildDailyVisuals(); renderSubBar(); saveGame();
+    return;
+  }
   const rnd = () => Math.random();
   if (t.kind === 'weed') {
     const w = d.weeds.splice(t.i, 1)[0];

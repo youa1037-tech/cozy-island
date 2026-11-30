@@ -89,6 +89,7 @@ function afterCloudApply() {
     ['1P', '2P'].forEach((k) => applyHouseExterior(k));
     applySeasonAndGrass(); applyTimeMode();
     updateHUD(); renderSubBar(); updateBondHUD();
+    refreshDayWorld();
   } catch (e) { console.warn(e); }
 }
 
