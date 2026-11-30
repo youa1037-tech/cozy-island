@@ -200,6 +200,7 @@ function applyFocusReward(pid, minutes, session) {
   { const em = eventFocusMult(); if (em > 1) { const ex = Math.round(bells * (em - 1)); tgb.extra += ex; tgb.notes.push(`🎉 행사 +${Math.round((em - 1) * 100)}%`); } } // 행사 (systems/events.js)
   state.bells += bells + tgb.extra;
   const got = [`💰${(bells + tgb.extra).toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`].concat(tgb.notes);
+  if (session && typeof eventFocusDone === 'function') eventFocusDone(pid); // 불꽃놀이 날 큰 불꽃 (systems/events.js)
   if (session || minutes >= 10) islandLog(`🍅 ${pid}P ${minutes}분 집중${tgb.co ? ' (둘이 같이)' : ''}`);
   if (session) {
     st.sessions += 1; st.today += 1;

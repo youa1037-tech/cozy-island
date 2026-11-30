@@ -31,7 +31,7 @@ const TOOL_ITEMS = [
 const pocketUI = { mode: 'normal', cursor: 0, menuOpen: false, menuIdx: 0, picked: new Set() };
 
 function sellPriceOf(e) {
-  if (e.category === 'harvest') return e.itemObj.price;
+  if (e.category === 'harvest') { const cs = typeof eventRule === 'function' && /^crop_/.test(e.itemObj.id || e.itemId || '') ? eventRule('cropSell') : 0; return cs ? Math.round(e.itemObj.price * cs) : e.itemObj.price; } // 수확제 +20% (systems/events.js)
   if (e.category === 'furniture') return Math.round(FURNITURE_CATALOG[e.itemId].price / 2 / 10) * 10;
   if (e.category === 'seed') return Math.round(CROPS[e.itemId].seedPrice / 2);
   return 0;

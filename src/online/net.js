@@ -335,6 +335,8 @@ function netOnFx(f) {
     else if (f.k === 'fw' || f.k === 'seeds' || f.k === 'cup') toyFx(f);
     else if (f.k === 'kick') streetFx(f);
     else if (f.k === 'xmas') xmasFx(f);
+    else if (f.k === 'evpick') eventPickFx(f);
+    else if (f.k === 'evfw') { for (let i = 0; i < 4; i++) setTimeout(() => fireworkFx(f.x + (Math.random() - 0.5) * 6, f.z - 3 - Math.random() * 4, FW_COLORS[i % FW_COLORS.length]), i * 350); }
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
