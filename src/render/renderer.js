@@ -49,6 +49,11 @@ float retroBayer4(vec2 p) {
   return v / 16.0;
 }`;
 const RETRO_FRAG = `
+{ vec3 c0 = clamp(gl_FragColor.rgb, 0.0, 1.0);
+  float lum = dot(c0, vec3(0.299, 0.587, 0.114));
+  c0 = mix(vec3(lum), c0, 0.86);                 // 채도 살짝 낮춤 (쨍한 원색 → 파스텔)
+  c0 = c0 * vec3(1.0, 0.985, 0.94) * 0.95 + vec3(0.045, 0.04, 0.03); // 따뜻한 톤 + 어두운 곳을 살짝 들어 올림
+  gl_FragColor.rgb = c0; }
 gl_FragColor.rgb = floor(clamp(gl_FragColor.rgb, 0.0, 1.0) * 31.0 + retroBayer4(gl_FragCoord.xy)) / 31.0;`;
 THREE.Material.prototype.customProgramCacheKey = function () { return (this.userData.program || this.onBeforeCompile.toString()) + (state.dsRetro ? ':retro' : ':hd'); };
 function applyRetroChunks() {
@@ -342,10 +347,10 @@ function resizeRenderer() {
   camera.updateProjectionMatrix();
   if (state.dsRetro) {
     // 화면 크기와 상관없이 세로 해상도를 고정 → 폰·PC 어디서나 같은 굵기의 픽셀
-    const targetH = state.renderMode === 'ds' ? 250 : (h > w ? 670 : 486);
-    const sc = Math.min(1, targetH / h);
+    // 픽셀 하나 = 화면 정수배(2·3칸) → 픽셀 굵기가 고르게 (소수 배율이면 뭉개지고 들쭉날쭉해 보임)
+    const px = state.renderMode === 'ds' ? Math.max(3, Math.floor(h / 250)) : Math.max(2, Math.floor(h / 380));
     renderer.setPixelRatio(1);
-    renderer.setSize(Math.max(160, Math.round(w * sc)), Math.max(120, Math.round(h * sc)), false);
+    renderer.setSize(Math.max(160, Math.ceil(w / px)), Math.max(120, Math.ceil(h / px)), false);
   } else {
     const maxPr = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
     if (!dynPixelRatio || dynPixelRatio > maxPr) dynPixelRatio = maxPr;

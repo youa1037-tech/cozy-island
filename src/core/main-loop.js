@@ -4,6 +4,7 @@ let prevTime = 0;
 
 const _camGoal = new THREE.Vector3();
 let camHeight = 0;
+const CAM_OUT = { h: 8.4, d: 9.6, ph: 2.4, pd: 2.8, ly: 1.0, lz: -1.3 }; // 바깥 카메라: 높이·뒤 거리(세로 화면 추가분)·바라보는 점
 let indoorCamX = 0;
 // 세로 화면 정도 (0 = 가로/정사각, 1 = 폰 세로)
 function indoorPortrait(aspect) { return aspect < 0.9 ? Math.min(1, (0.9 - aspect) / 0.45) : 0; }
@@ -66,12 +67,12 @@ function tick(now) {
   } else {
     // 세로 화면(모바일)에서는 시야가 좁으므로 카메라를 조금 더 뒤·위로 뺀다
     const portrait = camera.aspect < 0.9 ? Math.min(1, (0.9 - camera.aspect) / 0.45) : 0;
-    const openSky = landscapeSeason() !== 3 ? 1 : 0;
+    // 동물의숲처럼 위에서 내려다보는 각도 → 하늘은 화면 위쪽에 조금만
     camera.position.lerp(
-      _camGoal.set(cx, camHeight + 7.5 - 1.45*openSky + extraZoom * 0.65 + portrait * 2.7, cz + 11.8 + extraZoom * 0.84 + portrait * 4.6),
+      _camGoal.set(cx, camHeight + CAM_OUT.h + extraZoom * 0.75 + portrait * CAM_OUT.ph, cz + CAM_OUT.d + extraZoom * 0.7 + portrait * CAM_OUT.pd),
       Math.min(1, dt * 6)
     );
-    camera.lookAt(camTargetUniform.value.x, camHeight + 1.58 + .32*openSky, camTargetUniform.value.z - 0.65);
+    camera.lookAt(camTargetUniform.value.x, camHeight + CAM_OUT.ly, camTargetUniform.value.z + CAM_OUT.lz);
   }
 
   deskViewCamera(dt);
