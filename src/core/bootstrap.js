@@ -60,6 +60,7 @@ window.onload = async () => {
     bindYardUI();
     bindSaveUI();
     bindSettingsUI();
+    bindViewCam(); // UI 끄기(H) · 집 안 마우스 카메라 (render/view-cam.js)
     bindGoalsUI();
     bindCookUI(); // 요리 (systems/cooking.js)
     bindDuoUI(); // 둘이서 놀기 (systems/duo-play.js)

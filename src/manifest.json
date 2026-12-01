@@ -11,6 +11,7 @@
   "world/landscape.js",
   "render/renderer.js",
   "render/outline.js",
+  "render/view-cam.js",
   "world/build-world.js",
   "world/buildings.js",
   "world/plaza.js",

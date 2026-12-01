@@ -1029,3 +1029,8 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
 .focus-todos.stodo li { background: #fff4f6; border-radius: 10px; padding: 3px 6px; }
 .stodo-who { font-size: 10.5px; font-weight: 800; color: #e0606e; white-space: nowrap; }
 .stodo-who.p2 { color: #2f9fb8; }
+
+/* 구경 모드: UI 숨기기 (render/view-cam.js) */
+body.ui-off #game-wrap > *:not(#three-canvas):not(#rainbow-sky):not(.modal-backdrop.show):not(#gfx-setup) { visibility: hidden !important; }
+#ui-eye { display: none; position: fixed; right: 10px; bottom: 10px; z-index: 300; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,.35); font-size: 16px; opacity: .55; }
+@media (pointer: coarse) { body.ui-off #ui-eye { display: block; } }

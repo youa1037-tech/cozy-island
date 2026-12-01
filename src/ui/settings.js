@@ -52,6 +52,7 @@ function renderSettings() {
 
   sec('🖼️ 화면');
   row('화면 느낌', seg([['hd', '포근'], ['retro', '레트로'], ['ds', 'DS']], state.renderMode, (m) => { setRenderModeSaved(m); SFX.ui(); }));
+  row(matchMedia('(pointer: coarse)').matches ? '화면만 보기' : '화면만 보기 · H', btn('🙈 UI 숨기기', () => { closeSettingsModal(); setUiHidden(true); SFX.ui(); }, false));
   row('외곽선', btn(OUTLINE.on ? '✏️ 켜짐' : '꺼짐', () => { setOutline(!OUTLINE.on); SFX.ui(); setTimeout(renderSettings, 30); }, OUTLINE.on));
   row('지평선', btn(state.curveWorld ? '🌍 둥글게' : '평평하게', () => pressMoved('btn-curve'), state.curveWorld));
   const mapHidden = document.getElementById('minimap-card').classList.contains('collapsed');

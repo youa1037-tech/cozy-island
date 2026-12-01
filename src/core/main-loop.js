@@ -64,8 +64,11 @@ function tick(now) {
     const pt = indoorPortrait(camera.aspect);
     // 방 크기(증축 단계)에 따라 따라갈 수 있는 범위도 넓어짐
     const cx2 = indoorFollowX(p1, INTERIOR_ORIGIN.x, Math.max(1.5, roomS / 2 - 2.2), pt, dt);
-    camera.position.lerp(_camGoal.set(INTERIOR_ORIGIN.x + cx2, (9.6 + pt * 2.5) * camScale, INTERIOR_ORIGIN.z + (11.2 + pt * 2.2) * camScale), Math.min(1, dt * 7));
-    camera.lookAt(INTERIOR_ORIGIN.x + cx2, 0.8, INTERIOR_ORIGIN.z - 0.4);
+    // 마우스로 돌리기·휠 확대 (render/view-cam.js) — 그대로면 원래 시점과 같음
+    const V = viewCamHouse(INTERIOR_ORIGIN.x + cx2, 0.8, INTERIOR_ORIGIN.z - 0.4, (9.6 + pt * 2.5) * camScale - 0.8, (11.2 + pt * 2.2) * camScale + 0.4, p1, dt);
+    camera.position.lerp(_camGoal.set(V.cx, V.cy, V.cz), Math.min(1, dt * 7));
+    camera.lookAt(V.lx, V.ly, V.lz);
+    viewCamWalls();
   } else {
     // 세로 화면(모바일)에서는 시야가 좁으므로 카메라를 조금 더 뒤·위로 뺀다
     const portrait = camera.aspect < 0.9 ? Math.min(1, (0.9 - camera.aspect) / 0.45) : 0;
@@ -139,7 +142,7 @@ function tick(now) {
   tickTouchUI();
   tickWaterEdge(dt, elapsed); // 물거품 일렁임 (world/water-edge.js) // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickCooking(dt); // 먹기 효과 칩 (systems/cooking.js)
-  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); tickDuoFurniture(dt, elapsed); tickDecor(); tickAmbience(dt); tickFlowers(dt, elapsed); tickEcoRespawn(dt); tickTutorial(); tickCharPick(); // 혼자 할 때 1P 모델 (actors/char-pick.js) // 물고기 빈자리 채우기·조개 (systems/eco-respawn.js) // 섬 소리 (core/ambience.js) // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
+  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); tickDuoFurniture(dt, elapsed); tickDecor(); tickAmbience(dt); tickFlowers(dt, elapsed); tickEcoRespawn(dt); tickTutorial(); tickCharPick(); tickViewCam(); // 혼자 할 때 1P 모델 (actors/char-pick.js) // 물고기 빈자리 채우기·조개 (systems/eco-respawn.js) // 섬 소리 (core/ambience.js) // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
   tickCastCharge(); // 낚싯대 힘 모으기 게이지 (systems/fishing.js)
   tickBaitHomes(); // 떡밥 효과 끝나면 물고기가 원래 자리로 (systems/fishing.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
