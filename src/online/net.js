@@ -367,7 +367,8 @@ function hostRunRpc(m) {
       case 'sell': pocketUI.picked = new Set(a[0]); pocketUI.mode = 'sell'; confirmPocketSell(); pocketUI.picked = new Set(); break;
       case 'gift': { const e = entryByKey(a[0]); if (e) wrapGift(2, e); break; }
       case 'shopBuy': shopBuy(a[0], a[1]); break;
-      case 'cook': cookMake(String(a[0]), String(a[1])); break;
+      case 'cook': cookMake(String(a[0]), String(a[1]), a[2] | 0, +a[3], +a[4]); break;
+      case 'share': cookShare(String(a[0])); break;
       case 'eat': cookEat(String(a[0])); break;
       case 'cookAlt': cookAlt(String(a[0]), +a[1], +a[2]); break;
       case 'buyRing': buyRing(); break;
@@ -450,7 +451,8 @@ function netInstallGuestHooks() {
   fwd('confirmPocketSell', () => { netRpc('sell', [Array.from(pocketUI.picked)]); pocketUI.picked = new Set(); renderBag(); });
   fwd('wrapGift', (from, e) => { if (social.gifts[1]) { showToast('1P가 아직 전에 준 선물을 안 열었어요!'); return false; } netRpc('gift', [e.key]); return true; });
   fwd('shopBuy', (kind, id) => netRpc('shopBuy', [kind, id]));
-  fwd('cookMake', (rid, st) => netRpc('cook', [rid, st]));
+  fwd('cookMake', (rid, st, s, x, z) => netRpc('cook', [rid, st, s, x, z]));
+  fwd('cookShare', (id) => netRpc('share', [id]));
   fwd('cookEat', (id) => netRpc('eat', [id]));
   fwd('cookAlt', (k, x, z) => netRpc('cookAlt', [k, x, z]));
   fwd('buyRing', () => netRpc('buyRing'));

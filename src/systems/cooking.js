@@ -1,5 +1,6 @@
 // ============================================================================
-// [요리] 1단계 — 조리대 · 기본 재료 · 레시피 · 먹기(작은 효과) · 팔기 · 요리 도감
+// [요리] 조리대 · 기본 재료 · 레시피 · 먹기(작은 효과) · 팔기 · 요리 도감
+//       + 2단계: 손맛 게임(⭐1~3) · 같이 요리(옆에 있으면 +⭐, 하나씩 나눠 가짐) · 나눠 먹기
 //
 //  🍳 조리대: 주방 아일랜드 · 레트로 가스레인지(집 안) · 모닥불 · 벽난로  → 앞에서 E
 //     - 굽기·끓이기는 어디서나, 빵·케이크·파이(굽는 과자)는 주방 조리대에서만
@@ -53,7 +54,18 @@ const COOK_BUFFS = {
   focus: { icon: '🍅', name: '든든한 간식', desc: '다음 집중 보상 +10% (40분 안)', sec: 2400 },
 };
 const COOK_ST = { kitchen_island: 'stove', retro_stove: 'stove', campfire: 'fire', fireplace: 'fire' };
-const COOK = { buff: {}, st: null };
+const COOK = { buff: {}, st: null, game: null };
+// 별점: ⭐1 보통 · ⭐2 · ⭐3 — 값과 효과 시간이 늘어남
+const COOK_STAR = [null, { price: 1, dur: 1 }, { price: 1.25, dur: 1.3 }, { price: 1.6, dur: 1.6 }];
+function dishParse(id) { const m = /^dish_(.+?)(?:_s([23]))?$/.exec(String(id)); return m ? { r: recipeOf(m[1]), s: m[2] ? +m[2] : 1 } : { r: null, s: 1 }; }
+function dishId(rid, s) { return 'dish_' + rid + (s > 1 ? '_s' + s : ''); }
+function starText(s) { return '★'.repeat(s) + '☆'.repeat(3 - s); }
+// 같이 요리: 상대가 같은 조리대 곁에 있으면
+function cookHelper(pid, x, z) {
+  const q = players.find((o) => o && o.id !== pid && o.visible);
+  if (!q || !bothActive() || q.fishing || (q.sit && !q.sit.furn)) return null;
+  return Math.hypot(q.x - x, q.z - z) < 2.8 ? q : null;
+}
 
 function cookState() {
   if (!state.cook || typeof state.cook !== 'object') state.cook = {};
@@ -149,7 +161,7 @@ function openCookModal(st, pid) {
   document.getElementById('cook-modal').classList.add('show');
   SFX.ui();
 }
-function closeCookModal() { document.getElementById('cook-modal').classList.remove('show'); }
+function closeCookModal() { cookGameAbort(); document.getElementById('cook-modal').classList.remove('show'); }
 function renderCookModal() {
   const body = document.getElementById('cook-body');
   if (!body) return;
@@ -191,7 +203,7 @@ function renderCookModal() {
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'shop-btn';
     btn.textContent = '만들기';
     btn.disabled = !(plan && okSt);
-    btn.onclick = () => { cookMake(r.id, st ? st.kind : 'fire'); };
+    btn.onclick = () => { cookStartGame(r); };
     row.append(ico, mid, btn);
     list.appendChild(row);
   });
@@ -200,25 +212,108 @@ function renderCookModal() {
   if (left > 0) { const h = document.createElement('div'); h.className = 'cook-more'; h.textContent = `❔ 아직 모르는 레시피 ${left}개 · 새 재료를 구하면 떠올라요`; body.appendChild(h); }
 }
 
+// ---------------------------------------------------------------- 손맛 게임: 움직이는 표시가 노란 칸에 올 때 '젓기' 3번
+function cookStartGame(r) {
+  const st = COOK.st || { kind: 'fire', x: 0, z: 0 };
+  if (!cookPlan(r)) { showToast('재료가 모자라요'); return; }
+  const helper = cookHelper(COOK.pid, st.x, st.z);
+  const G = COOK.game = { r, round: 0, hits: [], pos: 0, dir: 1, speed: 0.9, zone: 0, w: 0.24, t0: 0, raf: 0, done: false, helper: !!helper, lock: 0 };
+  const body = document.getElementById('cook-body');
+  body.innerHTML = `<div class="cg">
+    <div class="cg-title">${r.icon} ${r.name}</div>
+    <div class="cg-sub">노란 칸에 왔을 때 눌러요 (3번)${G.helper ? '<span class="cg-duo">👫 같이 요리 +⭐</span>' : ''}</div>
+    <div class="cg-bar"><div class="cg-zone"></div><div class="cg-mark"></div></div>
+    <div class="cg-pips"><span></span><span></span><span></span></div>
+    <button type="button" class="cg-btn">🥄 젓기!</button>
+    <div class="cg-res"></div></div>`;
+  body.querySelector('.cg-btn').addEventListener('pointerdown', (e) => { e.preventDefault(); cookGameHit(); });
+  cookGameRound();
+  let last = performance.now();
+  const loop = (now) => {
+    if (COOK.game !== G || G.done) return;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    G.pos += G.dir * G.speed * dt;
+    if (G.pos > 1) { G.pos = 2 - G.pos; G.dir = -1; } else if (G.pos < 0) { G.pos = -G.pos; G.dir = 1; }
+    const mk = body.querySelector('.cg-mark'); if (mk) mk.style.left = (G.pos * 100) + '%';
+    G.raf = requestAnimationFrame(loop);
+  };
+  G.raf = requestAnimationFrame(loop);
+  SFX.ui();
+}
+function cookGameRound() {
+  const G = COOK.game, body = document.getElementById('cook-body');
+  G.w = [0.24, 0.19, 0.15][G.round];
+  G.speed = [0.95, 1.25, 1.6][G.round];
+  G.zone = 0.12 + Math.random() * (0.76 - G.w);
+  const z = body.querySelector('.cg-zone');
+  if (z) { z.style.left = (G.zone * 100) + '%'; z.style.width = (G.w * 100) + '%'; }
+}
+function cookGameHit() {
+  const G = COOK.game;
+  if (!G || G.done || performance.now() < G.lock) return;
+  G.lock = performance.now() + 180;
+  const c = G.zone + G.w / 2, d = Math.abs(G.pos - c);
+  const sc = d <= G.w / 2 ? 2 : d <= G.w ? 1 : 0;
+  G.hits.push(sc);
+  const body = document.getElementById('cook-body');
+  const pip = body.querySelectorAll('.cg-pips span')[G.round];
+  if (pip) { pip.className = ['miss', 'ok', 'good'][sc]; pip.textContent = ['💧', '👍', '✨'][sc]; }
+  const bar = body.querySelector('.cg-bar'); if (bar) { bar.classList.remove('flash0', 'flash1', 'flash2'); void bar.offsetWidth; bar.classList.add('flash' + sc); }
+  if (sc === 2) SFX.coin(); else if (sc === 1) SFX.pickup(); else SFX.drop();
+  if (navigator.vibrate) try { navigator.vibrate(sc ? 15 : 40); } catch (e) {}
+  G.round += 1;
+  if (G.round < 3) { cookGameRound(); return; }
+  G.done = true; cancelAnimationFrame(G.raf);
+  const total = G.hits.reduce((a, b) => a + b, 0);
+  const s = total >= 5 ? 3 : total >= 3 ? 2 : 1;
+  const shown = Math.min(3, s + (G.helper ? 1 : 0));
+  const res = body.querySelector('.cg-res');
+  if (res) res.innerHTML = `<b>${starText(shown)}</b> ${['', '괜찮아요!', '맛있겠다!', '완벽해요!'][shown]}`;
+  const btn = body.querySelector('.cg-btn'); if (btn) btn.disabled = true;
+  const st = COOK.st || { kind: 'fire' };
+  setTimeout(() => {
+    if (COOK.game !== G) return;
+    COOK.game = null;
+    ACTIVE_PID = COOK.pid || 1;
+    cookMake(G.r.id, st.kind, s, st.x, st.z);
+    renderCookModal();
+  }, 900);
+}
+function cookGameAbort() { const G = COOK.game; if (G) { G.done = true; cancelAnimationFrame(G.raf); COOK.game = null; } }
+
 // ---------------------------------------------------------------- 만들기 · 먹기
-function cookMake(rid, stKind) {
+function cookMake(rid, stKind, stars, sx, sz) {
   const r = recipeOf(rid);
   if (!r) return;
   const pid = ACTIVE_PID, p = players[pid - 1];
+  let s = Math.max(1, Math.min(3, stars | 0 || 1));
+  const helper = isFinite(sx) && isFinite(sz) ? cookHelper(pid, +sx, +sz) : null;
+  if (helper) s = Math.min(3, s + 1);
   if (!cookKnown(r)) return;
   if (r.st === 'stove' && stKind !== 'stove') { showToast('🍰 굽는 과자는 주방 조리대에서 만들어요'); return; }
   const plan = cookPlan(r);
   if (!plan) { showToast('재료가 모자라요'); return; }
   let value = 0;
   plan.forEach((it) => { it.count -= 1; value += it.price; });
-  const price = Math.max(30, Math.round(value * 1.4 / 10) * 10);
-  const did = 'dish_' + r.id;
+  const price = Math.max(30, Math.round(value * 1.4 * COOK_STAR[s].price / 10) * 10);
+  const did = dishId(r.id, s), dname = r.name + (s > 1 ? ' ' + '★'.repeat(s) : '');
   const H = state.inventory.harvest;
   if (H[did]) H[did].price = Math.max(H[did].price, price);
-  addHarvestItem(did, r.name, r.icon, H[did] ? H[did].price : price);
+  addHarvestItem(did, dname, r.icon, H[did] ? H[did].price : price);
   const C = cookState();
   const first = !C.made[r.id];
   C.made[r.id] = (C.made[r.id] || 0) + 1;
+  if (!C.best) C.best = {};
+  C.best[r.id] = Math.max(C.best[r.id] || 0, s);
+  if (helper) { // 도와준 사람도 한 접시
+    withPid(helper.id, () => addHarvestItem(did, dname, r.icon, price));
+    playAnim(helper, 'warm', 1.6);
+    helper.rotY = Math.atan2(sx - helper.x, sz - helper.z);
+    setBubble(helper.id, '🔪', 1.0);
+    setTimeout(() => { setBubble(helper.id, '💕', 1.4); if (p) setBubble(p.id, '💕', 1.4); }, 1200);
+    addBond('play', 2, 8);
+    statInc('cookTogether');
+  }
   statInc('cook');
   if (p) {
     playAnim(p, 'warm', 1.6);
@@ -229,29 +324,63 @@ function cookMake(rid, stKind) {
     setTimeout(() => spawnBurst(fx, groundHeightAt(fx, fz) + 1.4, fz, 0xffe6a8, 10), 900);
   }
   SFX.plant(); setTimeout(() => SFX.harvest(), 900);
-  showToast(`${r.icon} ${r.name} 완성!${first ? ' (처음 만들었어요)' : ''}`);
-  if (first) islandLog(`${r.icon} ${pid}P가 처음으로 ${r.name}을(를) 만들었어요`);
+  showToast(`${r.icon} ${r.name} ${starText(s)}${helper ? ' · 👫 같이 만들어 하나씩!' : ''}${first ? ' · 처음!' : ''}`);
+  if (first) islandLog(`${r.icon} ${helper ? '둘이 같이' : pid + 'P가'} 처음으로 ${r.name}을(를) 만들었어요`);
   renderSubBar(); saveGame();
   if (document.getElementById('cook-modal').classList.contains('show')) renderCookModal();
+}
+function cookBuffFor(r, s, mult) {
+  const B = COOK_BUFFS[r.buff];
+  return { k: r.buff, s, until: Date.now() + B.sec * 1000 * COOK_STAR[s].dur * (mult || 1) };
+}
+function cookGiveBuff(pid, b) { cookSetBuff(pid, b); if (isHost() && pid === 2) netFx({ k: 'cookBuff', pid, b }); }
+function cookEatFx(p, r) {
+  if (!p) return;
+  playAnim(p, 'drink', 2.2);
+  setBubble(p.id, r.icon, 1.1);
+  setTimeout(() => setBubble(p.id, ['😋', '😊', '✨', '💛'][Math.floor(Math.random() * 4)], 1.6), 1200);
 }
 function cookEat(itemId) {
   const pid = ACTIVE_PID, p = players[pid - 1];
   const it = state.inventory.harvest[itemId];
-  const r = recipeOf(String(itemId).replace(/^dish_/, ''));
+  const { r, s } = dishParse(itemId);
   if (!it || it.count <= 0 || !r) return;
   it.count -= 1;
-  const B = COOK_BUFFS[r.buff];
-  const b = { k: r.buff, until: Date.now() + B.sec * 1000 };
-  cookSetBuff(pid, b);
-  if (isHost() && pid === 2) netFx({ k: 'cookBuff', pid, b });
-  if (p) {
-    playAnim(p, 'drink', 2.2);
-    setBubble(p.id, r.icon, 1.1);
-    setTimeout(() => setBubble(p.id, ['😋', '😊', '✨', '💛'][Math.floor(Math.random() * 4)], 1.6), 1200);
-  }
+  cookGiveBuff(pid, cookBuffFor(r, s));
+  cookEatFx(p, r);
   SFX.pickup();
-  showToast(`😋 ${r.name} 냠! ${B.icon} ${B.desc}`);
+  showToast(`😋 ${r.name} 냠! ${COOK_BUFFS[r.buff].icon} ${COOK_BUFFS[r.buff].name}`);
   statInc('eat');
+  renderSubBar(); saveGame();
+}
+// 나눠 먹기: 옆에 있는 친구와 한 접시를 같이 → 둘 다 효과 · 호감도 · 같은 자리에 앉아 있으면 효과 2배
+function cookShareTarget(pid) {
+  const p = players[pid - 1], q = players.find((o) => o && o.id !== pid && o.visible);
+  if (!p || !q || !bothActive()) return null;
+  return Math.hypot(p.x - q.x, p.z - q.z) < 3.2 ? q : null;
+}
+function cookShare(itemId) {
+  const pid = ACTIVE_PID, p = players[pid - 1];
+  const it = state.inventory.harvest[itemId];
+  const { r, s } = dishParse(itemId);
+  const q = cookShareTarget(pid);
+  if (!it || it.count <= 0 || !r) return;
+  if (!q) { showToast('친구가 옆에 있어야 나눠 먹을 수 있어요'); return; }
+  it.count -= 1;
+  const picnic = !!(p.sit && q.sit && p.sit.furn && p.sit.furn === q.sit.furn);
+  const mult = picnic ? 2 : 1;
+  cookGiveBuff(pid, cookBuffFor(r, s, mult));
+  cookGiveBuff(q.id, cookBuffFor(r, s, mult));
+  if (!p.sit) p.rotY = Math.atan2(q.x - p.x, q.z - p.z);
+  if (!q.sit) q.rotY = Math.atan2(p.x - q.x, p.z - q.z);
+  cookEatFx(p, r);
+  setTimeout(() => cookEatFx(q, r), 350);
+  setTimeout(() => { setBubble(p.id, '💕', 1.5); setBubble(q.id, '💕', 1.5); spawnBurst((p.x + q.x) / 2, groundHeightAt(p.x, p.z) + 2.1, (p.z + q.z) / 2, 0xff8fb8, 10); }, 2000);
+  addBond('gift', picnic ? 4 : 3, 10);
+  SFX.pickup();
+  showToast(`🍽️ ${r.name}을(를) 나눠 먹었어요${picnic ? ' · 🧺 나란히 앉아서 효과 2배!' : ''}`);
+  statInc('share');
+  islandLog(`🍽️ 둘이서 ${r.name}을(를) 나눠 먹었어요`);
   renderSubBar(); saveGame();
 }
 function cookAlt(kind, x, z) {
@@ -270,9 +399,10 @@ function cookBugMul(p) { return p && cookBuffOn(p.id, 'bug') ? 0.45 : 1; }
 // 집중 보상 +10% (한 번 쓰면 끝)
 function cookFocusBonus(pid, bells, notes) {
   if (!cookBuffOn(pid, 'focus')) return 0;
+  const pct = 10 + ((COOK.buff[pid].s || 1) - 1) * 3; // ⭐2 13% · ⭐3 16%
   delete COOK.buff[pid]; cookBuffChip();
-  notes.push('🍅 간식 +10%');
-  return Math.round(bells * 0.1);
+  notes.push(`🍅 간식 +${pct}%`);
+  return Math.round(bells * pct / 100);
 }
 function cookLeftText(b) { const s = Math.max(0, Math.round((b.until - Date.now()) / 1000)); return s >= 60 ? `${Math.ceil(s / 60)}분` : `${s}초`; }
 function cookBuffChip() {
@@ -292,7 +422,7 @@ let _cookChipT = 0;
 function tickCooking(dt) { _cookChipT -= dt; if (_cookChipT <= 0) { _cookChipT = 1; cookBuffChip(); } }
 
 // ---------------------------------------------------------------- 가방 · 도감 · 상점
-function dishDesc(id) { const r = recipeOf(String(id).replace(/^dish_/, '')); if (!r) return ''; const B = COOK_BUFFS[r.buff]; return `먹으면 ${B.icon} ${B.desc}`; }
+function dishDesc(id) { const { r, s } = dishParse(id); if (!r) return ''; const B = COOK_BUFFS[r.buff]; return `${starText(s)} · 먹으면 ${B.icon} ${B.name}${s > 1 ? ' (더 오래)' : ''}`; }
 function renderCookDex(body) {
   const C = cookState();
   const head = document.createElement('div'); head.className = 'dex-head';
@@ -305,7 +435,7 @@ function renderCookDex(body) {
     const card = document.createElement('div'); card.className = 'dex-card' + (n ? '' : ' unknown');
     const ico = document.createElement('div'); ico.className = 'dex-ico'; ico.textContent = kn ? r.icon : '❔';
     const nm = document.createElement('div'); nm.className = 'dex-name'; nm.textContent = kn ? r.name : '???';
-    const info = document.createElement('div'); info.className = 'dex-info'; info.textContent = n ? `${n}번 만들었어요` : kn ? '아직 안 만들어 봤어요' : '아직 모르는 레시피';
+    const info = document.createElement('div'); info.className = 'dex-info'; info.textContent = n ? `${n}번 · 최고 ${starText((C.best || {})[r.id] || 1)}` : kn ? '아직 안 만들어 봤어요' : '아직 모르는 레시피';
     const hint = document.createElement('div'); hint.className = 'dex-hint'; hint.textContent = kn ? r.ings.map(ingLabel).join(' + ') : '';
     card.append(ico, nm, info, hint);
     grid.appendChild(card);
@@ -336,6 +466,11 @@ function shopBuyIng(k) {
 }
 function bindCookUI() {
   document.getElementById('btn-close-cook').addEventListener('click', closeCookModal);
+  window.addEventListener('keydown', (e) => {
+    if (!COOK.game || e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === 'e' || k === ' ' || k === 'enter') { e.preventDefault(); cookGameHit(); }
+  }, true);
   // 새 재료를 손에 넣으면 레시피가 떠오름
   const orig = addHarvestItem;
   window.addHarvestItem = function (id, name, icon, price) { orig(id, name, icon, price); cookNoticeItem(id); };

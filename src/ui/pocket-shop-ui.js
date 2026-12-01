@@ -101,7 +101,10 @@ function pocketActions(e) {
     acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });
     return acts;
   }
-  if (e.category === 'harvest' && /^dish_/.test(e.itemId)) acts.push({ label: '😋 먹기', run: () => { cookEat(e.itemId); closeBagModal(); } }); // 요리 (systems/cooking.js)
+  if (e.category === 'harvest' && /^dish_/.test(e.itemId)) { // 요리 (systems/cooking.js)
+    acts.push({ label: '😋 먹기', run: () => { cookEat(e.itemId); closeBagModal(); } });
+    if (cookShareTarget(pocketUI.pid)) acts.push({ label: '🍽️ 친구와 나눠 먹기', run: () => { cookShare(e.itemId); closeBagModal(); } });
+  }
   // 공유 섬에서 친구가 없을 때: 선물 상자로 두고 가기 (다음 접속 때 친구가 발견)
   if (e.category !== 'tool' && e.itemId !== 'ring' && typeof CLOUD !== 'undefined' && CLOUD.ok && !bothActive() && !isGuest()) {
     acts.push({ label: '🎁 친구에게 선물로 두고 가기', run: () => { if (leaveGiftFor(e)) closeBagModal(); else { pocketUI.menuOpen = false; renderBag(); } } });
