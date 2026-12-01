@@ -60,6 +60,7 @@ window.onload = async () => {
     bindSettingsUI();
     bindGoalsUI();
     bindCookUI(); // 요리 (systems/cooking.js)
+    bindDuoUI(); // 둘이서 놀기 (systems/duo-play.js)
     bindWatchUI();
     bindNightUI();
     updateHUD();

@@ -165,6 +165,12 @@ function animatePlayer(p, moving, dt, elapsed) {
     else if (F.state === 'nibble') T.armR.x -= Math.sin(elapsed * 20) * 0.05;
   }
 
+  // 어깨에 기대기: 상대 쪽으로 고개를 기울임 (systems/duo-play.js)
+  if (p.sit && p.lean && mate && mate.sit) {
+    const side = rigLocalSide(p, mate) > 0 ? 1 : -1;
+    T.head.y = 0.5 * side; T.head.x = 0.26 + Math.sin(elapsed * 0.9) * 0.03; T.tail.y = Math.sin(elapsed * 1.2) * 0.12; // 상대 쪽으로 고개를 돌리고 꾸벅 (졸린 듯)
+  }
+
   // 집중 모드: 앉아서 타이핑·필기·독서, 쉬는 시간엔 기지개·차 (systems/focus.js)
   if (p.sit && !p.sit.lie && p.focusPose) applyFocusPose(T, p, elapsed);
 
@@ -227,6 +233,14 @@ function animatePlayer(p, moving, dt, elapsed) {
     if (an.type === 'heart') { const s = env(0.15, 0.15); fw('armL', 1.75 * s); fw('armR', 1.75 * s); spread(-0.75 * s); /* 가슴 앞에서 두 손으로 하트 */ bob = Math.abs(Math.sin(an.t * 6)) * 0.04; T.head.z = Math.sin(an.t * 4) * 0.08; }
     if (an.type === 'highfive') { const slap = k > 0.45 && k < 0.6; fw('armR', slap ? 1.75 : 1.55); outR(slap ? 0.45 : 0.95); T.head.x = -0.1; bob = slap ? 0.06 : 0; }
     if (an.type === 'hug') { fw('armL', 1.35); fw('armR', 1.35); spread(-0.3); T.head.z = Math.sin(an.t * 3) * 0.12; T.head.x = 0.1; T.tail.y = Math.sin(an.t * 10) * 0.5; }
+    // [둘이서 놀기] systems/duo-play.js
+    if (an.type === 'dance') { const s = Math.sin(an.t * 8 + (an.ph || 0) * Math.PI), e = env(0.08, 0.1); fw('armL', (2.3 + 0.35 * s) * e); fw('armR', (2.3 - 0.35 * s) * e); spread((0.45 + 0.25 * s) * e); fw('legL', Math.max(0, s) * 0.55 * e); fw('legR', Math.max(0, -s) * 0.55 * e); bob = Math.abs(Math.sin(an.t * 8)) * 0.13 * e; T.head.z = s * 0.16 * e; T.tail.y = s * 0.9; }
+    if (an.type === 'peace') { const e = env(0.15, 0.15); if ((an.side || 1) > 0) { fw('armR', 2.25 * e); outR(0.35 * e); outL(0.12); } else { fw('armL', 2.25 * e); outL(0.35 * e); outR(0.12); } T.head.z = 0.14 * e * (an.side || 1); bob = Math.abs(Math.sin(an.t * 5)) * 0.03; }
+    if (an.type === 'pat') { const e = env(0.15, 0.15); fw('armR', (2.0 + Math.sin(an.t * 13) * 0.14) * e); outR(-0.2 * e); T.head.x = -0.04; T.head.z = Math.sin(an.t * 4) * 0.06; }
+    if (an.type === 'patted') { const e = env(0.15, 0.2); T.head.x = 0.28 * e; T.head.z = Math.sin(an.t * 3) * 0.12 * e; spread(0.12); T.tail.y = Math.sin(an.t * 14) * 0.9; bob = Math.abs(Math.sin(an.t * 6)) * 0.03 * e; }
+    if (an.type === 'clap') { const e = env(0.1, 0.15); fw('armL', 1.25 * e); fw('armR', 1.25 * e); spread((-0.42 + Math.abs(Math.sin(an.t * 14)) * 0.38) * e); bob = Math.abs(Math.sin(an.t * 7)) * 0.04; }
+    if (an.type === 'bow') { const e = env(0.25, 0.3); T.head.x = 0.55 * e; fw('armL', -0.1 * e); fw('armR', -0.1 * e); bob = -0.06 * e; T.tail.x = 0.4 * e; }
+    if (an.type === 'rps') { const pump = k < 0.45 ? Math.abs(Math.sin(an.t * 11)) * 0.45 : 0; fw('armR', 1.35 + pump); outR(-0.15); T.head.x = 0.08; }
     if (an.type === 'pose') { // 커플 포즈: 상대 쪽 팔은 높이, 바깥 팔은 허리
       const toR = an.side > 0;
       if (toR) { fw('armR', 2.7); outR(-0.3); fw('armL', 0.2); outL(0.45); } else { fw('armL', 2.7); outL(-0.3); fw('armR', 0.2); outR(0.45); }

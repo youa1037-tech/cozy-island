@@ -966,3 +966,18 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
 #cast-gauge .cg-track i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #8fe0ff, #4fb6ff 60%, #ffd84a); }
 #cast-gauge.full .cg-track i { animation: cgFull 0.3s ease-in-out infinite alternate; }
 @keyframes cgFull { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+
+/* [둘이서 놀기] 사진 · 앨범 */
+.photo-flash { position: absolute; inset: 0; background: #fff; z-index: 80; pointer-events: none; animation: phFlash 0.55s ease-out forwards; }
+@keyframes phFlash { from { opacity: 0.95; } to { opacity: 0; } }
+.album-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.album-ph { position: relative; display: block; border-radius: 12px; overflow: hidden; background: #fff; padding: 6px 6px 18px; box-shadow: 0 3px 10px rgba(0,0,0,0.15); transform: rotate(-1deg); }
+.album-ph:nth-child(2n) { transform: rotate(1.2deg); }
+.album-ph img { width: 100%; display: block; border-radius: 6px; image-rendering: pixelated; }
+.album-del { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(0,0,0,0.45); color: #fff; font-size: 12px; cursor: pointer; }
+
+/* 소셜 메뉴: 항목이 많으면 두 줄로 · 화면 안에서 스크롤 */
+.pmenu { max-height: calc(100vh - 90px); overflow-y: auto; }
+.sm-grid.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2px; }
+.sm-grid.two .sm-item { padding: 7px 8px; font-size: 12.5px; }
+@media (max-width: 420px) { .pmenu { max-width: calc(100vw - 16px); } .sm-grid.two .sm-item { white-space: normal; } }

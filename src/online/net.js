@@ -337,6 +337,7 @@ function netOnFx(f) {
     else if (f.k === 'xmas') xmasFx(f);
     else if (f.k === 'evpick') eventPickFx(f);
     else if (f.k === 'evfw') { for (let i = 0; i < 4; i++) setTimeout(() => fireworkFx(f.x + (Math.random() - 0.5) * 6, f.z - 3 - Math.random() * 4, FW_COLORS[i % FW_COLORS.length]), i * 350); }
+    else if (f.k === 'duo') duoFx(f);
     else if (f.k === 'vib') { try { if (navigator.vibrate) navigator.vibrate(f.pat); } catch (e) {} }
     else if (f.k === 'cookBuff') { if (f.pid === LOCAL_PID) cookSetBuff(f.pid, f.b); }
     else if (f.k === 'open') {

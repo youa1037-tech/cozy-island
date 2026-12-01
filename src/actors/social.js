@@ -334,8 +334,12 @@ function updateSocialLayer(dt, modalOpen) {
     // 소셜 메뉴
     if (social.menu[pid] && vis) {
       menu.style.display = 'block';
-      const left = pid === 1 ? sx - 18 : sx + 18;
-      menu.style.transform = `translate(${left}px, ${sy - 10}px) translate(${pid === 1 ? '-100%' : '0'}, -50%)`;
+      // 캐릭터 옆에 띄우되 화면 밖으로 안 나가게
+      const mw = menu.offsetWidth, mh = menu.offsetHeight, W = window.innerWidth, H = window.innerHeight;
+      let left = pid === 1 ? sx - 18 - mw : sx + 18, top = sy - 10 - mh / 2;
+      if (left < 8 || left + mw > W - 8) left = Math.max(8, Math.min(W - mw - 8, sx - mw / 2));
+      top = Math.max(60, Math.min(H - mh - 12, top));
+      menu.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
     } else menu.style.display = 'none';
   });
   // 요청 시간 초과
@@ -372,7 +376,7 @@ function renderSocialMenu(pid) {
   m.idx = Math.max(0, Math.min(items.length - 1, m.idx));
   const K = isOnline() ? { act: 'E', social: 'F' } : PKEYS[pid];
   el.innerHTML = `<div class="sm-head">${pid}P · ${BOND_LEVELS[bondLevel()].name}</div>` +
-    items.map((it, i) => `<div class="sm-item${i === m.idx ? ' on' : ''}${it.ok ? '' : ' locked'}" data-i="${i}">${it.label}</div>`).join('') +
+    `<div class="sm-grid${items.length > 8 ? ' two' : ''}">` + items.map((it, i) => `<div class="sm-item${i === m.idx ? ' on' : ''}${it.ok ? '' : ' locked'}" data-i="${i}">${it.label}</div>`).join('') + '</div>' +
     `<div class="sm-foot">${isOnline() ? '↑/↓' : pid === 1 ? 'W/S' : '↑/↓'} 고르기 · ${K.act} 하기 · ${K.social} 닫기</div>`;
   el.querySelectorAll('.sm-item').forEach((n) => n.addEventListener('click', (ev) => { ev.stopPropagation(); m.idx = +n.dataset.i; runSocial(pid); }));
 }

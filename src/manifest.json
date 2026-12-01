@@ -67,6 +67,7 @@
   "systems/board.js",
   "systems/farming.js",
   "actors/social.js",
+  "systems/duo-play.js",
   "online/net.js",
   "core/bootstrap.js"
 ]
