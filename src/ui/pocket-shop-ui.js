@@ -40,7 +40,7 @@ function sellPriceOf(e) {
 
 function getBagEntries() {
   const list = [];
-  TOOL_ITEMS.forEach((t) => (t.id !== 'bubble' || hasBubbleWand()) && list.push({ key: 'tool:' + t.id, category: 'tool', itemId: t.id, name: t.name, icon: t.icon, count: 1, desc: t.desc }));
+  TOOL_ITEMS.forEach((t) => (t.id !== 'bubble' || hasBubbleWand()) && toolOwned(ACTIVE_PID, t.id) && list.push({ key: 'tool:' + t.id, category: 'tool', itemId: t.id, name: t.name, icon: t.icon, count: 1, desc: t.desc }));
   Object.values(CROPS).forEach((c) => {
     const cnt = state.inventory.seeds[c.id] || 0;
     if (cnt > 0) list.push({ key: 'seed:' + c.id, category: 'seed', itemId: c.id, name: c.name + ' 씨앗', icon: c.icon, count: cnt, desc: seedDesc(c), badge: '🌱' });
@@ -454,6 +454,7 @@ function shopBuy(kind, id) {
     showToast('🫧 비눗방울 막대가 생겼어요! 가방 도구 칸에서 들어요');
     return;
   }
+  if (kind === 'tool') { shopBuyTool(id); return; } // 도구 (systems/tutorial.js)
   if (kind === 'fseed') { shopBuyFlowerSeed(id); return; } // 꽃씨 (systems/flowers.js)
   if (kind === 'pitseed') { // 함정 씨앗 (systems/pranks.js)
     if (state.bells < PIT_SEED.price) { showToast('벨이 부족해요!'); return; }
@@ -516,6 +517,7 @@ function renderShop() {
   });
 
   if (state.shopTab === 'seeds') {
+    renderToolShop(body); // 아직 없는 도구 (systems/tutorial.js)
     const S = seasonOf(state.day);
     const head = document.createElement('div');
     head.className = 'shop-desc'; head.style.cssText = 'font-weight:800;color:#6e5b47;';

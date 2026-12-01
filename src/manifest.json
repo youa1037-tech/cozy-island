@@ -79,6 +79,7 @@
   "systems/decor-place.js",
   "systems/flowers.js",
   "systems/eco-respawn.js",
+  "systems/tutorial.js",
   "online/net.js",
   "core/bootstrap.js"
 ]

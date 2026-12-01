@@ -13,6 +13,7 @@
 //  창: 메뉴 '📒 섬 수첩' 또는 N
 // ============================================================================
 const GOAL_CHAPTERS = [
+  { id: 0, name: '섬에서의 첫날', icon: '🏝️' }, // 새 섬에서만 (systems/tutorial.js)
   { id: 1, name: '섬 정착', icon: '🌱' },
   { id: 2, name: '섬 가꾸기', icon: '🌿' },
   { id: 3, name: '사랑받는 섬', icon: '🌸' },
@@ -20,6 +21,12 @@ const GOAL_CHAPTERS = [
 ];
 // m: 진행 값 함수, n: 목표, r: 보상 { b: 두 사람 각자 벨, f: 두 사람 각자 가구 }
 const GOALS = [
+  { id: 'u_shake', ch: 0, icon: '🍎', t: '나무를 흔들어 과일 떨어뜨리기', m: () => gstat('shake'), n: 1, r: { b: 100 } },
+  { id: 'u_shell', ch: 0, icon: '🐚', t: '해변에서 조개 3개 줍기', m: () => gstat('shells'), n: 3, r: { b: 100 } },
+  { id: 'u_sell', ch: 0, icon: '💰', t: '상점에서 물건 팔기', m: () => Math.min(1, gstat('sold')), n: 1, r: { b: 100 } },
+  { id: 'u_tool', ch: 0, icon: '🧰', t: '상점에서 첫 도구 사기', m: () => toolsOwnedBest(), n: 1, r: { b: 150 } },
+  { id: 'u_tools', ch: 0, icon: '🧰', t: '도구 다섯 가지 모두 갖추기', m: () => toolsOwnedBest(), n: 5, r: { b: 500 } },
+
   { id: 'h5', ch: 1, icon: '🧺', t: '작물 5번 수확하기', m: () => gstat('harvest'), n: 5, r: { b: 200 } },
   { id: 'f3', ch: 1, icon: '🎣', t: '물고기 3마리 낚기', m: () => gstat('fish'), n: 3, r: { b: 200 } },
   { id: 'd5', ch: 1, icon: '🪑', t: '가구 5개 놓기 (마을·집)', m: () => furnCount(), n: 5, r: { b: 200 } },
@@ -70,7 +77,8 @@ function goalsObj() { if (!state.goals || typeof state.goals !== 'object') state
 // 지금 장: 앞 장을 다 채워야 다음 장
 function goalChapter() {
   const done = goalsObj().done;
-  for (const C of GOAL_CHAPTERS) if (GOALS.some((g) => g.ch === C.id && !done[g.id])) return C.id;
+  const tut = !!goalsObj().tut;
+  for (const C of GOAL_CHAPTERS) if ((C.id || tut) && GOALS.some((g) => g.ch === C.id && !done[g.id])) return C.id;
   return GOAL_CHAPTERS.length + 1; // 다 채움
 }
 
@@ -137,7 +145,7 @@ function tickGoals(dt) {
     showToast(`📒 섬 수첩이 생겼어요! 이미 해낸 목표 ${newly.filter((x) => x.id).length}개 보상: ${got}`);
   } else {
     newly.forEach((g, i) => setTimeout(() => {
-      if (g.chapter) { const C = GOAL_CHAPTERS[g.chapter - 1]; showToast(`📒 새 장이 열렸어요: ${C.icon} ${C.name}`); return; }
+      if (g.chapter) { const C = GOAL_CHAPTERS.find((c) => c.id === g.chapter); showToast(`📒 새 장이 열렸어요: ${C.icon} ${C.name}`); return; }
       const got = giveBoth(g.r);
       SFX.harvest();
       players.forEach((p) => { if (p.visible) spawnHeartBurst(p, 6); });
@@ -176,10 +184,11 @@ function renderGoalsUI() {
     <div class="gl-score">섬 점수 ${sc.total} / 120${sc.next !== Infinity ? ` · 다음 별까지 ${sc.next - sc.total}점` : ' · 최고 별점!'}</div>
     <div class="gl-parts">${sc.parts.map((p) => `<div class="gl-part"><span>${p.icon} ${p.k}</span><i><b style="width:${(p.v / 20) * 100}%"></b></i><em>${Math.floor(p.v)}</em></div>`).join('')}</div></div>`;
   GOAL_CHAPTERS.forEach((C) => {
+    if (C.id === 0 && !G.tut) return; // 첫날 장은 새 섬에서만
     const list = GOALS.filter((g) => g.ch === C.id);
     const doneN = list.filter((g) => G.done[g.id]).length;
     const open = C.id <= ch;
-    h += `<div class="gl-ch${C.id === ch ? ' now' : ''}${open ? '' : ' locked'}"><div class="gl-ch-h">${C.icon} ${C.id}장 · ${esc(C.name)} <span>${doneN}/${list.length}</span></div>`;
+    h += `<div class="gl-ch${C.id === ch ? ' now' : ''}${open ? '' : ' locked'}"><div class="gl-ch-h">${C.icon} ${C.id ? C.id + '장 · ' : ''}${esc(C.name)} <span>${doneN}/${list.length}</span></div>`;
     if (!open) { h += '<div class="gl-lock">🔒 앞 장을 다 채우면 열려요</div></div>'; return; }
     if (C.id < ch) { h += `<div class="gl-lock">✅ 모두 해냈어요</div></div>`; return; }
     list.forEach((g) => {

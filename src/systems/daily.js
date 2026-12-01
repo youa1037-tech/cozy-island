@@ -333,6 +333,7 @@ function performDaily(p, t) {
     return;
   }
   if (t.kind === 'tree') {
+    statInc('shake'); // 첫날 목표 (systems/tutorial.js)
     const tr = t.t, st = treeDailyState(tr);
     p.swingTimer = 0.3; SFX.shake();
     spawnBurst(tr.x, tr.y + 2.6, tr.z, tr.type === 'cedar' ? 0x2f7d47 : 0x57b958, 10);

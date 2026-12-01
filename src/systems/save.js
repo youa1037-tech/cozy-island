@@ -102,6 +102,7 @@ function applySaveData(data) {
         inv2.seeds = Object.assign(inv2.seeds, data.p2.inventory.seeds || {});
         inv2.furniture = Object.assign(inv2.furniture, data.p2.inventory.furniture || {});
         inv2.harvest = data.p2.inventory.harvest || {};
+        inv2.tools = data.p2.inventory.tools && typeof data.p2.inventory.tools === 'object' ? data.p2.inventory.tools : undefined; // 없으면 예전 섬: 도구 다 있음
         { const c = data.p2.inventory.carry; if (c && FURNITURE_CATALOG[c.type]) inv2.furniture[c.type] = (inv2.furniture[c.type] || 0) + 1; inv2.carry = null; } // 들고 있던 가구는 가방으로
       }
     }
@@ -116,6 +117,7 @@ function applySaveData(data) {
       inv1.seeds = Object.assign(inv1.seeds, data.inventory.seeds || {});
       inv1.furniture = Object.assign(inv1.furniture, data.inventory.furniture || {});
       inv1.harvest = data.inventory.harvest || {};
+      inv1.tools = data.inventory.tools && typeof data.inventory.tools === 'object' ? data.inventory.tools : undefined; // 없으면 예전 섬: 도구 다 있음
       { const c = data.inventory.carry; if (c && FURNITURE_CATALOG[c.type]) inv1.furniture[c.type] = (inv1.furniture[c.type] || 0) + 1; inv1.carry = null; } // 들고 있던 가구는 가방으로
     }
     if (Array.isArray(data.plots)) {

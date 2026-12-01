@@ -35,6 +35,7 @@ window.onload = async () => {
     optimizeStaticWorld(preWorld);
     buildInteriorRoom();
     const loaded = loadGameSafe(); // 망가졌으면 하루 전 백업으로 (systems/save-version.js)
+    if (!loaded) tutorialNewIsland(); // 새 섬: 빈손 · 0벨로 시작 (systems/tutorial.js)
     seedBeachFurniture(); // 새 게임: 해변 소품을 가구로 깔기 (systems/beach-deco.js)
     seedWildFlowers(); // 새 게임: 들꽃을 뽑고 심을 수 있는 꽃으로 (systems/flowers.js)
     initDailyResources();
