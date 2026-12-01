@@ -7450,7 +7450,7 @@ function buildCarvedPlane(x0, x1, z0, z1, y, stepZ, holeAt, uvAt) {
   for (let i = 0; i < rows; i++) {
     const za = z0 + i * stepZ, zb = Math.min(z1, za + stepZ);
     // 구멍 여러 개(강 + 연못) — 한쪽 줄에만 있는 구멍은 다른 줄에서 한 점으로 모음
-    const norm = (h) => (!h ? [] : Array.isArray(h[0]) ? h : [h]);
+    const norm = (h) => (!h || !h.length ? [] : Array.isArray(h[0]) ? h : [h]); // 빈 목록([])을 구멍 하나로 잘못 읽으면 NaN 삼각형 → 관문 뒤 땅이 뚫려 보였음
     let A = norm(holeAt(za)), B = norm(holeAt(zb));
     if (A.length !== B.length) {
       const key = (h) => (h[0] + h[1]) / 2;
@@ -7984,42 +7984,91 @@ function buildBeachUmbrella(x, z) {
   circleColliders.push({ x, z, r: 0.45 });
 }
 
+// 마을 북쪽 숲길 관문: 돌을 쌓은 기둥 + 통나무 들보 + 낮은 맞배지붕 + 매달린 나무 간판 + 등불 + 덩굴
 function buildTownGate(x, z) {
   const g = new THREE.Group();
-  const brick = makeMat(0xa8644c);
-  const roof = makeMat(0x45734e);
-  const stone = makeMat(0xded5c1);
-  const darkWood = makeMat(0x6e4526);
+  const M = (c) => makeMat(c);
+  const add = (geo, mat, px, py, pz, shadow) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); if (shadow) m.castShadow = true; g.add(m); return m; };
+  const wood = M(0x7a4f2c), woodLight = M(0xd9b07a), stoneA = M(0xbdb39c), stoneB = M(0xd6cdb8), stoneTop = M(0xe4dccb);
+  const leafA = M(0x6fa05a), leafB = M(0x86b86a), leafC = M(0x5a8a4c);
+  const PX = 3.3;
 
-  [-3.4, 3.4].forEach((px) => {
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.7, 2.6), stone);
-    plinth.position.set(px, 0.35, 0);
-    const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 4.4, 2.2), brick);
-    pillar.position.set(px, 2.5, 0); pillar.castShadow = true;
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), makeMat(0xffe799));
-    bulb.position.set(px, 3.4, 1.3);
-    const lCap = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.25, 6), darkWood);
-    lCap.position.set(px, 3.7, 1.3);
-    g.add(plinth, pillar, bulb, lCap);
+  [-PX, PX].forEach((px, side) => {
+    // 받침돌 + 돌 4단 (살짝 어긋나게 쌓아 손으로 쌓은 느낌)
+    add(new THREE.BoxGeometry(2.3, 0.45, 2.3), stoneTop, px, 0.225, 0, true);
+    for (let i = 0; i < 4; i++) {
+      const w = i % 2 ? 1.72 : 1.9;
+      const m = add(new THREE.BoxGeometry(w, 0.84, w), i % 2 ? stoneB : stoneA, px + (i % 2 ? 0.04 : -0.03) * (side ? -1 : 1), 0.45 + 0.42 + i * 0.85, 0, true);
+      m.rotation.y = (i % 2 ? 0.05 : -0.04) * (side ? -1 : 1);
+    }
+    add(new THREE.BoxGeometry(2.15, 0.28, 2.15), stoneTop, px, 3.99, 0, true);
+    // 기둥 위 이끼
+    [[-0.5, 0.35, 0.42], [0.45, -0.4, 0.36], [0.05, 0.55, 0.3]].forEach(([dx, dz, r], k) => {
+      const t = add(new THREE.IcosahedronGeometry(r, 0), k % 2 ? leafB : leafA, px + dx, 4.15, dz);
+      t.scale.set(1.3, 0.55, 1.2);
+    });
+    // 등불 (기둥 앞면)
+    add(new THREE.BoxGeometry(0.5, 0.08, 0.5), wood, px, 3.28, 1.18);
+    add(new THREE.BoxGeometry(0.5, 0.08, 0.5), wood, px, 2.62, 1.18);
+    add(new THREE.BoxGeometry(0.34, 0.56, 0.34), M(0xffe28a), px, 2.95, 1.18);
+    [[-0.21, -0.21], [0.21, -0.21], [-0.21, 0.21], [0.21, 0.21]].forEach(([dx, dz]) => add(new THREE.BoxGeometry(0.06, 0.62, 0.06), wood, px + dx, 2.95, 1.18 + dz));
+    const lc = add(new THREE.ConeGeometry(0.42, 0.28, 4), wood, px, 3.45, 1.18); lc.rotation.y = Math.PI / 4;
+    add(new THREE.BoxGeometry(0.12, 0.12, 0.36), wood, px, 3.28, 1.0);
     const pt = new THREE.PointLight(0xffd275, 0, 9);
-    pt.position.set(x + px, 3.4, z + 1.5);
+    pt.position.set(x + px, 2.95, z + 1.5);
     scene.add(pt);
     state.nightLights.push(pt);
+    // 기둥 아래 덤불 + 꽃
+    const bx = px + (side ? 1.45 : -1.45);
+    [[0, 0.5, 0.62, leafA], [side ? 0.45 : -0.45, 0.05, 0.5, leafC], [side ? -0.1 : 0.1, 0.95, 0.42, leafB]].forEach(([dx, dz, r, mt]) => {
+      const bsh = add(new THREE.IcosahedronGeometry(r, 1), mt, bx + dx, r * 0.6, dz, true); bsh.scale.set(1, 0.8, 1);
+    });
+    [[0.25, 0.9, 0xff9fb8], [-0.2, 0.55, 0xffffff], [0.05, 1.25, 0xffd36b], [side ? 0.55 : -0.55, 0.35, 0xff9fb8]].forEach(([dx, dz, c]) => add(new THREE.SphereGeometry(0.1, 6, 5), M(c), bx + dx, 0.78, dz));
   });
 
-  const lintel = new THREE.Mesh(new THREE.BoxGeometry(10.2, 1.2, 2.7), stone);
-  lintel.position.set(0, 4.9, 0); lintel.castShadow = true;
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.35, 2.9), darkWood);
-  beam.position.set(0, 4.25, 0);
-  const cap = new THREE.Mesh(new THREE.ConeGeometry(6.0, 2.1, 4), roof);
-  cap.rotation.y = Math.PI / 4;
-  cap.scale.set(1.32, 1, 0.56);
-  cap.position.set(0, 6.45, 0); cap.castShadow = true;
-  const crest = new THREE.Mesh(new THREE.SphereGeometry(0.38, 8, 8), makeMat(0xf4c542));
-  crest.scale.set(1.1, 0.85, 0.45);
-  crest.position.set(0, 4.95, 1.45);
+  // 통나무 들보 (양 끝 나이테)
+  const log = add(new THREE.CylinderGeometry(0.32, 0.32, 9.8, 10), wood, 0, 4.45, 0, true);
+  log.rotation.z = Math.PI / 2;
+  [-4.92, 4.92].forEach((ex) => { const d = add(new THREE.CylinderGeometry(0.29, 0.29, 0.04, 10), woodLight, ex, 4.45, 0); d.rotation.z = Math.PI / 2; });
 
-  g.add(lintel, beam, cap, crest);
+  // 낮은 맞배지붕 (줄무늬 기와) + 용마루
+  const roofM = M(0x5d8c57), stripeM = M(0x4c7a49);
+  [-1, 1].forEach((sd) => {
+    const slope = new THREE.Group();
+    const sl = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.18, 1.62), roofM); sl.castShadow = true; slope.add(sl);
+    [-0.5, 0, 0.5].forEach((o) => { const st = new THREE.Mesh(new THREE.BoxGeometry(10.62, 0.06, 0.12), stripeM); st.position.set(0, 0.1, o); slope.add(st); });
+    slope.position.set(0, 5.0, sd * 0.68);
+    slope.rotation.x = sd * 0.5;
+    g.add(slope);
+  });
+  const ridge = add(new THREE.CylinderGeometry(0.15, 0.15, 10.9, 8), wood, 0, 5.38, 0); ridge.rotation.z = Math.PI / 2;
+  // 지붕 받침 짧은 기둥
+  [-PX, PX].forEach((px) => add(new THREE.BoxGeometry(0.28, 0.55, 0.28), wood, px, 4.85, 0));
+
+  // 들보에서 늘어진 덩굴
+  [[-2.4, 3], [2.3, 4], [-0.9, 2]].forEach(([vx, n], k) => {
+    for (let i = 0; i < n; i++) {
+      const lf = add(new THREE.IcosahedronGeometry(0.17 - i * 0.02, 0), i % 2 ? leafB : leafA, vx + Math.sin(i * 1.7 + k) * 0.08, 4.18 - i * 0.24, 0.3);
+      lf.scale.set(1.2, 0.9, 0.8);
+    }
+    add(new THREE.SphereGeometry(0.07, 6, 5), M(k === 1 ? 0xffffff : 0xff9fb8), vx + 0.12, 4.05 - n * 0.12, 0.42);
+  });
+
+  // 매달린 간판 "숲길"
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+  const c2 = cv.getContext('2d');
+  c2.fillStyle = '#b98252'; c2.fillRect(0, 0, 256, 96);
+  c2.fillStyle = '#a5703f'; for (let yy = 14; yy < 96; yy += 22) c2.fillRect(0, yy, 256, 3);
+  c2.strokeStyle = '#6e4526'; c2.lineWidth = 8; c2.strokeRect(4, 4, 248, 88);
+  c2.fillStyle = '#4f8a46'; // 잎사귀 두 장
+  [[46, 48, -0.6], [212, 48, 0.6]].forEach(([lx, ly, rt]) => { c2.save(); c2.translate(lx, ly); c2.rotate(rt); c2.beginPath(); c2.ellipse(0, 0, 11, 20, 0, 0, Math.PI * 2); c2.fill(); c2.restore(); });
+  c2.fillStyle = '#fff6e2'; c2.font = 'bold 50px sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle';
+  c2.fillText('숲 길', 128, 52);
+  const tex = new THREE.CanvasTexture(cv); tex.magFilter = THREE.NearestFilter;
+  add(new THREE.BoxGeometry(2.5, 0.92, 0.12), wood, 0, 3.55, 0.12, true);
+  add(new THREE.PlaneGeometry(2.36, 0.82), applyCurveShader(new THREE.MeshLambertMaterial({ map: tex })), 0, 3.55, 0.185);
+  [-0.85, 0.85].forEach((rx) => add(new THREE.CylinderGeometry(0.03, 0.03, 0.5, 5), M(0xe8d8b0), rx, 4.08, 0.12));
+
   g.position.set(x, 0, z);
   scene.add(g);
 }
@@ -9141,9 +9190,7 @@ function buildForestZone() {
   [[-5, 16], [6, 6], [-9, -2.5], [11, -10], [-4, -22], [15, 12], [-15, 21], [2, -9]].forEach(([lx, lz], i) => FOREST_SPOTS.push({ id: 'g' + i, kind: 'ground', lx, lz, y: 0.05 }));
   // 마을 쪽 관문 앞 안내 (관문 문틈으로 숲이 보이는 느낌의 빛)
   {
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.2), applyCurveShader(new THREE.MeshBasicMaterial({ color: 0xd8f5c8, transparent: true, opacity: 0.0 })));
-    glow.position.set(LANDMARKS.gate.x, 2.2, LANDMARKS.gate.z - 0.2);
-    scene.add(glow);
+    // (예전 '빛' 판은 투명도 0인데도 깊이를 써서 문 안쪽이 하늘색으로 뚫려 보였음 → 없앰)
     const ts = buildFurnitureMesh('signpost');
     ts.position.set(LANDMARKS.gate.x + 3.4, groundHeightAt(LANDMARKS.gate.x + 3.4, FOREST_GATE_SPOT.z + 1.2), FOREST_GATE_SPOT.z + 1.2);
     ts.rotation.y = -0.25; scene.add(ts); FOREST_KEEP.push(ts);
