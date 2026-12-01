@@ -7255,8 +7255,7 @@ function buildWorld() {
 
   // 4. Wooden Beach Pier & Beach Umbrella Lounge
   buildPier(PIER.x, PIER.zStart, PIER.zEnd);
-  buildBeachUmbrella(17, 27.2);
-  buildBeachUmbrella(-17, 27.2);
+  // 파라솔·타월은 가구로 바뀜 (systems/beach-deco.js)
 
   // 5. ENCLOSED CLIFF BOUNDARIES (North, West, East)
   // [맵 다듬기] 절벽 본체·바위 돌출부·잔디 윗면을 각각 한 덩어리로 합쳐 3개 메시로 그린다.
@@ -9371,45 +9370,7 @@ function buildPlazaExtras() {
 }
 
 function buildBeachExtras() {
-  // 조수 웅덩이: 바위 테두리 + 얕은 물 + 불가사리
-  [[-24.6, 27.9, 0.0], [21.2, 28.0, 1.3]].forEach(([x, z, rot]) => {
-    const y = groundHeightAt(x, z);
-    const pool = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.05, 14), makeMat(0x7fd0e6, { transparent: true, opacity: 0.85 }));
-    pool.scale.set(1.25, 1, 0.85); pool.position.set(x, y + 0.03, z);
-    scene.add(pool);
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * Math.PI * 2 + rot;
-      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 + (k % 3) * 0.05, 0), makeMat(k % 2 ? 0x9c9a94 : 0xb3b0a8));
-      r.scale.set(1.2, 0.6, 1);
-      r.position.set(x + Math.cos(a) * 1.08, y + 0.08, z + Math.sin(a) * 0.76);
-      scene.add(r);
-    }
-    const star = buildStarfishMesh(0xff8a6a);
-    star.position.set(x + 0.25, y + 0.07, z - 0.1); star.rotation.y = rot;
-    scene.add(star);
-    circleColliders.push({ x, z, r: 1.0 });
-  });
-  // 모래성
-  {
-    const x = -9.2, z = 27.3, y = groundHeightAt(x, z);
-    const sand = makeMat(0xe6c98c), sand2 = makeMat(0xd9b977);
-    const g = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.3, 8), sand);
-    base.position.y = 0.15; g.add(base);
-    [[-0.32, -0.2], [0.32, -0.2], [0, 0.3]].forEach(([ox, oz]) => {
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.42, 6), sand2);
-      t.position.set(ox, 0.5, oz); g.add(t);
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.22, 6), sand);
-      c.position.set(ox, 0.82, oz); g.add(c);
-    });
-    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.02), makeMat(0xff6f6f));
-    flag.position.set(0.1, 1.08, 0.3); g.add(flag);
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 3), makeMat(0x8a5a36));
-    stick.position.set(0, 1.02, 0.3); g.add(stick);
-    g.position.set(x, y, z);
-    scene.add(g);
-    circleColliders.push({ x, z, r: 0.7 });
-  }
+  // 조수 웅덩이·모래성은 가구로 바뀜 (systems/beach-deco.js)
   // 모래 위 불가사리 장식
   [[-14.4, 26.4, 0x9fd0ff], [9.8 + 3.6, 27.9, 0xffc46a], [31.2, 25.6, 0xff8a6a]].forEach(([x, z, c], i) => {
     const s = buildStarfishMesh(c);
@@ -10586,6 +10547,7 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
 function buildFurnitureMesh(type) {
   if (FURNITURE_CATALOG[type] && FURNITURE_CATALOG[type].proc) return buildMachineMesh(type);
   { const dm = typeof deskBuildMesh === 'function' ? deskBuildMesh(type) : null; if (dm) return dm; }
+  { const bm = typeof beachBuildMesh === 'function' ? beachBuildMesh(type) : null; if (bm) return bm; } // 모래성·조수 웅덩이·파라솔 (systems/beach-deco.js)
   { const wm = typeof waBuildMesh === 'function' ? waBuildMesh(type) : null; if (wm) return wm; } // 벚꽃 밤·노천탕 소품 (systems/wa-deco.js)
   { const xm = typeof xmasBuildMesh === 'function' ? xmasBuildMesh(type) : null; if (xm) return xm; } // 크리스마스 소품 (systems/xmas-deco.js)
   { const sm = typeof streetBuildMesh === 'function' ? streetBuildMesh(type) : null; if (sm) return sm; } // 동네 골목 소품 (systems/street-deco.js)
@@ -12725,6 +12687,7 @@ function applySaveData(data) {
       state.trees = { base: data.trees.base && typeof data.trees.base === 'object' ? data.trees.base : {}, planted: Array.isArray(data.trees.planted) ? data.trees.planted : [] };
     }
     if (typeof treeFieldSync === 'function' && TF.ready) treeFieldSync();
+    if (typeof seedBeachFurniture === 'function') seedBeachFurniture(); // 옛 저장: 해변 소품을 가구로 (systems/beach-deco.js)
     return true;
   } catch (e) {
     return false;
@@ -21247,6 +21210,84 @@ function waSakuraPaperTex() { return intCanvas('wapaper', 16, 16, (x) => { x.fil
 function waBambooTex() { return intCanvas('wabamboo', 32, 16, (x) => { for (let i = 0; i < 16; i++) { x.fillStyle = i % 2 ? '#a68a52' : '#b89e62'; x.fillRect(0, i, 32, 1); } x.fillStyle = '#7a6040'; for (let i = 4; i < 32; i += 9) x.fillRect(i, 0, 1, 16); }); }
 function waNoticeTex() { return intCanvas('wanotice', 16, 16, (x) => { x.fillStyle = '#f1e2c8'; x.fillRect(0, 0, 16, 16); x.fillStyle = '#5a3a26'; for (let i = 0; i < 4; i++) x.fillRect(3 + i * 3, 3, 1, 10); }); }
 
+// ---- src/systems/beach-deco.js ----
+// ============================================================================
+// [해변 소품 → 가구] 원래 땅에 박혀 있던 해변 소품을 가구로 바꿈
+//
+//  🏰 모래성 · 🌊 조수 웅덩이(바위 테두리 + 불가사리) · ⛱️ 파라솔 & 비치 타월(타월에 눕기)
+//  - 처음 한 번(새 게임·옛 저장 모두) 원래 자리에 '놓인 가구'로 깔아 줌 → 꾸미기 도구로 회수·옮기기 가능
+//  - 깔았다는 표시는 state.toys.beachSeed (저장·온라인 스냅샷에 같이 감)
+//  - 상점에서도 살 수 있음
+// ============================================================================
+const BEACH_CATALOG = {
+  sand_castle: { name: '모래성', icon: '🏰', price: 600, desc: '탑 셋에 작은 깃발을 꽂은 모래성' },
+  tide_pool: { name: '조수 웅덩이', icon: '🌊', price: 900, desc: '바위로 두른 얕은 물웅덩이 · 불가사리가 살아요' },
+  beach_umbrella: { name: '파라솔 & 비치 타월', icon: '⛱️', price: 700, desc: '빨간 파라솔 아래 파란 타월 · 누울 수 있어요' },
+};
+Object.keys(BEACH_CATALOG).forEach((id) => { if (!FURNITURE_CATALOG[id]) FURNITURE_CATALOG[id] = Object.assign({ id }, BEACH_CATALOG[id]); });
+// 타월: 파라솔 기둥(원점) 옆 x+0.85, z+0.35 · 베개가 -z 쪽 → 머리 -z
+Object.assign(SEAT_TYPES, { beach_umbrella: { seats: [0.85], y: 0.08, lz: 0.35, lie: true, lieRot: true } });
+Object.assign(FURN_FOOT, { sand_castle: [0.6, 0.6], tide_pool: [1.15, 0.8], beach_umbrella: [0.18, 0.18] });
+
+// 원래 있던 자리 (월드 빌드에서 뺀 것들)
+const BEACH_SEED = [
+  { type: 'beach_umbrella', x: 17, z: 27.2, rot: 0 },
+  { type: 'beach_umbrella', x: -17, z: 27.2, rot: 0 },
+  { type: 'sand_castle', x: -9.2, z: 27.3, rot: 0 },
+  { type: 'tide_pool', x: -24.6, z: 27.9, rot: 0 },
+  { type: 'tide_pool', x: 21.2, z: 28.0, rot: 0 },
+];
+
+function beachBuildMesh(type) {
+  if (!BEACH_CATALOG[type]) return null;
+  const g = new THREE.Group();
+  const M = (geo, c, x, y, z) => { const m = new THREE.Mesh(geo, typeof c === 'number' ? makeMat(c) : c); m.position.set(x || 0, y || 0, z || 0); g.add(m); return m; };
+  if (type === 'sand_castle') {
+    const sand = makeMat(0xe6c98c), sand2 = makeMat(0xd9b977);
+    M(new THREE.CylinderGeometry(0.62, 0.7, 0.3, 8), sand, 0, 0.15, 0);
+    [[-0.32, -0.2], [0.32, -0.2], [0, 0.3]].forEach(([ox, oz]) => {
+      M(new THREE.CylinderGeometry(0.17, 0.2, 0.42, 6), sand2, ox, 0.5, oz);
+      M(new THREE.ConeGeometry(0.19, 0.22, 6), sand, ox, 0.82, oz);
+    });
+    M(new THREE.BoxGeometry(0.18, 0.12, 0.02), 0xff6f6f, 0.1, 1.08, 0.3);
+    M(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 3), 0x8a5a36, 0, 1.02, 0.3);
+  } else if (type === 'tide_pool') {
+    const pool = M(new THREE.CylinderGeometry(0.85, 0.85, 0.05, 14), makeMat(0x7fd0e6, { transparent: true, opacity: 0.85 }), 0, 0.03, 0);
+    pool.scale.set(1.25, 1, 0.85);
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * Math.PI * 2;
+      const r = M(new THREE.DodecahedronGeometry(0.2 + (k % 3) * 0.05, 0), k % 2 ? 0x9c9a94 : 0xb3b0a8, Math.cos(a) * 1.08, 0.08, Math.sin(a) * 0.76);
+      r.scale.set(1.2, 0.6, 1);
+    }
+    const star = buildStarfishMesh(0xff8a6a);
+    star.position.set(0.25, 0.07, -0.1);
+    g.add(star);
+  } else if (type === 'beach_umbrella') {
+    const pole = M(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 6), 0xe8dec8, 0, 1.15, 0); pole.rotation.z = 0.08;
+    const canopy = M(new THREE.ConeGeometry(1.45, 0.55, 8), 0xe85d56, -0.08, 2.25, 0); canopy.rotation.z = 0.08; canopy.castShadow = true;
+    const stripe = M(new THREE.ConeGeometry(1.47, 0.35, 4), 0xfff9e6, -0.08, 2.36, 0); stripe.rotation.z = 0.08;
+    M(new THREE.BoxGeometry(1.15, 0.04, 1.75), 0x5bc0eb, 0.85, 0.03, 0.35);
+    M(new THREE.BoxGeometry(0.75, 0.12, 0.35), 0xfff8e6, 0.85, 0.09, -0.3);
+  }
+  return g;
+}
+
+// 처음 한 번 원래 자리에 깔기 (온라인 손님은 방장 것을 받으므로 안 깜)
+function seedBeachFurniture() {
+  if (typeof isGuest === 'function' && isGuest()) return;
+  if (!state.toys || typeof state.toys !== 'object') state.toys = {};
+  if (state.toys.beachSeed) return;
+  state.toys.beachSeed = 1;
+  BEACH_SEED.forEach((s) => {
+    if (state.placedFurniture.some((f) => dist2D(f.x, f.z, s.x, s.z) < 0.9)) return;
+    const mesh = buildFurnitureMesh(s.type);
+    mesh.position.set(s.x, groundHeightAt(s.x, s.z), s.z);
+    mesh.rotation.y = s.rot;
+    scene.add(mesh);
+    state.placedFurniture.push({ id: Date.now() + Math.random(), type: s.type, x: s.x, z: s.z, rot: s.rot, mesh });
+  });
+}
+
 // ---- src/systems/events.js ----
 // ============================================================================
 // [행사 달력] 두 층 구조 (B안)
@@ -24526,6 +24567,7 @@ window.onload = async () => {
     optimizeStaticWorld(preWorld);
     buildInteriorRoom();
     const loaded = loadGameSafe(); // 망가졌으면 하루 전 백업으로 (systems/save-version.js)
+    seedBeachFurniture(); // 새 게임: 해변 소품을 가구로 깔기 (systems/beach-deco.js)
     initDailyResources();
     initWeatherFx();
     buildMailboxes();
