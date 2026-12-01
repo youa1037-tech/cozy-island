@@ -534,7 +534,6 @@ function castCanCharge(p) {
   if (typeof headTarget === 'function' && headTarget(p) && typeof togetherPrompt === 'function' && togetherPrompt(p)) return true; // 꾹: 친구 머리에 몰래 얹기 (systems/wear.js)
   if (tool === 'fish') return !!castTarget(p, 1) || (typeof friendHookTarget === 'function' && !!friendHookTarget(p, 1)); // 친구 낚기 (systems/pranks.js)
   if (tool === 'decor') return decorCanHold(p); // 꾹: 놓인 가구를 가방에 (systems/decor-place.js)
-  if (tool === 'hoe') return typeof pitSpotAhead === 'function' && !!pitSpotAhead(p); // 꾹: 함정 파기
   return false;
 }
 function castFull() { return CAST.kind === 'decor' ? 0.5 : CAST.kind === 'hoe' ? 0.7 : CAST.kind === 'head' ? 0.55 : CAST_FULL; }

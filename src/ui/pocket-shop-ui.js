@@ -57,7 +57,7 @@ function getBagEntries() {
     const q = /_q(\d)$/.exec(it.id);
     const F = FERTILIZERS[it.id];
     const SP = SAPLINGS[it.id];
-    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : /^dish_/.test(it.id) ? dishDesc(it.id) : it.id === BAIT_ITEM.id ? BAIT_ITEM.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
+    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : /^dish_/.test(it.id) ? dishDesc(it.id) : it.id === BAIT_ITEM.id ? BAIT_ITEM.desc : it.id === PIT_SEED.id ? PIT_SEED.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
   });
   return list.slice(0, POCKET_SLOTS);
 }
@@ -66,6 +66,7 @@ function isEquipped(e) {
   if (e.category === 'tool') return state.tool === e.itemId;
   if (e.category === 'seed') return state.tool === 'seed' && state.selectedSeed === e.itemId;
   if (FERTILIZERS[e.itemId]) return state.tool === 'fert' && state.selectedFert === e.itemId;
+  if (e.itemId === PIT_SEED.id) return state.tool === 'pit';
   if (SAPLINGS[e.itemId]) return state.tool === 'sapling' && state.selectedSapling === e.itemId;
   if (e.category === 'furniture') return state.tool === 'decor' && state.selectedFurniture === e.itemId;
   return false;
@@ -140,6 +141,9 @@ function pocketActions(e) {
       if (isEquipped(e)) selectTool('none'); else { state.selectedSapling = e.itemId; selectTool('sapling'); }
       closeBagModal();
     } });
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
+  } else if (e.itemId === PIT_SEED.id) { // 함정 씨앗 (systems/pranks.js)
+    acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (함정 심기)', run: () => { selectTool(isEquipped(e) ? 'none' : 'pit'); closeBagModal(); } });
     acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else if (FERTILIZERS[e.itemId]) {
     acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (밭에 뿌리기)', run: () => {
@@ -375,6 +379,9 @@ function renderHoldingPill(ico, nm) {
   else if (state.tool === 'seed') {
     const c = CROPS[state.selectedSeed];
     icon = c.icon; name = c.name + ' 씨앗'; sub = `×${state.inventory.seeds[c.id] || 0}`;
+  } else if (state.tool === 'pit') {
+    const it = state.inventory.harvest[PIT_SEED.id];
+    icon = PIT_SEED.icon; name = PIT_SEED.name; sub = `×${it ? it.count : 0}`;
   } else if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) {
     const F = FERTILIZERS[state.selectedFert], it = state.inventory.harvest[F.id];
     icon = F.icon; name = F.name; sub = `×${it ? it.count : 0}`;
@@ -402,6 +409,7 @@ function selectTool(tool) {
     const has = (id) => state.inventory.harvest[id] && state.inventory.harvest[id].count > 0;
     if (!has(state.selectedFert)) { const any = Object.keys(FERTILIZERS).find(has); if (!any) { showToast('비료가 없어요. 상점에서 사 오세요!'); return; } state.selectedFert = any; }
   }
+  if (tool === 'pit' && !(state.inventory.harvest[PIT_SEED.id] && state.inventory.harvest[PIT_SEED.id].count > 0)) { showToast('🕳️ 함정 씨앗이 없어요. 상점에서 사 와요!'); return; }
   if (tool === 'sapling') {
     const has = (id) => state.inventory.harvest[id] && state.inventory.harvest[id].count > 0;
     if (!has(state.selectedSapling)) { const any = Object.keys(SAPLINGS).find(has); if (!any) { showToast('묘목이 없어요. 상점에서 사 오세요!'); return; } state.selectedSapling = any; }
@@ -436,6 +444,13 @@ function shopBuy(kind, id) {
     addHarvestItem(BUBBLE_WAND.id, BUBBLE_WAND.name, BUBBLE_WAND.icon, 0);
     SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
     showToast('🫧 비눗방울 막대가 생겼어요! 가방 도구 칸에서 들어요');
+    return;
+  }
+  if (kind === 'pitseed') { // 함정 씨앗 (systems/pranks.js)
+    if (state.bells < PIT_SEED.price) { showToast('벨이 부족해요!'); return; }
+    state.bells -= PIT_SEED.price;
+    addHarvestItem(PIT_SEED.id, PIT_SEED.name, PIT_SEED.icon, Math.round(PIT_SEED.price / 2));
+    SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
     return;
   }
   if (kind === 'bait') { // 떡밥 (systems/fishing.js)
@@ -553,6 +568,15 @@ function renderShop() {
       row.innerHTML = `<div class="shop-info"><div class="shop-icon">${F.icon}</div><div><div class="shop-name">${F.name}</div><div class="shop-desc">${F.desc}</div></div></div>
         <button class="shop-btn" type="button" ${state.bells < F.price ? 'disabled' : ''}>${F.price}벨</button>`;
       row.querySelector('button').addEventListener('click', () => shopBuy('wand', F.id));
+      body.appendChild(row);
+    }
+    { // 🕳️ 함정 씨앗 (systems/pranks.js)
+      const F = PIT_SEED, owned = state.inventory.harvest[F.id] ? state.inventory.harvest[F.id].count : 0;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `<div class="shop-info"><div class="shop-icon">${F.icon}</div><div><div class="shop-name">${F.name} <span style="color:#6e5b47;font-size:12px;">(${owned}개)</span></div><div class="shop-desc">${F.desc}</div></div></div>
+        <button class="shop-btn" type="button" ${state.bells < F.price ? 'disabled' : ''}>${F.price}벨</button>`;
+      row.querySelector('button').addEventListener('click', () => shopBuy('pitseed', F.id));
       body.appendChild(row);
     }
     { // 🪱 떡밥 (systems/fishing.js)
