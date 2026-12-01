@@ -168,7 +168,7 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
   const inputs = {};
   players.forEach((p) => {
     inputs[p.id] = p.visible && canControl(p, modalOpen) ? readInput(p) : [0, 0];
-    if (!isOnline() || p.id === LOCAL_PID) p.running = !!(inputs[p.id][0] || inputs[p.id][1]) && wantsRun(p);
+    if (!isOnline() || p.id === LOCAL_PID) p.running = !!(inputs[p.id][0] || inputs[p.id][1]) && wantsRun(p) && !p.sneak; // 살금살금 중엔 못 뜀
     p.wasMoving = false;
   });
   if (isOnline()) {
@@ -229,7 +229,7 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       if (dx || dz) {
         const len = Math.hypot(dx, dz), mag = Math.min(1, len); // 스틱을 살짝 밀면 천천히
         dx /= len; dz /= len;
-        const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag) * cookSpeedMul(p); // 먹기 효과 (systems/cooking.js)
+        const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag) * cookSpeedMul(p) * (p.sneak ? 0.38 : 1); // 살금살금 (systems/eco-respawn.js) // 먹기 효과 (systems/cooking.js)
         const nx = p.x + dx * sp * dt;
         const nz = p.z + dz * sp * dt;
         if (!moveBlocked(nx, p.z, 0.52, p.x, p.z)) p.x = nx; // 가구도 막음 (systems/furn-collide.js)

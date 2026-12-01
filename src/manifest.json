@@ -78,6 +78,7 @@
   "systems/duo-furniture.js",
   "systems/decor-place.js",
   "systems/flowers.js",
+  "systems/eco-respawn.js",
   "online/net.js",
   "core/bootstrap.js"
 ]

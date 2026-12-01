@@ -1,12 +1,11 @@
 // ============================================================================
 // [곤충] 숲길에 사는 곤충 · 잠자리채로 잡기 · 곤충 도감
 //
-//  - 곤충 자리(FOREST_SPOTS: 꽃·나무·땅·물가·바위)마다 '지금 시간대'에 맞는 곤충이 정해짐
-//    (날짜·시간대·자리로 정해지는 값이라 두 기기가 같은 곤충을 봄)
-//  - 뛰어서 다가가면 놀라서 날아감 · 귀한 곤충은 걸어서 너무 가까이 가도 도망
-//  - 잠자리채(7)를 들고 E → 앞쪽 곤충을 잡음 (귀할수록 놓치기 쉬움)
-//  - 잡거나 놓친 자리는 다음 시간대까지 비어 있음
-//  - 저장·온라인: state.bugs = { dex: {id: {n, day}}, gone: {spotId: slotKey} } (방장이 판정)
+//  - 곤충이 붙는 자리: 숲길(꽃·나무·땅·물가·바위) + 마을(다 자란 나무 기둥 · 활짝 핀 꽃 · 연못 수면)
+//  - 어느 자리에 나와 있는지는 방장이 정함(state.bugs.act = {자리: 세대}) · 어떤 곤충인지는 자리·시간대·세대로 정해짐
+//    → 빈자리 채우기·숲 들어설 때 한꺼번에 나오기는 systems/eco-respawn.js
+//  - 뛰면 멀리서도 · 귀한 곤충은 걸어도 놀람 · 잠자리채 버튼을 꾹 누르면 살금살금 (떼면 휘두름)
+//  - 저장·온라인: state.bugs = { dex, act, gen } (방장이 판정)
 // ============================================================================
 // look: fly 나비 · drag 잠자리 · beetle 딱정벌레 · hop 메뚜기류 · snail 달팽이 · glow 반딧불이 계열
 // kind: 사는 자리 / se: 계절(0봄 1여름 2가을 3겨울, 없으면 사계절) / tm: 시간대(0낮 1노을 2밤) / rain: 비 올 때만(true)·비 오면 안 나옴(false)
@@ -34,6 +33,7 @@ const BUG_LIST = [
   { id: 'pill_bug', name: '공벌레', icon: '🪲', look: 'beetle', c: 0x6e7480, c2: 0x50555e, kind: 'rock', se: [0, 1, 2], tm: [0, 1, 2], rare: 0, price: 90 },
   { id: 'stick_bug', name: '대벌레', icon: '🦗', look: 'hop', c: 0x8a6a42, c2: 0x6a4e30, kind: 'tree', se: [2], tm: [0, 1], rare: 2, price: 1800 },
   { id: 'snow_bug', name: '눈벌레', icon: '❄️', look: 'fly', c: 0xffffff, c2: 0xcfe6ff, kind: 'flower', se: [3], tm: [0, 1], rare: 1, price: 700 },
+  { id: 'pond_skater', name: '소금쟁이', icon: '🦟', look: 'hop', c: 0x3a3428, c2: 0x1e1a14, kind: 'pond', se: [0, 1, 2], tm: [0, 1], rare: 0, price: 130, skate: 1 },
   { id: 'winter_moth', name: '겨울자나방', icon: '🦋', look: 'fly', c: 0xd8d2c6, c2: 0x9a917f, kind: 'tree', se: [3], tm: [1, 2], rare: 1, price: 480 },
 ];
 const BUG_BY_ID = Object.fromEntries(BUG_LIST.map((b) => [b.id, b]));
@@ -46,13 +46,29 @@ function bugPool(kind) {
   const se = landscapeSeason(), tm = state.timeIndex, rain = isRainingNow();
   return BUG_LIST.filter((b) => b.kind === kind && (!b.se || b.se.includes(se)) && b.tm.includes(tm) && (b.rainy === undefined || b.rainy === rain));
 }
-function bugForSpot(spot, slot) {
+function bugForSpot(spot, slot, gen) {
   const pool = bugPool(spot.kind);
-  if (!pool.length || bugHash(slot + '#' + spot.id) > 0.5) return null;
+  if (!pool.length) return null;
+  const key = spot.id + '/' + slot + '/' + (gen || 0);
   const w = pool.map((b) => [6, 2.5, 0.9][b.rare]);
-  let r = bugHash(spot.id + '/' + slot) * w.reduce((a, b) => a + b, 0);
+  let r = bugHash(key) * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
   return pool[pool.length - 1];
+}
+// 지금 곤충이 나와 있는 자리 { 자리id: 세대 } — 방장이 채우고 비움 (systems/eco-respawn.js)
+function bugActs() { const S = bugState(); if (!S.act || typeof S.act !== 'object') S.act = {}; return S.act; }
+// 곤충이 붙는 자리: 숲길 + 마을(다 자란 나무 기둥 · 활짝 핀 꽃 · 연못 수면)
+function bugSpotsAll() {
+  const out = [];
+  const O = FOREST_ORIGIN;
+  FOREST_SPOTS.forEach((sp) => out.push({ id: sp.id, kind: sp.kind, x: O.x + sp.lx, z: O.z + sp.lz, y: sp.y, gy: 0, zone: 'forest' }));
+  if (typeof allTreeRecords === 'function') allTreeRecords().forEach((t) => {
+    if (t.x < -36 || t.x > 36 || t.z < -36 || t.z > 24 || (typeof isTreeGrown === 'function' && !isTreeGrown(t)) || t.type === 'palm') return;
+    out.push({ id: `Tt${Math.round(t.x * 2)}_${Math.round(t.z * 2)}`, kind: 'tree', x: t.x, z: t.z, y: 1.25, gy: t.y || 0, zone: 'town' });
+  });
+  if (typeof flowerBeds === 'function') { const B = flowerBeds(); Object.keys(B).forEach((k) => { if (B[k].g !== 2) return; const [x, z] = k.split(',').map(Number); out.push({ id: 'Tf' + k, kind: 'flower', x, z, y: 0.7, gy: groundHeightAt(x, z), zone: 'town' }); }); }
+  if (typeof POND !== 'undefined') [[-1.6, 0.3], [1.4, -0.8], [0.2, 1.2], [2, 0.9]].forEach(([dx, dz], i) => out.push({ id: 'Tw' + i, kind: 'pond', x: POND.x + dx, z: POND.z + dz, y: 0.02, gy: (typeof POND_Y !== 'undefined' ? POND_Y : -0.42), zone: 'town' }));
+  return out;
 }
 
 // ---------------------------------------------------------------- 모양
@@ -100,66 +116,64 @@ function bugMesh(b) {
   return g;
 }
 
-// ---------------------------------------------------------------- 자리별 곤충 맞추기 (시간대가 바뀌거나 잡히면)
+// ---------------------------------------------------------------- 나와 있는 자리 → 화면의 곤충 맞추기
 function syncBugs() {
-  const S = bugState(), slot = bugSlotKey();
+  const slot = bugSlotKey(), A = bugActs();
+  const spots = new Map(bugSpotsAll().map((sp) => [sp.id, sp]));
+  BUGS.spots = spots;
   const want = new Map();
-  FOREST_SPOTS.forEach((sp) => {
-    if (S.gone[sp.id] === slot) return;
-    const b = bugForSpot(sp, slot);
-    if (b) want.set(sp.id, b);
-  });
-  BUGS.live.forEach((L, id) => { if (!want.has(id) || want.get(id) !== L.b) { scene.remove(L.mesh); BUGS.live.delete(id); } });
-  want.forEach((b, id) => {
+  Object.keys(A).forEach((id) => { const sp = spots.get(id); if (!sp) return; const b = bugForSpot(sp, slot, A[id]); if (b) want.set(id, { b, sp, gen: A[id] }); });
+  BUGS.live.forEach((L, id) => { if (L.flee) return; const w = want.get(id); if (!w || w.gen !== L.gen || w.b !== L.b) { scene.remove(L.mesh); BUGS.live.delete(id); } });
+  want.forEach((w, id) => {
     if (BUGS.live.has(id)) return;
-    const sp = FOREST_SPOTS.find((s) => s.id === id);
-    const mesh = bugMesh(b);
+    const mesh = bugMesh(w.b);
     scene.add(mesh);
-    BUGS.live.set(id, { b, sp, mesh, ph: bugHash(id) * 10, x: 0, z: 0, y: 0, flee: 0 });
+    BUGS.live.set(id, { b: w.b, sp: w.sp, gen: w.gen, mesh, ph: bugHash(id + w.gen) * 10, x: w.sp.x, z: w.sp.z, y: 0, flee: 0 });
   });
   BUGS.slot = slot;
-  // 오래된 '잡힘' 표시는 정리
-  Object.keys(S.gone).forEach((k) => { if (S.gone[k] !== slot) delete S.gone[k]; });
 }
 
 function tickBugs(dt, elapsed) {
-  const near = players.some((p) => p.visible && inForest(p.x, p.z));
-  if (!near) { if (BUGS.live.size) { BUGS.live.forEach((L) => scene.remove(L.mesh)); BUGS.live.clear(); BUGS.slot = ''; } return; }
+  if (typeof tickBugSlots === 'function') tickBugSlots(dt); // 빈자리 채우기 (방장 · systems/eco-respawn.js)
+  const inside = state.insideHouse || state.insideShop || state.insideMuseum;
+  if (inside || title.on) { if (BUGS.live.size) { BUGS.live.forEach((L) => scene.remove(L.mesh)); BUGS.live.clear(); } BUGS.sig = ''; return; }
   BUGS.t += dt;
-  if (BUGS.slot !== bugSlotKey() || BUGS.t > 1) { BUGS.t = 0; syncBugs(); }
-  const O = FOREST_ORIGIN;
+  const sig = JSON.stringify(bugActs()) + bugSlotKey();
+  if (sig !== BUGS.sig || BUGS.t > 2) { BUGS.t = 0; BUGS.sig = sig; syncBugs(); }
   BUGS.live.forEach((L, id) => {
     const { b, sp, mesh } = L;
     const t = elapsed + L.ph;
-    let lx = sp.lx, lz = sp.lz, y = sp.y, ry = 0;
-    if (b.look === 'fly' || b.look === 'glow' || b.fly) { lx += Math.sin(t * 0.7) * 1.1; lz += Math.sin(t * 0.53 + 1) * 0.9; y += 0.25 + Math.sin(t * 2.3) * 0.18; ry = Math.atan2(Math.cos(t * 0.7) * 0.77, Math.cos(t * 0.53 + 1) * 0.48); }
-    else if (b.look === 'drag') { const a = t * 0.45; lx += Math.cos(a) * 1.3; lz += Math.sin(a * 1.3) * 0.8; y += 0.35 + Math.sin(t * 1.1) * 0.12; ry = a + (Math.sin(t * 3) > 0.7 ? 0.6 : 0); }
-    else if (sp.kind === 'tree') { const a = (L.ph % 1.6) - 0.8; lx += Math.sin(a) * 0.36; lz += Math.cos(a) * 0.36; y = 0.75 + Math.sin(t * 0.3) * 0.15; mesh.rotation.set(-Math.PI / 2 + 0.25, a, 0); }
-    else if (b.look === 'hop') { const k = (t * 0.5) % 1; const hop = k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.35 : 0; lx += Math.sin(Math.floor(t * 0.5) * 2.1) * 0.8; lz += Math.cos(Math.floor(t * 0.5) * 1.7) * 0.8; y += hop; ry = Math.floor(t * 0.5) * 1.3; }
-    else { lx += Math.sin(t * 0.08) * 0.3; lz += Math.cos(t * 0.06) * 0.3; ry = t * 0.08 + Math.PI / 2; }
-    if (L.flee > 0) { L.flee += dt; y += L.flee * L.flee * 4; lx += L.flee * 3; mesh.scale.setScalar(Math.max(0.01, 1.25 - L.flee)); if (L.flee > 1.2) { scene.remove(mesh); BUGS.live.delete(id); return; } }
-    L.x = O.x + lx; L.z = O.z + lz; L.y = y;
+    let ox = 0, oz = 0, y = sp.y + sp.gy, ry = 0;
+    if (b.skate) { ox = Math.sin(t * 0.5) * 1.1; oz = Math.sin(t * 0.37 + 2) * 0.8; y = sp.gy + 0.02; ry = Math.atan2(Math.cos(t * 0.5) * 0.55, Math.cos(t * 0.37 + 2) * 0.3); }
+    else if (b.look === 'fly' || b.look === 'glow' || b.fly) { ox = Math.sin(t * 0.7) * 1.1; oz = Math.sin(t * 0.53 + 1) * 0.9; y += 0.25 + Math.sin(t * 2.3) * 0.18; ry = Math.atan2(Math.cos(t * 0.7) * 0.77, Math.cos(t * 0.53 + 1) * 0.48); }
+    else if (b.look === 'drag') { const a = t * 0.45; ox = Math.cos(a) * 1.3; oz = Math.sin(a * 1.3) * 0.8; y += 0.35 + Math.sin(t * 1.1) * 0.12; ry = a + (Math.sin(t * 3) > 0.7 ? 0.6 : 0); }
+    else if (sp.kind === 'tree') { const a = (L.ph % 1.6) - 0.8; const R = sp.zone === 'town' ? 0.42 : 0.36; ox = Math.sin(a) * R; oz = Math.cos(a) * R; y = sp.gy + 0.75 + Math.sin(t * 0.3) * 0.15; mesh.rotation.set(-Math.PI / 2 + 0.25, a, 0); }
+    else if (b.look === 'hop') { const k = (t * 0.5) % 1; const hop = k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.35 : 0; ox = Math.sin(Math.floor(t * 0.5) * 2.1) * 0.8; oz = Math.cos(Math.floor(t * 0.5) * 1.7) * 0.8; y += hop; ry = Math.floor(t * 0.5) * 1.3; }
+    else { ox = Math.sin(t * 0.08) * 0.3; oz = Math.cos(t * 0.06) * 0.3; ry = t * 0.08 + Math.PI / 2; }
+    if (L.flee > 0) { L.flee += dt; y += L.flee * L.flee * 4; ox += L.flee * 3; mesh.scale.setScalar(Math.max(0.01, 1.25 - L.flee)); if (L.flee > 1.2) { scene.remove(mesh); BUGS.live.delete(id); return; } }
+    L.x = sp.x + ox; L.z = sp.z + oz; L.y = y;
     mesh.position.set(L.x, y, L.z);
     if (sp.kind !== 'tree') mesh.rotation.y = ry;
     mesh.userData.wings.forEach((w) => { w.rotation.z = w.userData.s * (b.look === 'drag' ? Math.sin(t * 40) * 0.25 : Math.sin(t * 14) * 0.9); });
     if (mesh.userData.glow) mesh.userData.glow.material.color.setHex(Math.sin(t * 3) > 0 ? b.c2 : 0x6a7a30);
   });
-  // 방장: 뛰어서 다가가면 놀람
+  // 방장: 발소리에 놀람 (뛰면 멀리서도 · 귀한 곤충은 걸어도 · 살금살금이면 아주 가까이까지 괜찮음)
   if (isOnline() && !isHost()) return;
   BUGS.live.forEach((L, id) => {
     if (L.flee) return;
     for (const p of players) {
       if (!p.visible) continue;
       const d = Math.hypot(p.x - L.x, p.z - L.z);
-      const lim = (p.running ? (L.b.rare ? 4.2 : 3.2) : (L.b.rare >= 2 ? 1.0 : 0)) * cookBugMul(p); // 먹기 효과 (systems/cooking.js)
-      if (d < lim) { bugSpook(id, `${L.b.icon} 앗, ${p.running ? '발소리에 놀라서' : '너무 가까이 가서'} 날아갔어요…`); break; }
+      const r = L.b.rare;
+      const lim = (p.running ? (r ? 4.2 : 3.2) : p.sneak ? (r >= 2 ? 0.7 : 0) : p.wasMoving ? [0, 1.5, 2.3][r] : [0, 0.6, 1.0][r]) * cookBugMul(p); // 먹기 효과 (systems/cooking.js)
+      if (d < lim) { bugSpook(id, `${L.b.icon} 앗, ${p.running ? '발소리에 놀라서' : '너무 가까이 가서'} 날아갔어요…${r && !p.sneak && !p.running ? ' (잠자리채 버튼을 꾹 누르면 살금살금)' : ''}`); break; }
     }
   });
 }
 function bugSpook(id, msg) {
   const L = BUGS.live.get(id);
   if (!L) return;
-  bugState().gone[id] = BUGS.slot;
+  delete bugActs()[id];
   L.flee = 0.01;
   if (msg) showToast(msg);
   if (isHost()) netFx({ k: 'bugGone', id });
@@ -183,7 +197,7 @@ function tryCatchBug(p) {
   const chance = [1, 0.85, 0.62][b.rare];
   if (Math.random() > chance) { bugSpook(t.id, `💨 ${b.icon} 아깝다! 놓쳤어요`); setBubble(p.id, '😣', 1.2); return true; }
   const S = bugState();
-  S.gone[t.id] = BUGS.slot;
+  delete bugActs()[t.id];
   scene.remove(t.L.mesh); BUGS.live.delete(t.id);
   if (isHost()) netFx({ k: 'bugGone', id: t.id, caught: 1 });
   const dex = S.dex[b.id] || (S.dex[b.id] = { n: 0, day: state.day });
@@ -203,7 +217,7 @@ function tryCatchBug(p) {
 }
 // 온라인 손님 화면: 방장이 알려 준 곤충 없애기
 function bugFxGone(m) {
-  bugState().gone[m.id] = BUGS.slot || bugSlotKey();
+  delete bugActs()[m.id];
   const L = BUGS.live.get(m.id);
   if (!L) return;
   if (m.caught) { scene.remove(L.mesh); BUGS.live.delete(m.id); } else L.flee = 0.01;
@@ -214,11 +228,11 @@ function bugDexCount() { const d = bugState().dex; return BUG_LIST.filter((b) =>
 let dexTab = 'fish';
 function renderBugDex(body) {
   const seName = ['봄', '여름', '가을', '겨울'], tmName = ['낮', '노을', '밤'];
-  const kindName = { flower: '꽃밭', tree: '나무', ground: '풀밭', water: '물가', rock: '바위·통나무' };
+  const kindName = { flower: '꽃밭', tree: '나무', ground: '풀밭', water: '물가', rock: '바위·통나무', pond: '마을 연못 수면' };
   const D = bugState().dex;
   const head = document.createElement('div');
   head.className = 'dex-head';
-  head.textContent = `${bugDexCount()} / ${BUG_LIST.length}종 · 숲길에서 잠자리채로 잡아요 (뛰면 도망가요)`;
+  head.textContent = `${bugDexCount()} / ${BUG_LIST.length}종 · 숲길과 마을 나무·꽃·연못에서 잠자리채로 잡아요 (뛰면 도망 · 꾹 누르면 살금살금)`;
   body.appendChild(head);
   const grid = document.createElement('div');
   grid.className = 'dex-grid';

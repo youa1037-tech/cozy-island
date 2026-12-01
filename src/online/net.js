@@ -278,6 +278,7 @@ function netFollow(p, dt) {
   turnToward(p, t.r, dt * 12);
   p.wasMoving = !!t.mv && d > 0.02 || !!t.mv;
   p.running = !!t.rn && p.wasMoving;
+  p.sneak = !!t.sn; // 살금살금 (곤충이 덜 놀람)
 }
 
 // ---------------------------------------------------------------- 메시지 처리
@@ -297,7 +298,7 @@ function netOnMessage(t, p) {
   if (t === 'bye') { netPeerLost(true); return; }
 }
 function netPosePayload(both) {
-  const pack = (pl) => ({ x: +pl.x.toFixed(3), z: +pl.z.toFixed(3), r: +pl.rotY.toFixed(3), mv: pl.wasMoving ? 1 : 0, rn: pl.running ? 1 : 0 });
+  const pack = (pl) => ({ x: +pl.x.toFixed(3), z: +pl.z.toFixed(3), r: +pl.rotY.toFixed(3), mv: pl.wasMoving ? 1 : 0, rn: pl.running ? 1 : 0, sn: pl.sneak ? 1 : 0 });
   const me = players[LOCAL_PID - 1];
   const sel = { tool: state.pdata[LOCAL_PID].tool, s: state.pdata[LOCAL_PID].selectedSeed, fe: state.pdata[LOCAL_PID].selectedFert, sp: state.pdata[LOCAL_PID].selectedSapling, f: state.pdata[LOCAL_PID].selectedFurniture, rot: state.pdata[LOCAL_PID].decorRotation, fl: state.pdata[LOCAL_PID].selectedFlower };
   const out = { pid: LOCAL_PID, w: whereKey(), me: pack(me), in: NET.localInput || [0, 0], sel, sit: sitPayload(me), fs: focusPosePayload() };

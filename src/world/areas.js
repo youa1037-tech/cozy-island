@@ -311,6 +311,23 @@ function layoutShells() {
     shellGroup.add(mesh);
     state.shells.push({ x, z, kind, mesh, collected: false });
   }
+  // 집중을 끝낼 때마다 밀려온 조개 (systems/eco-respawn.js) — 같은 날·같은 횟수면 누가 계산해도 같은 자리
+  { const dd = state.daily, bn = dd && dd.shellBonusDay === day ? Math.min(4, dd.shellBonus || 0) : 0;
+    for (let b = 1; b <= bn; b++) {
+      const r2 = dayRand(day, 700 + b), want = state.shells.length + 2 + Math.floor(r2() * 2);
+      let t2 = 0;
+      while (state.shells.length < want && t2 < 120) {
+        t2++;
+        const x = -35 + r2() * 70, z = 25.3 + r2() * 3.0;
+        if (!isShellSpotOk(x, z) || state.shells.some((s) => dist2D(s.x, s.z, x, z) < 2.0)) continue;
+        const r = r2(), kind = r < 0.45 ? 'pearl' : r < 0.82 ? 'cream' : r < 0.96 ? 'conch' : 'coral';
+        const mesh = buildShellMesh(kind);
+        mesh.position.set(x, groundHeightAt(x, z), z); mesh.rotation.y = r2() * Math.PI * 2;
+        shellGroup.add(mesh);
+        state.shells.push({ x, z, kind, mesh, collected: false });
+      }
+    }
+  }
   // 오늘 이미 주운 조개 (저장 데이터)
   const d = state.daily;
   if (d && d.shellDay === day && Array.isArray(d.shellTaken)) {

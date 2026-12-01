@@ -30,7 +30,7 @@ const FISH_SPOTS = [
   { zone: 'ocean', x: -26, z: 32.2 }, { zone: 'ocean', x: -14, z: 33.6 }, { zone: 'ocean', x: 1.5, z: 35.2 }, { zone: 'ocean', x: 17, z: 32.6 }, { zone: 'ocean', x: 29, z: 34.4 }
 ];
 const FISH_LEN = [0, 0.45, 0.65, 0.85, 1.1, 1.4, 1.8]; // 그림자 길이 (단계별)
-const BITE_WINDOW = [0, 0.95, 0.75, 0.55];             // 진짜 입질 반응 시간 (흔함 · 드묾 · 아주 드묾)
+const BITE_WINDOW = [0, 0.95, 0.7, 0.46];              // 진짜 입질 반응 시간 (흔함 · 드묾 · 아주 드묾) · 지느러미 물고기는 0.46초
 const FISH_RESPAWN = [28, 22]; // 잡거나 놓친 뒤 다시 나오기까지 (초): 28~50초 (놓치면 조금 더 빨리)
 const LURE_RANGE = 3.4, LURE_CONE = Math.cos(75 * Math.PI / 180), WAIT_LIMIT = 25;
 const catchShows = [];
@@ -181,7 +181,7 @@ function updateFishSchool(dt, elapsed) {
       const awayX = f.x + Math.sin(f.h) * 3, awayZ = f.z + Math.cos(f.h) * 3;
       steerFish(f, awayX, awayZ, 3.2, dt);
       f.fade -= dt;
-      if (f.fade <= 0) { f.mode = 'gone'; f.respawn = FISH_RESPAWN[0] * 0.7 + Math.random() * FISH_RESPAWN[1]; }
+      if (f.fade <= 0) { f.mode = 'gone'; f.respawn = 1e9; } // 다시 나오는 건 빈자리 채우기가 정함 (systems/eco-respawn.js)
     } else if (f.mode === 'lured') {
       const p = players[f.lure - 1];
       if (!p || !p.fishing || p.fishing.fish !== f) { f.mode = 'idle'; f.lure = 0; }
@@ -235,6 +235,12 @@ function updateCastFly(p, dt) {
   if (k < 1) return;
   F.state = 'wait'; F.timer = 0.5;
   spawnBurst(F.tx, ey + 0.1, F.tz, 0x9ce2ff, 8);
+  // 물고기 머리 바로 위에 떨어지면 놀라서 도망
+  if (!(typeof isGuest === 'function' && isGuest())) state.fishEntities.forEach((f) => {
+    if (f.mode !== 'idle') return;
+    const hx = f.x + Math.sin(f.h) * FISH_LEN[f.species.cls] * 0.4, hz = f.z + Math.cos(f.h) * FISH_LEN[f.species.cls] * 0.4;
+    if (Math.hypot(F.tx - hx, F.tz - hz) < 0.32 + FISH_LEN[f.species.cls] * 0.18) { fishFlee(f); netToastFor(p.id, '💦 찌가 머리 위에 떨어져서 물고기가 놀랐어요'); }
+  });
   fishSfxFor(p, 'water');
   fishVib(p, 10);
 }
@@ -289,13 +295,13 @@ function updateFishing(p, elapsed, dt) {
     const f = F.fish;
     if (!f || f.mode !== 'lured') { F.state = 'wait'; F.fish = null; F.timer = 0.5; return; }
     const d = Math.hypot(p.bobber.position.x - f.x, p.bobber.position.z - f.z);
-    if (d < FISH_LEN[f.species.cls] * 0.62) { F.state = 'nibble'; F.nibbles = 1 + Math.floor(Math.random() * 4); F.timer = 0.6 + Math.random() * 0.8; }
+    if (d < FISH_LEN[f.species.cls] * 0.62) { F.state = 'nibble'; F.nibbles = Math.floor(Math.random() * 5); F.timer = 0.8 + Math.random() * 1.2; } // 1~5번째 '톡'이 진짜 입질
   } else if (F.state === 'nibble') {
     if (F.timer > 0) return;
     if (F.nibbles > 0) {
       // 간보기 '톡' (작은 파문)
       F.nibbles -= 1; F.dip = 0.05;
-      F.timer = 0.6 + Math.random() * 0.9;
+      F.timer = 0.9 + Math.random() * 1.4; // 박자를 외울 수 없게 불규칙하게
       fishSfxFor(p, 'nibble');
       fishVib(p, 18);
       spawnBurst(p.bobber.position.x, p.bobber.position.y + 0.05, p.bobber.position.z, 0xdff6ff, 3);
@@ -303,7 +309,7 @@ function updateFishing(p, elapsed, dt) {
     }
     // 진짜 입질 '퐁당'
     F.state = 'bite';
-    F.timer = BITE_WINDOW[F.fish.species.rare] + (isHost() && p.id === 2 ? 0.3 : 0); // 손님은 통신 지연만큼 여유
+    F.timer = (F.fish.species.fin ? Math.min(0.46, BITE_WINDOW[F.fish.species.rare] || 0.46) : BITE_WINDOW[F.fish.species.rare]) + (isHost() && p.id === 2 ? 0.3 : 0); // 귀할수록 짧게 · 손님은 통신 지연만큼 여유
     fishSfxFor(p, 'bite');
     fishVib(p, [90, 50, 160]);
     spawnBurst(p.bobber.position.x, p.bobber.position.y + 0.1, p.bobber.position.z, 0xffffff, 12);
