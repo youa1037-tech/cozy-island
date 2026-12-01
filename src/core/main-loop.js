@@ -139,7 +139,7 @@ function tick(now) {
   tickTouchUI();
   tickWaterEdge(dt, elapsed); // 물거품 일렁임 (world/water-edge.js) // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickCooking(dt); // 먹기 효과 칩 (systems/cooking.js)
-  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); tickDuoFurniture(dt, elapsed); tickDecor(); tickAmbience(dt); tickFlowers(dt, elapsed); tickEcoRespawn(dt); tickTutorial(); // 물고기 빈자리 채우기·조개 (systems/eco-respawn.js) // 섬 소리 (core/ambience.js) // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
+  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); tickDuoFurniture(dt, elapsed); tickDecor(); tickAmbience(dt); tickFlowers(dt, elapsed); tickEcoRespawn(dt); tickTutorial(); tickCharPick(); // 혼자 할 때 1P 모델 (actors/char-pick.js) // 물고기 빈자리 채우기·조개 (systems/eco-respawn.js) // 섬 소리 (core/ambience.js) // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
   tickCastCharge(); // 낚싯대 힘 모으기 게이지 (systems/fishing.js)
   tickBaitHomes(); // 떡밥 효과 끝나면 물고기가 원래 자리로 (systems/fishing.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)

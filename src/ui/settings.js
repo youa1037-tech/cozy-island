@@ -61,6 +61,9 @@ function renderSettings() {
   row('책상에 앉으면', btn(DESK.cam ? '🎥 책상 시점' : '그대로', () => { toggleDeskCam(); setTimeout(renderSettings, 30); }, DESK.cam));
   row('바닥에 둔 가구', btn(state.leafFurnitureMode ? '🍃 나뭇잎' : '🪑 가구 아이콘', () => pressMoved('btn-leaf-mode'), false));
 
+  sec('🧑 내 캐릭터');
+  row('혼자 할 때', seg([['chestnut', '🐱 1P'], ['noir', '🖤 느와르']], CHARPICK.pref, (v) => { setP1Model(v); SFX.ui(); }));
+
   sec('🎮 조작');
   const touchOn = document.getElementById('touch-controls').classList.contains('show');
   row('터치 패드', btn(touchOn ? '켜짐' : '꺼짐', () => pressMoved('btn-touch'), touchOn));

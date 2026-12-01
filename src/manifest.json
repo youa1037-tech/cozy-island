@@ -23,6 +23,7 @@
   "world/farm-furniture.js",
   "actors/actor-rig.js",
   "actors/players.js",
+  "actors/char-pick.js",
   "systems/museum.js",
   "systems/aquarium.js",
   "systems/house-interior.js",
