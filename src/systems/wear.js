@@ -9,7 +9,7 @@
 //     → 친구가 다시 움직이면 "❓ 내 머리에 이거 뭐야?" · 본인은 E로 내려놓기
 //  저장·온라인: state.together.wear / own / head (스냅샷으로 나눔, 사기·입기·얹기는 방장이 처리)
 // ============================================================================
-const WEAR_SLOTS = [['hat', '🎩 모자'], ['face', '👓 얼굴'], ['neck', '🧣 목'], ['back', '🎒 등']];
+const WEAR_SLOTS = [['hat', '🎩 모자'], ['face', '👓 얼굴'], ['neck', '🧣 목'], ['back', '🎒 등'], ['tee', '🎨 도안 티']];
 const WEAR = {
   straw: { slot: 'hat', name: '밀짚모자', icon: '👒', price: 600, h: 0.26 },
   beanie: { slot: 'hat', name: '털모자', icon: '🧶', price: 400, h: 0.36 },
@@ -45,6 +45,7 @@ const HEAD_PROPS = {
   flower: { name: '꽃 한 송이', icon: '🌼', h: 0.18 },
 };
 const HEAD_TOP = { chestnut: 1.7, noir: 1.68 }, HEAD_EYE = { chestnut: 1.06, noir: 1.06 }, HEAD_EYE_Z = { chestnut: 0.47, noir: 0.44 }; // 재 보니 머리 꼭대기 ≈1.7, 눈 ≈1.06, 목 ≈0.7
+const TEE_POS = { chestnut: [0.5, 0.31], noir: [0.5, 0.28] }; // 가슴 높이 · 앞
 const WEARS = { anchors: {}, sig: {}, built: {}, seen: {}, idle: {}, lastPos: {} };
 
 function wearObj() {
@@ -138,7 +139,7 @@ function tickWear(dt, elapsed) {
     const A = wearAnchorUpdate(p);
     if (!A) return;
     const W = T.wear[p.id] || {}, H = T.head[p.id] || [];
-    const sig = JSON.stringify([W, H]);
+    const sig = JSON.stringify([W, H]) + (W.tee && typeof patternById === 'function' ? (patternById(String(W.tee).slice(2)) || {}).px || '' : '');
     if (WEARS.sig[p.id] !== sig) { WEARS.sig[p.id] = sig; wearRebuild(p, A, W, H); }
     // 날개 파닥
     (WEARS.built[p.id] || []).forEach((m) => m.traverse((o) => { if (o.userData.flap) o.rotation.y = o.userData.flap * (-0.4 + Math.sin(elapsed * 4) * 0.15); }));
@@ -169,6 +170,10 @@ function wearRebuild(p, A, W, H) {
   if (W.face && WEAR[W.face]) { add(wearMesh(W.face), A.group, 0, eyeY, eyeZ); faceTaken = true; }
   if (W.neck && WEAR[W.neck]) add(wearMesh(W.neck), A.body, 0, 0.72, 0);
   if (W.back && WEAR[W.back]) add(wearMesh(W.back), A.body, 0, 0.62, -0.3);
+  if (W.tee && String(W.tee).startsWith('p:')) { // 도안 티: 가슴에 프린트
+    const tex = patternTexture(W.tee.slice(2));
+    if (tex) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.5 })); add(m, A.body, 0, TEE_POS[kind][0], TEE_POS[kind][1]); }
+  }
   H.forEach((k, i) => {
     const D = HEAD_PROPS[k]; if (!D) return;
     if (D.face) { add(wearMesh(k), A.group, 0, eyeY, eyeZ + (faceTaken ? 0.04 : 0)); faceTaken = true; return; }
@@ -268,6 +273,19 @@ function renderWardrobe() {
   const grid = document.createElement('div'); grid.className = 'wear-grid';
   // 벗기
   { const b = document.createElement('button'); b.type = 'button'; b.className = 'wear-card' + (!W[WEARS.tab] ? ' on' : ''); b.innerHTML = '<div class="wear-ico">🚫</div><div class="wear-nm">안 입기</div>'; b.onclick = () => wearOp(pid, 'equip', WEARS.tab, ''); grid.appendChild(b); }
+  if (WEARS.tab === 'tee') { // 내 도안을 가슴에 프린트 (systems/patterns.js)
+    patternsArr().forEach((P) => {
+      const id = 'p:' + P.id, on = W.tee === id;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wear-card' + (on ? ' on' : '');
+      const im = patCanvas(P.px, 40); im.className = 'pat-mini';
+      b.appendChild(im); b.insertAdjacentHTML('beforeend', `<div class="wear-nm">${P.n.replace(/[<>&]/g, '')}</div><div class="wear-pr">${on ? '입는 중' : '입기'}</div>`);
+      b.onclick = () => wearOp(pid, 'equip', 'tee', id);
+      grid.appendChild(b);
+    });
+    body.appendChild(grid);
+    if (!patternsArr().length) { const h = document.createElement('div'); h.className = 'cook-more'; h.textContent = '메뉴 → 🎨 도안에서 그림을 그리면 여기서 입을 수 있어요'; body.appendChild(h); }
+    return;
+  }
   Object.keys(WEAR).filter((id) => WEAR[id].slot === WEARS.tab).forEach((id) => {
     const D = WEAR[id], has = !!own[id], on = W[D.slot] === id, avail = wearAvail(id);
     if (!has && !avail) return;
@@ -293,7 +311,7 @@ function wearOp(pid, op, slot, id) {
     netToastFor(pid, `${D.icon} ${D.name}을(를) 샀어요!`);
     updateHUD();
   } else if (op === 'equip') {
-    if (id && !T.own[pid][id]) return;
+    if (id && !String(id).startsWith('p:') && !T.own[pid][id]) return;
     T.wear[pid][slot] = id || '';
     if (!id) delete T.wear[pid][slot];
     SFX.ui();

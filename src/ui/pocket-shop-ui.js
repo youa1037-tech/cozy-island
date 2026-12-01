@@ -364,13 +364,13 @@ function renderSubBar() {
     withPid(2, () => renderHoldingPill(document.getElementById('holding-ico-2'), document.getElementById('holding-name-2')));
   }
   const rot = document.getElementById('touch-rot');
-  if (rot) rot.style.display = state.pdata[LP].tool === 'decor' ? '' : 'none';
+  if (rot) rot.style.display = state.pdata[LP].tool === 'decor' || state.pdata[LP].tool === 'path' ? '' : 'none';
 }
 function renderHoldingPill(ico, nm) {
   if (!ico || !nm) return;
   let icon = '✋', name = '빈손', sub = '';
   const tool = TOOL_ITEMS.find((t) => t.id === state.tool);
-  if (tool) { icon = tool.icon; name = tool.name; }
+  if (tool) { icon = tool.icon; name = tool.id === 'path' && typeof pathTypeLabel === 'function' ? pathTypeLabel(pathSel(ACTIVE_PID)) : tool.name; }
   else if (state.tool === 'seed') {
     const c = CROPS[state.selectedSeed];
     icon = c.icon; name = c.name + ' 씨앗'; sub = `×${state.inventory.seeds[c.id] || 0}`;
@@ -380,6 +380,8 @@ function renderHoldingPill(ico, nm) {
   } else if (state.tool === 'sapling' && SAPLINGS[state.selectedSapling]) {
     const S = SAPLINGS[state.selectedSapling], it = state.inventory.harvest[S.id];
     icon = S.icon; name = S.name; sub = `×${it ? it.count : 0}`;
+  } else if (state.tool === 'path' && typeof pathTypeLabel === 'function') {
+    icon = '🛤️'; name = pathTypeLabel(pathSel(ACTIVE_PID));
   } else if (state.tool === 'decor') {
     const f = FURNITURE_CATALOG[state.selectedFurniture];
     icon = state.leafFurnitureMode ? '🍃' : getFurnitureIcon(f.id); name = f.name; sub = `×${state.inventory.furniture[f.id] || 0}`;

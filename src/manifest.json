@@ -70,6 +70,8 @@
   "systems/duo-play.js",
   "systems/pranks.js",
   "systems/wear.js",
+  "world/paths.js",
+  "systems/patterns.js",
   "online/net.js",
   "core/bootstrap.js"
 ]

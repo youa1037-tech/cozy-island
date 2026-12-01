@@ -66,7 +66,7 @@ function tickTouchUI() {
   const tc = document.getElementById('touch-controls');
   if (!tc || !tc.classList.contains('show')) return;
   const rot = document.getElementById('touch-rot');
-  const show = state.tool === 'decor';
+  const show = state.tool === 'decor' || state.tool === 'path'; // 가구 회전 · 길 종류
   if (rot.hidden === show) rot.hidden = !show;
   const pr = document.getElementById('action-prompt');
   const act = document.getElementById('touch-act');

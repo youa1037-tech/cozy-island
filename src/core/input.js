@@ -31,7 +31,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal(); closeCookModal(); closeAlbumModal(); closeWardrobe(); closeHeadPicker();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal(); closeCookModal(); closeAlbumModal(); closeWardrobe(); closeHeadPicker(); closePatternEditor();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -64,6 +64,7 @@ function bindControls() {
     if (k === 'n') { openGoalsModal(); return; } // 섬 수첩
     if (k === 'g' && players[LP - 1] && players[LP - 1].sit && players[LP - 1].sit.desk) { openDeskModal(); return; }
     if (k === 'm' && state.miniView) { setMiniView(false); return; }
+    if (k === 'r' && state.pdata[LP].tool === 'path') { pathCycle(LP); return; } // 길 종류 (world/paths.js)
     if (k === 'r') {
       state.decorRotation = (state.decorRotation + Math.PI / 2) % (Math.PI * 2);
       SFX.ui();
@@ -309,6 +310,7 @@ function bindControls() {
   document.getElementById('touch-social').addEventListener('click', () => openSocialMenu(isOnline() ? LOCAL_PID : 1));
   document.getElementById('touch-rot').addEventListener('click', () => {
     ACTIVE_PID = isOnline() ? LOCAL_PID : 1;
+    if (state.tool === 'path') { pathCycle(ACTIVE_PID); return; } // 길 종류 바꾸기
     state.decorRotation = (state.decorRotation + Math.PI / 2) % (Math.PI * 2);
     SFX.ui();
   });
