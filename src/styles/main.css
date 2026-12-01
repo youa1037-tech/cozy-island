@@ -893,3 +893,13 @@
   .sky-label { position: fixed; left: 0; top: 0; z-index: 21; display: none; pointer-events: none; color: #d8e4ff; font-size: 12px; font-weight: 800;
     text-shadow: 0 1px 3px rgba(0,0,0,.7); white-space: nowrap; }
   body.mini-view #sky-panel { display: none !important; }
+
+/* [UI 정리] 터치 기기: 키보드 안내 숨김 */
+body.touch .kbd, body.touch .ta-key { display: none !important; }
+body.touch #action-prompt { padding-left: 16px; }
+body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 못 하니 숨김 (온라인으로) */
+.set-test { margin-top: 12px; border-top: 1px dashed #e3d6bf; padding-top: 6px; }
+.set-test > summary { cursor: pointer; font-weight: 800; color: #9a8a74; font-size: 12px; list-style: none; padding: 4px 0; }
+.set-test > summary::-webkit-details-marker { display: none; }
+.set-test > summary::after { content: ' ▾'; }
+.set-test[open] > summary::after { content: ' ▴'; }

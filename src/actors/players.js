@@ -50,8 +50,10 @@ function showToast(msg) {
   const wrap = document.getElementById('toast-wrap');
   const el = document.createElement('div');
   el.className = 'toast';
+  if (document.body.classList.contains('touch')) msg = String(msg).replace(/\s*\((?:[A-Z]|Enter|Space|Esc)\)/g, '').replace(/E로\s*/g, ''); // 폰엔 키보드가 없음
   el.textContent = msg;
   wrap.appendChild(el);
+  while (wrap.children.length > 2) wrap.firstChild.remove(); // 한꺼번에 쌓이지 않게
   setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; }, 2100);
   setTimeout(() => el.remove(), 2400);
 }

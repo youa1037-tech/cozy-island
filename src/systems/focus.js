@@ -506,7 +506,7 @@ function todoListEl(limit, withDelete) {
   const list = limit ? FOCUS.todos.filter((t) => !t.done).slice(0, limit) : FOCUS.todos;
   if (!list.length) {
     const li = document.createElement('li'); li.className = 'empty';
-    li.textContent = limit ? '남은 할 일이 없어요 ✨' : '할 일을 적어 두면 미니 뷰에도 보여요';
+    li.textContent = limit ? '남은 할 일이 없어요 ✨' : '할 일이 없어요';
     ul.appendChild(li);
   }
   list.forEach((t) => {
@@ -577,7 +577,7 @@ function renderFocusUI() {
       how.appendChild(lab);
     }
     const hint = document.createElement('div'); hint.className = 'focus-hint';
-    hint.textContent = `집중 1분마다 ${FOCUS_BELLS_PER_MIN}벨 · 한 번 끝낼 때마다 희귀 씨앗이나 한정 가구가 나올 수 있어요 (4번째마다 한정 가구)`;
+    hint.textContent = `1분에 ${FOCUS_BELLS_PER_MIN}벨 · 끝내면 깜짝 선물`;
     how.appendChild(hint);
   }
   // 할 일
@@ -598,14 +598,13 @@ function renderFocusUI() {
   r3.appendChild(focusBtn('🪟 미니 뷰로 보기', 'primary', () => { closeFocusModal(); setMiniView(true); }));
   deco.appendChild(r3);
   const hint2 = document.createElement('div'); hint2.className = 'focus-hint';
-  hint2.textContent = '그림(GIF도 움직여요)은 집 안 액자와 작업할 때 노트북 화면에 나와요. 할 일과 그림은 이 기기에만 저장돼요.';
-  deco.appendChild(hint2);
+  void hint2; // 설명은 뺌 (버튼만으로 충분)
   // 기록
   const st = (state.focusStats || {})[pid];
   if (st) {
     const rec = sec('기록');
     const d = document.createElement('div'); d.className = 'focus-hint';
-    d.textContent = `오늘 ${st.day === state.day ? st.today : 0}번 · 모두 ${st.sessions}번 · 총 ${st.minutes.toLocaleString()}분 집중했어요`;
+    d.textContent = `오늘 ${st.day === state.day ? st.today : 0}번 · 총 ${st.minutes.toLocaleString()}분`;
     rec.appendChild(d);
   }
 }

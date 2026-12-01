@@ -270,7 +270,7 @@ function enterMuseum() {
   document.getElementById('minimap-card').classList.add('collapsed');
   const cnt = Object.keys(state.museumDonations).length;
   document.getElementById('museum-progress-chip').textContent = `🏛️ 기증 ${cnt}/${MUSEUM_CATALOG.length}`;
-  document.getElementById('acre-display').textContent = '마을 박물관';
+  document.getElementById('acre-display').textContent = '🏛️ 박물관';
   _lastAcreText = '';
   SFX.ui();
   showToast('🏛️ 마을 박물관에 오신 걸 환영합니다! 안내 데스크에서 물고기·화석·작물을 기증하세요.');

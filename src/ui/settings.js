@@ -8,7 +8,7 @@
 //  - 볼륨은 이 기기에 저장 (cozy-settings)
 // ============================================================================
 const SETTINGS_KEY = 'cozy-settings';
-const MOVED_MENU_BTNS = ['btn-time', 'btn-nextday', 'btn-curve', 'btn-season', 'btn-scenery', 'btn-grass', 'btn-retro', 'btn-sound', 'btn-touch', 'btn-map-toggle', 'btn-leaf-mode'];
+const MOVED_MENU_BTNS = ['btn-save-backup', 'btn-reset-save', 'btn-time', 'btn-nextday', 'btn-curve', 'btn-season', 'btn-scenery', 'btn-grass', 'btn-retro', 'btn-sound', 'btn-touch', 'btn-map-toggle', 'btn-leaf-mode'];
 
 function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } }
 function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {} }
@@ -29,8 +29,9 @@ function renderSettings() {
   const body = document.getElementById('settings-body');
   if (!body) return;
   body.innerHTML = '';
-  const sec = (title) => { const h = document.createElement('div'); h.className = 'set-sec'; h.textContent = title; body.appendChild(h); };
-  const row = (label, ctl) => { const r = document.createElement('div'); r.className = 'set-row'; const l = document.createElement('span'); l.textContent = label; r.append(l, ctl); body.appendChild(r); };
+  let host = body; // 시험용 묶음 안에 넣을 땐 host를 바꿈
+  const sec = (title) => { const h = document.createElement('div'); h.className = 'set-sec'; h.textContent = title; host.appendChild(h); };
+  const row = (label, ctl) => { const r = document.createElement('div'); r.className = 'set-row'; const l = document.createElement('span'); l.textContent = label; r.append(l, ctl); host.appendChild(r); };
   const btn = (text, fn, on) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'focus-btn' + (on ? ' on' : ''); b.textContent = text; b.addEventListener('click', fn); return b; };
   const slider = (kind) => {
     const wrap = document.createElement('span'); wrap.className = 'set-slider';
@@ -44,15 +45,15 @@ function renderSettings() {
 
   sec('🔊 소리');
   row('효과음', slider('sfx'));
-  row('음악 (턴테이블)', slider('music'));
+  row('음악', slider('music'));
   row('전체 소리', btn(SFX.isMuted() ? '🔇 꺼짐' : '🔊 켜짐', () => pressMoved('btn-sound'), !SFX.isMuted()));
 
   sec('🖼️ 화면');
   row('화면 느낌', seg([['hd', '포근'], ['retro', '레트로'], ['ds', 'DS']], state.renderMode, (m) => { setRenderMode(m); SFX.ui(); }));
-  row('외곽선 (레트로)', btn(OUTLINE.on ? '✏️ 켜짐' : '꺼짐', () => { setOutline(!OUTLINE.on); SFX.ui(); setTimeout(renderSettings, 30); }, OUTLINE.on));
+  row('외곽선', btn(OUTLINE.on ? '✏️ 켜짐' : '꺼짐', () => { setOutline(!OUTLINE.on); SFX.ui(); setTimeout(renderSettings, 30); }, OUTLINE.on));
   row('지평선', btn(state.curveWorld ? '🌍 둥글게' : '평평하게', () => pressMoved('btn-curve'), state.curveWorld));
   const mapHidden = document.getElementById('minimap-card').classList.contains('collapsed');
-  row('절전 모드 (30프레임)', btn(PERF_FPS.saver ? '🔋 켜짐' : '꺼짐', () => { setSaver(!PERF_FPS.saver); SFX.ui(); setTimeout(renderSettings, 30); }, PERF_FPS.saver));
+  row('절전 모드', btn(PERF_FPS.saver ? '🔋 켜짐' : '꺼짐', () => { setSaver(!PERF_FPS.saver); SFX.ui(); setTimeout(renderSettings, 30); }, PERF_FPS.saver));
   row('실내 조명', seg([['bright', '밝게'], ['normal', '보통'], ['mood', '무드']], INDOOR.mode, (v) => { setIndoorMode(v); SFX.ui(); }));
   row('미니맵', btn(mapHidden ? '숨김' : '🗺️ 보임', () => pressMoved('btn-map-toggle'), !mapHidden));
   row('책상에 앉으면', btn(DESK.cam ? '🎥 책상 시점' : '그대로', () => { toggleDeskCam(); setTimeout(renderSettings, 30); }, DESK.cam));
@@ -67,14 +68,21 @@ function renderSettings() {
   row('잔디 무늬', btn(movedLabel('btn-grass') || '바꾸기', () => pressMoved('btn-grass'), false));
 
   const T = TIME_MODES[state.timeIndex];
-  sec('📅 날짜 (시험용 · 현실 기념일 행사)');
+  sec('🕰️ 섬 시간');
+  row(`낮→노을→밤 자동${DAYCLK.speed !== 'off' ? ' · ' + dayClockLeftText() : ''}`, seg([['off', '끔'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], DAYCLK.speed, (v) => { setDaySpeed(v); SFX.ui(); }));
+
+  sec('💾 저장');
+  row('저장', (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('백업', () => pressMoved('btn-save-backup')), btn('🗑️ 초기화', () => pressMoved('btn-reset-save'))); return w; })());
+
+  // 시험용은 접어 둠
+  const det = document.createElement('details'); det.className = 'set-test'; det.open = !!SET_TEST.open;
+  det.addEventListener('toggle', () => { SET_TEST.open = det.open; });
+  const sm = document.createElement('summary'); sm.textContent = '🧪 시험용'; det.appendChild(sm);
+  body.appendChild(det); host = det;
   eventsSettingsRow(row, btn);
-  sec('🕰️ 섬 시간 흐름');
-  row(`켜 두면 낮 → 노을 → 밤 · ${dayClockLeftText()}`, seg([['off', '끔'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], DAYCLK.speed, (v) => { setDaySpeed(v); SFX.ui(); }));
-  row('', (() => { const s = document.createElement('span'); s.className = 'set-note'; s.textContent = '느리게: 낮 60분·노을 20분 / 보통: 30분·10분 / 빠르게: 10분·4분 · 밤은 자면 끝나요'; return s; })());
-  sec('⏰ 섬 시간 (시험용)');
-  row(`지금: ${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대 바꾸기', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
+  row(`${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
 }
+const SET_TEST = { open: false };
 
 function bindSettingsUI() {
   buildTopStack();

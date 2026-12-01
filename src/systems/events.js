@@ -24,7 +24,7 @@ const EVENTS = [
   {
     id: 'xmas_season', kind: 'real', icon: '🎄', title: '크리스마스 시즌',
     when: (c) => c.m === 12 && c.d <= 26, announce: 0,
-    note: '광장에 큰 트리가 섰어요 · E로 꼭대기 별 켜기',
+    note: '광장에 큰 트리가 섰어요',
     props: ['plaza_tree'],
   },
   {

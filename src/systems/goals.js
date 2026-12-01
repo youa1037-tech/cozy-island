@@ -186,7 +186,7 @@ function renderGoalsUI() {
       const v = Math.min(g.n, g.m()), done = !!G.done[g.id];
       const rw = g.r.f ? `${FURNITURE_CATALOG[g.r.f].icon} ${FURNITURE_CATALOG[g.r.f].name}` : `💰${g.r.b.toLocaleString()}벨`;
       const prog = g.n >= 1000 ? `${Math.floor(v).toLocaleString()}/${g.n.toLocaleString()}` : `${Math.floor(v)}/${g.n}`;
-      h += `<div class="gl-goal${done ? ' done' : ''}"><span class="gl-ic">${done ? '✅' : g.icon}</span><span class="gl-t">${esc(g.t)}<small>보상 ${rw} (둘 다)</small></span><span class="gl-p">${done ? `${G.done[g.id]}일차` : prog}<i><b style="width:${(v / g.n) * 100}%"></b></i></span></div>`;
+      h += `<div class="gl-goal${done ? ' done' : ''}"><span class="gl-ic">${done ? '✅' : g.icon}</span><span class="gl-t">${esc(g.t)}<small>${rw}</small></span><span class="gl-p">${done ? `${G.done[g.id]}일차` : prog}<i><b style="width:${(v / g.n) * 100}%"></b></i></span></div>`;
     });
     h += '</div>';
   });

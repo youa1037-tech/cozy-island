@@ -214,7 +214,7 @@ function renderHouseInteriorFurniture(houseKey) {
     expBtn.disabled = true;
   }
   document.getElementById('hra-score').textContent = `⭐ ${computeInteriorScore(h)}점`;
-  document.getElementById('acre-display').textContent = `${houseKey} 집 (${HOUSE_LEVELS[curLvl - 1].name})`;
+  document.getElementById('acre-display').textContent = `🏠 ${houseKey} 집`;
 
   h.furniture.forEach((item) => {
     const mesh = buildFurnitureMesh(item.type);
@@ -249,7 +249,7 @@ function enterHouse(houseKey) {
   }
   document.getElementById('indoor-bar').classList.add('show');
   document.getElementById('minimap-card').classList.add('collapsed');
-  document.getElementById('acre-display').textContent = `${houseKey} 집 실내`;
+  document.getElementById('acre-display').textContent = `🏠 ${houseKey} 집`;
   _lastAcreText = '';
   SFX.ui();
   showToast(`🏠 ${houseKey} 집에 들어왔습니다! 주머니(🎒)에서 가구를 꺼내 꾸며 보세요.`);

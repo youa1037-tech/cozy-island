@@ -81,7 +81,7 @@ function getContextPrompt(p) {
 
   if (isRipe(plot)) return `${CROPS[plot.cropId].name} 수확하기`;
   if (plot && plot.dead) return '시든 작물 치우기';
-  if (state.tool === 'hoe') return plot && !plot.cropId ? '밭 덮기 (되돌리기)' : plot ? '작물이 있는 밭이에요' : '밭 갈기';
+  if (state.tool === 'hoe') return plot && !plot.cropId ? '밭 덮기 (되돌리기)' : plot ? '' : '밭 갈기';
   if (state.tool === 'seed') return inSeason(state.selectedSeed, state.day) ? `${CROPS[state.selectedSeed].name} 씨앗 심기` : `${CROPS[state.selectedSeed].name}: ${seasonsText(CROPS[state.selectedSeed])}에 심어요`;
   if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) return `${FERTILIZERS[state.selectedFert].name} 뿌리기`;
   if (state.tool === 'water') {

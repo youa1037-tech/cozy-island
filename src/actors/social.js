@@ -377,7 +377,7 @@ function renderSocialMenu(pid) {
   el.querySelectorAll('.sm-item').forEach((n) => n.addEventListener('click', (ev) => { ev.stopPropagation(); m.idx = +n.dataset.i; runSocial(pid); }));
 }
 function openSocialMenu(pid) {
-  if (!bothActive()) { showToast('👥 2인용 모드에서 쓸 수 있어요 (메뉴 → 1인용 모드 버튼)'); return; }
+  if (!bothActive()) { showToast('👥 둘이 있을 때 쓸 수 있어요'); return; }
   if (social.req && social.req.to === pid) { declineRequest(); return; }
   if (social.menu[pid]) { social.menu[pid] = null; renderSocialMenu(pid); return; }
   const p = pl(pid);
@@ -857,7 +857,7 @@ function startGame(duo) {
     updateHUD(); renderSubBar(); updateBondHUD();
     cover.classList.remove('on');
     setTimeout(() => {
-      showToast(title.loaded ? '💾 다시 오신 걸 환영해요!' : '🌿 포근한 섬 마을에 오신 걸 환영해요!');
+      if (!title.loaded) showToast('🌿 포근한 섬 마을에 오신 걸 환영해요!');
       if (duo) setTimeout(() => showToast('👥 1P: WASD·E·F(소셜)·B  /  2P: 방향키·Enter·/(소셜)·.(주머니)'), 900);
       const wt = weatherMorningText(state.day);
       if (wt) setTimeout(() => showToast(wt), duo ? 2200 : 1300);

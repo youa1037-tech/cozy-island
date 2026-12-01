@@ -210,7 +210,7 @@ function bindControls() {
     }
     updateHUD(); renderSubBar(); updateBondHUD();
     e.currentTarget.classList.toggle('active', state.coop);
-    e.currentTarget.textContent = state.coop ? '👥 2인용 협동 ON' : '👥 1인용 모드';
+    e.currentTarget.textContent = state.coop ? '👤 혼자 하기' : '👥 둘이 하기 (한 키보드)';
     SFX.ui();
     showToast(state.coop ? '2P 합류! 1P: WASD·E·F(소셜)·B / 2P: 방향키·Enter·/(소셜)·.(주머니)' : '1인용 모드로 전환했습니다.');
   });
@@ -309,6 +309,7 @@ function bindControls() {
   setupTouchJoy(); // 모바일 스틱 (ui/touch-joy.js)
   if ('ontouchstart' in window && window.innerWidth <= 820) {
     document.getElementById('touch-controls').classList.add('show');
+    document.body.classList.add('touch'); // 키 안내(E·B·N…) 숨김
     document.getElementById('btn-touch').classList.add('active');
   }
 }
