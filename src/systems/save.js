@@ -181,6 +181,7 @@ function applySaveData(data) {
     }
     if (typeof treeFieldSync === 'function' && TF.ready) treeFieldSync();
     if (typeof seedBeachFurniture === 'function') seedBeachFurniture(); // 옛 저장: 해변 소품을 가구로 (systems/beach-deco.js)
+    if (typeof seedWildFlowers === 'function') seedWildFlowers(); // 옛 저장: 들꽃을 꽃 시스템으로 (systems/flowers.js)
     return true;
   } catch (e) {
     return false;

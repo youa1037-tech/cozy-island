@@ -86,7 +86,7 @@ function flowerPrompt(p) {
     if (tool === 'water') return waterLeft(p) > 0 ? `💧 ${b.g === 2 ? nm : FLOWER_SP[b.s].name}에 물 주기 (💧${waterLeft(p)}/${WATER_MAX})` : '';
     if (tool === 'fert' && FERTILIZERS[state.selectedFert]) return b.f ? '' : `🌸 꽃에 비료 뿌리기 (교배 +10%)`;
     if (tool === 'hoe') return `⛏️ ${b.g === 0 ? '새싹' : nm} 파내기`;
-    if (tool === 'none' || tool === 'flower') return b.g === 2 ? `${FLOWER_SP[b.s].icon} ${nm} 꺾기` : b.g === 1 ? `🌱 ${FLOWER_SP[b.s].name} 봉오리 · 내일 펴요` : `🌱 ${FLOWER_SP[b.s].name} 새싹 · 모레 펴요`;
+    if (tool === 'none' || tool === 'flower') return b.g === 2 ? `${FLOWER_SP[b.s].icon} ${nm} 뽑기` : `🌱 ${FLOWER_SP[b.s].name} ${b.g === 1 ? '봉오리' : '새싹'} 뽑기`;
     return '';
   }
   if (tool === 'flower') {
@@ -142,12 +142,11 @@ function flowerTry(p) {
       return true;
     }
     if (tool === 'none' || tool === 'flower') {
-      if (b.g < 2) { showToast(b.g === 1 ? `🌱 ${FLOWER_SP[b.s].name} 봉오리예요. 내일 피어요` : `🌱 ${FLOWER_SP[b.s].name} 새싹이에요. 모레 피어요`); return true; }
       delete B[k];
-      flowerAddItem(b.s, b.c, false);
+      flowerAddItem(b.s, b.c, b.g < 2); // 덜 자란 건 씨앗으로
       p.swingTimer = 0.24; SFX.pickup();
       spawnBurst(C.x, gy + 0.4, C.z, FLOWER_COL[b.c].h, 8);
-      showToast(`${FLOWER_SP[b.s].icon} ${flowerName(b.s, b.c)}을(를) 꺾었어요`);
+      showToast(b.g < 2 ? `🌱 ${FLOWER_SP[b.s].name} 새싹을 뽑았어요` : `${FLOWER_SP[b.s].icon} ${flowerName(b.s, b.c)}을(를) 뽑았어요`);
       renderSubBar(); flowerDirty(); saveGame();
       return true;
     }
@@ -414,3 +413,34 @@ function renderFlowerDex(body) {
   body.appendChild(grid);
 }
 function flowerItemIcon(id) { const it = flowerParseItem(id); return it ? FLOWER_SP[it.sp].icon : '🌸'; }
+
+// ---------------------------------------------------------------- 섬에 원래 피어 있던 들꽃 → 꽃 시스템의 꽃으로 (한 번만, 방장)
+// 색에 맞춰 종류를 정함: 분홍·주황 → 코스모스 · 노랑·파랑 → 팬지 · 하양 → 튤립
+function seedWildFlowers() {
+  if (typeof isGuest === 'function' && isGuest()) return;
+  if (!state.toys || typeof state.toys !== 'object') state.toys = {};
+  if (state.toys.fbWild) return;
+  state.toys.fbWild = 1;
+  const B = flowerBeds();
+  const pick = (hex) => {
+    const c = new THREE.Color(hex), r = c.r, g = c.g, b = c.b;
+    if (b > r && b > 0.8) return ['pansy', 'blue'];
+    if (r > 0.95 && g > 0.95 && b > 0.95) return ['tulip', 'white'];
+    if (r > 0.95 && g > 0.85 && b < 0.75) return ['pansy', 'yellow'];
+    if (r > 0.95 && g < 0.75 && b < 0.55) return ['cosmos', 'orange'];
+    return ['cosmos', 'pink'];
+  };
+  const src = FLOWER_SEEDS_SPOTS.concat((state.daily && state.daily.flowers) || []);
+  src.forEach((f) => {
+    const x = Math.round(f.x), z = Math.round(f.z), k = flowerKey(x, z);
+    if (B[k] || isWater(x, z) || isInRiver(x, z) || isInPond(x, z)) return;
+    let plot = false;
+    state.plots.forEach((pl) => { if (Math.abs(pl.gx * TILE_SIZE - x) <= 1 && Math.abs(pl.gz * TILE_SIZE - z) <= 1) plot = true; });
+    if (plot) return;
+    const [sp, c] = pick(f.c !== undefined ? f.c : 0xff9ec4);
+    B[k] = { s: sp, c, g: 2, o: 0, w: [], f: 0, d: state.day };
+    flowerRecord(sp, c, [], false);
+  });
+  if (state.daily) state.daily.flowers = []; // 예전 들꽃(꺾기만 되던 것)은 정리
+  flowerDirty();
+}

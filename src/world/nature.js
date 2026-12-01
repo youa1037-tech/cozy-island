@@ -103,27 +103,7 @@ function buildElevatedTree(x, z, y, type) {
 }
 
 function buildFlower(x, z, color) {
-  FLOWER_SEEDS_SPOTS.push({ x, z, c: color });
-  const g = new THREE.Group();
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.03, 0.34, 5), makeMat(0x3d9946));
-  stem.position.y = 0.17;
-  const center = new THREE.Mesh(new THREE.SphereGeometry(0.1, 5, 3), makeMat(0xffe14d));
-  center.position.y = 0.36;
-  const pMat = makeMat(color);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const petal = new THREE.Mesh(new THREE.SphereGeometry(0.11, 5, 3), pMat);
-    petal.scale.set(.82, .42, 1.26);petal.rotation.y=Math.PI*.5-a;
-    petal.position.set(Math.cos(a) * 0.13, 0.35, Math.sin(a) * 0.13);
-    g.add(petal);
-  }
-  for(const side of [-1,1]){
-    const leaf=sceneryMesh(g,new THREE.SphereGeometry(.1,7,4),makeMat(0x5c8852),side*.055,.19,0);
-    leaf.scale.set(.59,1.3,.36);leaf.rotation.z=-side*.75;
-  }
-  g.add(stem, center);
-  g.position.set(x, groundHeightAt(x, z), z);
-  scene.add(g);
+  FLOWER_SEEDS_SPOTS.push({ x, z, c: color }); // 모양은 꽃 시스템이 그림 → 뽑고 다시 심을 수 있음 (systems/flowers.js)
 }
 
 function buildGrassTuft(x, z) {

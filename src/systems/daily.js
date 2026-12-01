@@ -147,6 +147,7 @@ function growWeeds(n, day) {
 }
 
 function spreadFlowers(n, day) {
+  return; // 들꽃은 이제 꽃 시스템의 꽃 (systems/flowers.js) — 같은 꽃끼리 붙어 있으면 교배로 늘어남
   const d = state.daily, rnd = dayRand(day, 23);
   const sources = FLOWER_SEEDS_SPOTS.concat(d.flowers);
   let tries = 0;
