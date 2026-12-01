@@ -6492,8 +6492,8 @@ function sculptTree(type) {
   if(type==='cedar'){
     [[1.7,1.96,1.13],[1.39,1.84,2.09],[1.02,1.7,2.98],[.63,1.25,3.84]].forEach(([r,h,y],i)=>{
       const phase=.37+i*2.35;
-      sceneryMesh(g,tierGeometry(r,h,phase,false),forestSurface('needles',[0x547c68,0x638c70,0x729c7a,0x81a481][i],'cedar-scales',[0xafd2ad,0xb6d9af,0xc3e0aa,0xd1e5a9][i],3),0,y,0);
-      const needles=forestSurface('spruce',i%2?0xa9b99b:0x93ad97,'cedar-fan',i%2?0xfff4ca:0xebf1d0);
+      sceneryMesh(g,tierGeometry(r,h,phase,false),forestSurface('needles',[0x547c68,0x638c70,0x729c7a,0x81a481][i],'cedar-scales',[0x8dbb8e,0x96c290,0xa2ca8d,0xafd28d][i],3),0,y,0);
+      const needles=forestSurface('spruce',i%2?0xa9b99b:0x93ad97,'cedar-fan',i%2?0xc8d99c:0xb4cd98); // 밝은 노랑을 눌러 자글자글함 줄임
       needles.alphaTest=.46; needles.side=THREE.DoubleSide;
       sceneryMesh(g,needleFringe(r,h,phase),needles,0,y-.06,0);
       sceneryMesh(g,tierGeometry(r*1.018,h,phase,true),snowSurface(),0,y+.13,0);
@@ -9026,8 +9026,12 @@ function getCrownMats(type) {
 }
 function tintCrownMats(type, s) {
   if (type === 'tuft') { treeCrownMats.tuft.forEach((m) => { m.color.setStyle(s.grassDark); m.color.offsetHSL(0, 0.04, -0.07); }); return; }
-  const base = s.id === 'winter' ? 0x638b78 : s.id === 'autumn' ? (type==='fruit'?0xe4bd77:0xf2a66f) : (type==='fruit'?0xe4eda6:0xc7e1a4);
-  treeCrownMats[type].forEach((m, i) => { if(type==='broad' || type==='fruit')m.map=landscapeTexture(s.id==='winter'?'leaves':'cedar-scales',2,1); m.color.setHex(base); m.color.offsetHSL(0, 0, i * 0.045 - 0.02); });
+  // 칠하는 색이 너무 밝으면 텍스처의 노란 줄무늬가 그대로 튀어 자글자글해 보임 → 진한 초록으로 눌러 줌
+  const base = s.id === 'winter' ? 0x638b78 : s.id === 'autumn' ? (type==='fruit'?0xd9ad6a:0xe0955e)
+    : s.id === 'summer' ? (type==='fruit'?0xa2d679:type==='cedar'?0x86b47a:0x90cc6e)
+    : (type==='fruit'?0xb8e488:type==='cedar'?0x96c281:0xa6dd7e);
+  // 활엽수·과일나무는 사계절 내내 '나뭇잎' 텍스처 (침엽수 비늘 텍스처를 쓰면 생선 비늘처럼 보임)
+  treeCrownMats[type].forEach((m, i) => { if(type==='broad' || type==='fruit')m.map=landscapeTexture('leaves',2,1); m.color.setHex(base); m.color.offsetHSL(0, 0, i * 0.045 - 0.02); });
 }
 
 function placeVillageTree(x,y,z,type){
