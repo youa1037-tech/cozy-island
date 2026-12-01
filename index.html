@@ -4386,6 +4386,15 @@
   .cat-card.unknown .cat-name { color: #a99a86; }
   .cat-ico { font-size: 24px; line-height: 1.2; }
   .cat-name { font-size: 11px; font-weight: 700; color: #6e5b47; word-break: keep-all; line-height: 1.25; }
+  #style-modal { background: rgba(0,0,0,0.08) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; align-items: flex-end; }
+  .spick-modal { max-width: 520px; margin-bottom: 10px; } /* 방이 보이게 아래쪽에 띄움 → 고르면서 바로 확인 */
+  #style-modal .spick-grid { max-height: 34vh; }
+  .spick-tabs { display: flex; gap: 6px; padding: 0 16px 8px; }
+  .spick-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 60vh; overflow-y: auto; }
+  .spick-card { background: #fffaf0; border: 2px solid #e8d8b8; border-radius: 14px; padding: 6px; cursor: pointer; text-align: center; font: inherit; }
+  .spick-card.on { border-color: #e6b85c; background: #fff2cc; box-shadow: 0 0 0 2px #ffd98a; }
+  .spick-sw { height: 64px; border-radius: 10px; background-size: 64px 64px; image-rendering: pixelated; border: 1px solid rgba(0,0,0,.08); }
+  .spick-name { font-size: 11.5px; font-weight: 800; color: #5a3d2b; margin-top: 5px; word-break: keep-all; }
   .dex-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
   .dex-tab { flex: 1; padding: 7px 10px; border-radius: 999px; border: 2px solid #e8d8b8; background: #fffaf0; font-weight: 800; color: #8a7358; cursor: pointer; }
   .dex-tab.on { background: #ffd98a; border-color: #e6b85c; color: #5a3d2b; }
@@ -15373,15 +15382,17 @@ function perfTick(dt) {
     cand.sort((a, b) => a.d - b.d);
     PERF.pick = cand.slice(0, PERF.pool.length);
   }
-  if (state.insideHouse) { if (PERF.cullT <= 0) { PERF.cullT = 0.5; perfCull(me); } return; } // 집 안에선 실내 조명이 씀
+  if (state.insideHouse) { if (PERF.cullT <= 0) { PERF.cullT = 0.5; perfCull(perfFocus(me)); } return; } // 집 안에선 실내 조명이 씀
   PERF.pool.forEach((P, i) => {
     const c = PERF.pick && PERF.pick[i];
     if (!c) { P.intensity = 0; return; }
     const L = c.v.L;
     P.position.set(c.x, c.y, c.z); P.color.copy(L.color); P.intensity = L.intensity; P.distance = L.distance; P.decay = L.decay;
   });
-  if (PERF.cullT <= 0) { PERF.cullT = 0.5; perfCull(me); }
+  if (PERF.cullT <= 0) { PERF.cullT = 0.5; perfCull(perfFocus(me)); }
 }
+// 숨기기 기준점: 카메라가 보는 곳 (집 안·박물관에선 그 방, 아니면 플레이어)
+function perfFocus(me) { const v = camTargetUniform.value; return isFinite(v.x) && (v.x || v.z) ? { x: v.x, z: v.z } : me; }
 function perfCull(me) {
   const lim = PERF.CULL * PERF.CULL;
   const list = scene.children.slice();
@@ -16316,6 +16327,71 @@ function tickTouchUI() {
   act.classList.toggle('ready', !!has);
 }
 
+// ---- src/ui/style-picker.js ----
+// ============================================================================
+// [벽지·바닥 고르기] 집 안 '🎨 벽지' / '🪵 바닥' 버튼 → 목록에서 골라 바로 바꾸기
+//  - 무늬 그림(작은 견본) 칸으로 보여 주고, 누르면 그 자리에서 바로 적용 (창을 닫지 않아도 방이 바뀜)
+//  - 위쪽 탭으로 벽지 ↔ 바닥 전환
+// ============================================================================
+const SPICK = { tab: 'wall' };
+function spickSwatch(style) {
+  try {
+    const t = getPatternTexture(style, 1);
+    const img = t && t.image;
+    if (img && img.toDataURL) return img.toDataURL();
+  } catch (e) {}
+  return null;
+}
+function openStylePicker(tab) {
+  if (!state.insideHouse) return;
+  SPICK.tab = tab || SPICK.tab;
+  let m = document.getElementById('style-modal');
+  if (!m) {
+    m = document.createElement('div');
+    m.className = 'modal-backdrop'; m.id = 'style-modal';
+    m.innerHTML = '<div class="modal spick-modal"><div class="modal-header"><h2>🏠 방 꾸미기</h2><button class="close-btn" type="button">✕</button></div><div class="spick-tabs"></div><div class="modal-body spick-grid" id="spick-grid"></div></div>';
+    document.body.appendChild(m);
+    m.querySelector('.close-btn').addEventListener('click', () => m.classList.remove('show'));
+    m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('show'); });
+  }
+  renderStylePicker();
+  m.classList.add('show');
+  SFX.ui();
+}
+function renderStylePicker() {
+  const m = document.getElementById('style-modal');
+  const h = state.houses[state.insideHouse];
+  if (!m || !h) return;
+  const tabs = m.querySelector('.spick-tabs');
+  tabs.innerHTML = '';
+  [['wall', '🎨 벽지'], ['floor', '🪵 바닥·카펫']].forEach(([k, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'dex-tab' + (SPICK.tab === k ? ' on' : ''); b.textContent = label;
+    b.onclick = () => { SPICK.tab = k; SFX.ui(); renderStylePicker(); };
+    tabs.appendChild(b);
+  });
+  const list = SPICK.tab === 'wall' ? WALL_STYLES : FLOOR_STYLES;
+  const cur = (SPICK.tab === 'wall' ? h.wallIdx : h.floorIdx) || 0;
+  const grid = document.getElementById('spick-grid');
+  grid.innerHTML = '';
+  list.forEach((st, i) => {
+    const c = document.createElement('button');
+    c.type = 'button'; c.className = 'spick-card' + (i === cur % list.length ? ' on' : '');
+    const sw = document.createElement('div'); sw.className = 'spick-sw';
+    const url = spickSwatch(st);
+    if (url) sw.style.backgroundImage = `url(${url})`; else sw.style.background = '#' + (st.color || 0xcccccc).toString(16).padStart(6, '0');
+    const nm = document.createElement('div'); nm.className = 'spick-name'; nm.textContent = st.name;
+    c.append(sw, nm);
+    c.onclick = () => {
+      if (SPICK.tab === 'wall') h.wallIdx = i; else h.floorIdx = i;
+      renderHouseInteriorFurniture(state.insideHouse);
+      SFX.ui(); saveGame();
+      renderStylePicker();
+    };
+    grid.appendChild(c);
+  });
+}
+
 // ---- src/ui/settings.js ----
 // ============================================================================
 // [설정 · 화면 정리] 
@@ -16699,17 +16775,11 @@ function bindControls() {
   document.getElementById('mail-modal').addEventListener('click', (e) => { if (e.target.id === 'mail-modal') closeMailModal(); });
   document.getElementById('btn-wall-style').addEventListener('click', () => {
     if (!state.insideHouse) return;
-    const h = state.houses[state.insideHouse];
-    h.wallIdx = (h.wallIdx + 1) % WALL_STYLES.length;
-    renderHouseInteriorFurniture(state.insideHouse);
-    SFX.ui(); saveGame();
+    openStylePicker('wall'); // 목록에서 고르기 (ui/style-picker.js)
   });
   document.getElementById('btn-floor-style').addEventListener('click', () => {
     if (!state.insideHouse) return;
-    const h = state.houses[state.insideHouse];
-    h.floorIdx = (h.floorIdx + 1) % FLOOR_STYLES.length;
-    renderHouseInteriorFurniture(state.insideHouse);
-    SFX.ui(); saveGame();
+    openStylePicker('floor'); // 목록에서 고르기 (ui/style-picker.js)
   });
   document.getElementById('btn-roof-style').addEventListener('click', () => {
     if (!state.insideHouse) return;
