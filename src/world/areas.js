@@ -226,45 +226,7 @@ function buildPlazaExtras() {
 }
 
 function buildBeachExtras() {
-  // 조수 웅덩이: 바위 테두리 + 얕은 물 + 불가사리
-  [[-24.6, 27.9, 0.0], [21.2, 28.0, 1.3]].forEach(([x, z, rot]) => {
-    const y = groundHeightAt(x, z);
-    const pool = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.05, 14), makeMat(0x7fd0e6, { transparent: true, opacity: 0.85 }));
-    pool.scale.set(1.25, 1, 0.85); pool.position.set(x, y + 0.03, z);
-    scene.add(pool);
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * Math.PI * 2 + rot;
-      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 + (k % 3) * 0.05, 0), makeMat(k % 2 ? 0x9c9a94 : 0xb3b0a8));
-      r.scale.set(1.2, 0.6, 1);
-      r.position.set(x + Math.cos(a) * 1.08, y + 0.08, z + Math.sin(a) * 0.76);
-      scene.add(r);
-    }
-    const star = buildStarfishMesh(0xff8a6a);
-    star.position.set(x + 0.25, y + 0.07, z - 0.1); star.rotation.y = rot;
-    scene.add(star);
-    circleColliders.push({ x, z, r: 1.0 });
-  });
-  // 모래성
-  {
-    const x = -9.2, z = 27.3, y = groundHeightAt(x, z);
-    const sand = makeMat(0xe6c98c), sand2 = makeMat(0xd9b977);
-    const g = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.7, 0.3, 8), sand);
-    base.position.y = 0.15; g.add(base);
-    [[-0.32, -0.2], [0.32, -0.2], [0, 0.3]].forEach(([ox, oz]) => {
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.42, 6), sand2);
-      t.position.set(ox, 0.5, oz); g.add(t);
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.22, 6), sand);
-      c.position.set(ox, 0.82, oz); g.add(c);
-    });
-    const flag = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.02), makeMat(0xff6f6f));
-    flag.position.set(0.1, 1.08, 0.3); g.add(flag);
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 3), makeMat(0x8a5a36));
-    stick.position.set(0, 1.02, 0.3); g.add(stick);
-    g.position.set(x, y, z);
-    scene.add(g);
-    circleColliders.push({ x, z, r: 0.7 });
-  }
+  // 조수 웅덩이·모래성은 가구로 바뀜 (systems/beach-deco.js)
   // 모래 위 불가사리 장식
   [[-14.4, 26.4, 0x9fd0ff], [9.8 + 3.6, 27.9, 0xffc46a], [31.2, 25.6, 0xff8a6a]].forEach(([x, z, c], i) => {
     const s = buildStarfishMesh(c);

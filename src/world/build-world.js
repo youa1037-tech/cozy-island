@@ -123,8 +123,7 @@ function buildWorld() {
 
   // 4. Wooden Beach Pier & Beach Umbrella Lounge
   buildPier(PIER.x, PIER.zStart, PIER.zEnd);
-  buildBeachUmbrella(17, 27.2);
-  buildBeachUmbrella(-17, 27.2);
+  // 파라솔·타월은 가구로 바뀜 (systems/beach-deco.js)
 
   // 5. ENCLOSED CLIFF BOUNDARIES (North, West, East)
   // [맵 다듬기] 절벽 본체·바위 돌출부·잔디 윗면을 각각 한 덩어리로 합쳐 3개 메시로 그린다.

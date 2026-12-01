@@ -35,6 +35,7 @@ window.onload = async () => {
     optimizeStaticWorld(preWorld);
     buildInteriorRoom();
     const loaded = loadGameSafe(); // 망가졌으면 하루 전 백업으로 (systems/save-version.js)
+    seedBeachFurniture(); // 새 게임: 해변 소품을 가구로 깔기 (systems/beach-deco.js)
     initDailyResources();
     initWeatherFx();
     buildMailboxes();

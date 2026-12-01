@@ -177,6 +177,7 @@ function applySaveData(data) {
       state.trees = { base: data.trees.base && typeof data.trees.base === 'object' ? data.trees.base : {}, planted: Array.isArray(data.trees.planted) ? data.trees.planted : [] };
     }
     if (typeof treeFieldSync === 'function' && TF.ready) treeFieldSync();
+    if (typeof seedBeachFurniture === 'function') seedBeachFurniture(); // 옛 저장: 해변 소품을 가구로 (systems/beach-deco.js)
     return true;
   } catch (e) {
     return false;
