@@ -39,7 +39,7 @@ function sellPriceOf(e) {
 
 function getBagEntries() {
   const list = [];
-  TOOL_ITEMS.forEach((t) => list.push({ key: 'tool:' + t.id, category: 'tool', itemId: t.id, name: t.name, icon: t.icon, count: 1, desc: t.desc }));
+  TOOL_ITEMS.forEach((t) => (t.id !== 'bubble' || hasBubbleWand()) && list.push({ key: 'tool:' + t.id, category: 'tool', itemId: t.id, name: t.name, icon: t.icon, count: 1, desc: t.desc }));
   Object.values(CROPS).forEach((c) => {
     const cnt = state.inventory.seeds[c.id] || 0;
     if (cnt > 0) list.push({ key: 'seed:' + c.id, category: 'seed', itemId: c.id, name: c.name + ' 씨앗', icon: c.icon, count: cnt, desc: seedDesc(c), badge: '🌱' });
@@ -52,7 +52,7 @@ function getBagEntries() {
     });
   });
   Object.values(state.inventory.harvest).forEach((it) => {
-    if (it.count <= 0) return;
+    if (it.count <= 0 || it.id === BUBBLE_WAND.id) return; // 비눗방울 막대는 도구 칸에
     const q = /_q(\d)$/.exec(it.id);
     const F = FERTILIZERS[it.id];
     const SP = SAPLINGS[it.id];
@@ -426,6 +426,15 @@ function closeShopModal() {
 
 function shopBuy(kind, id) {
   if (kind === 'ing') { shopBuyIng(id); return; } // 요리 재료 (systems/cooking.js)
+  if (kind === 'wand') { // 비눗방울 막대: 한 번 사면 도구 (systems/pranks.js)
+    if (hasBubbleWand()) return;
+    if (state.bells < BUBBLE_WAND.price) { showToast('벨이 부족해요!'); return; }
+    state.bells -= BUBBLE_WAND.price;
+    addHarvestItem(BUBBLE_WAND.id, BUBBLE_WAND.name, BUBBLE_WAND.icon, 0);
+    SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
+    showToast('🫧 비눗방울 막대가 생겼어요! 가방 도구 칸에서 들어요');
+    return;
+  }
   if (kind === 'bait') { // 떡밥 (systems/fishing.js)
     if (state.bells < BAIT_ITEM.price) { showToast('벨이 부족해요!'); return; }
     state.bells -= BAIT_ITEM.price;
@@ -532,6 +541,15 @@ function renderShop() {
         </div>
         <button class="shop-btn" type="button" ${state.bells < F.price ? 'disabled' : ''}>${F.price}벨 구매</button>`;
       row.querySelector('button').addEventListener('click', () => shopBuy('toy', F.id));
+      body.appendChild(row);
+    }
+    if (!hasBubbleWand()) { // 🫧 비눗방울 막대 (systems/pranks.js)
+      const F = BUBBLE_WAND;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `<div class="shop-info"><div class="shop-icon">${F.icon}</div><div><div class="shop-name">${F.name}</div><div class="shop-desc">${F.desc}</div></div></div>
+        <button class="shop-btn" type="button" ${state.bells < F.price ? 'disabled' : ''}>${F.price}벨</button>`;
+      row.querySelector('button').addEventListener('click', () => shopBuy('wand', F.id));
       body.appendChild(row);
     }
     { // 🪱 떡밥 (systems/fishing.js)

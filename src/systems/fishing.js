@@ -530,11 +530,16 @@ function castTarget(p, power) {
 function castCanCharge(p) {
   if (!p || p.fishing || p.sit || p.link) return false;
   if (document.querySelector('.modal-backdrop.show') || title.on) return false;
-  return withPid(p.id, () => state.tool === 'fish') && !!castTarget(p, 1);
+  const tool = withPid(p.id, () => state.tool);
+  if (tool === 'fish') return !!castTarget(p, 1) || (typeof friendHookTarget === 'function' && !!friendHookTarget(p, 1)); // 친구 낚기 (systems/pranks.js)
+  if (tool === 'hoe') return typeof pitSpotAhead === 'function' && !!pitSpotAhead(p); // 꾹: 함정 파기
+  return false;
 }
+function castFull() { return CAST.kind === 'hoe' ? 0.7 : CAST_FULL; }
 function castHoldStart(p) {
   if (CAST.on || !castCanCharge(p)) return false;
   CAST.on = p; CAST.t0 = performance.now(); CAST.power = 0;
+  CAST.kind = withPid(p.id, () => state.tool);
   return true;
 }
 function castHoldEnd() {
@@ -543,7 +548,7 @@ function castHoldEnd() {
   const held = (performance.now() - CAST.t0) / 1000;
   CAST.on = null;
   castGaugeShow(false);
-  p.castPower = held < 0.18 ? 0 : Math.min(1, held / CAST_FULL);
+  p.castPower = CAST.kind === 'hoe' ? (held >= castFull() ? 1 : 0) : held < 0.18 ? 0 : Math.min(1, held / CAST_FULL);
   performAction(p);
   p.castPower = 0;
   return true;
@@ -552,7 +557,7 @@ function tickCastCharge() {
   if (!CAST.on) return;
   const held = (performance.now() - CAST.t0) / 1000;
   if (held < 0.18) return;
-  CAST.power = Math.min(1, held / CAST_FULL);
+  CAST.power = Math.min(1, held / castFull());
   castGaugeShow(true, CAST.power);
   if (CAST.power >= 1 && !CAST.buzzed) { CAST.buzzed = true; try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
   if (CAST.power < 1) CAST.buzzed = false;
@@ -561,5 +566,5 @@ function castGaugeShow(on, v) {
   let el = document.getElementById('cast-gauge');
   if (!el) { el = document.createElement('div'); el.id = 'cast-gauge'; el.innerHTML = '<span class="cg-l">🎣</span><div class="cg-track"><i></i></div>'; document.getElementById('game-wrap').appendChild(el); }
   el.classList.toggle('show', !!on);
-  if (on) { el.querySelector('i').style.width = Math.round(v * 100) + '%'; el.classList.toggle('full', v >= 1); }
+  if (on) { el.querySelector('i').style.width = Math.round(v * 100) + '%'; el.classList.toggle('full', v >= 1); el.querySelector('.cg-l').textContent = CAST.kind === 'hoe' ? '⛏️' : '🎣'; }
 }

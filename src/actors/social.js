@@ -221,7 +221,7 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       if (!p.visible) return;
       if (isOnline() && p.id !== LOCAL_PID) { netFollow(p, dt); return; }
       let [dx, dz] = inputs[p.id];
-      if (typeof isCaught === 'function' && isCaught(p)) { dx = 0; dz = 0; } // 잠자리채에 갇힘
+      if ((typeof isCaught === 'function' && isCaught(p)) || (typeof prankStuck === 'function' && prankStuck(p))) { dx = 0; dz = 0; } // 잠자리채에 갇힘 · 함정·낚임 (systems/pranks.js)
       if (p.sit) {
         if (dx || dz) actorStand(p); // 움직이면 일어남
         else { p.x = p.sit.x; p.z = p.sit.z; p.rotY = p.sit.rotY; return; }
