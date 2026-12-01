@@ -178,17 +178,8 @@ function buildInteriorRoom(size) {
   winGlass.position.set(1.3, 2.55, -half + 0.22);
   interiorGroup.add(winFrame, winGlass);
 
-  const bx = -(half - 1.7);
-  const bz = -(half - 1.9);
-  const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.45, 2.4), trimMat);
-  bedFrame.position.set(bx, 0.24, bz); bedFrame.castShadow = true;
-  const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.22, 2.2), new THREE.MeshLambertMaterial({ color: 0xfffaf0 }));
-  mattress.position.set(bx, 0.54, bz);
-  interiorBlanketMesh = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.24, 1.45), new THREE.MeshLambertMaterial({ color: 0xd85545 }));
-  interiorBlanketMesh.position.set(bx, 0.57, bz + 0.4);
-  const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.18, 0.48), new THREE.MeshLambertMaterial({ color: 0xffffff }));
-  pillow.position.set(bx, 0.72, bz - 0.75);
-  interiorGroup.add(bedFrame, mattress, interiorBlanketMesh, pillow);
+  // 침대는 이제 가구 (systems/beds.js) — 옮기거나 다른 침대로 바꿀 수 있음
+  interiorBlanketMesh = null;
 
   interiorMatMesh = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 1.1), new THREE.MeshLambertMaterial({ color: 0xd85545 }));
   interiorMatMesh.position.set(0, 0.025, half - 0.85);
@@ -209,6 +200,7 @@ function renderHouseInteriorFurniture(houseKey) {
   state.indoorMeshes = [];
   const h = state.houses[houseKey];
   if (!h) return;
+  if (typeof bedMigrate === 'function') bedMigrate(houseKey); // 예전 붙박이 침대 → 침대 가구 (systems/beds.js)
   const roomSize = getHouseRoomSize(h);
   buildInteriorRoom(roomSize);
 

@@ -98,7 +98,7 @@ function bugMesh(b) {
     sh.scale.x = 0.8;
   } else if (b.look === 'hop') {
     const long = b.id === 'stick_bug' || b.id === 'mantis';
-    add(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.04, long ? 0.32 : 0.18, 3, 6) : new THREE.CylinderGeometry(0.04, 0.04, 0.26, 6), body, 0, 0.06, 0).rotation.x = Math.PI / 2;
+    add(THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.04, long ? 0.32 : 0.18, 3, 6) : new THREE.CylinderGeometry(0.04, 0.04, long ? 0.4 : 0.26, 6), body, 0, 0.06, 0).rotation.x = Math.PI / 2;
     add(new THREE.SphereGeometry(0.045, 6, 4), acc, 0, 0.08, long ? 0.2 : 0.13);
     [-1, 1].forEach((s) => { const leg = add(new THREE.BoxGeometry(0.015, 0.015, 0.2), acc, s * 0.05, 0.08, -0.06); leg.rotation.x = -0.6; leg.rotation.y = s * 0.3; });
   } else { // beetle · glow

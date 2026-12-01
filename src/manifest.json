@@ -60,6 +60,7 @@
   "systems/furn-collide.js",
   "systems/cafe-deco.js",
   "systems/home-deco.js",
+  "systems/beds.js",
   "systems/street-deco.js",
   "systems/xmas-deco.js",
   "systems/wa-deco.js",

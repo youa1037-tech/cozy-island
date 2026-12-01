@@ -27,16 +27,7 @@ function findSeatTarget(p) {
     if (p.sit) return { stand: true };
     { const dk = deskSeatTarget(p); if (dk) return dk; } // 작업 책상 (systems/desk.js)
     { const fs = houseSeatTarget(p); if (fs) return fs; } // 의자·소파·아기 침대 (systems/interior-deco.js)
-    const b = bedSpot();
-    if (dist2D(p.x, p.z, b.x, b.z) > 2.15) return null;
-    let pick = null, pd = Infinity;
-    [-0.4, 0.4].forEach((lx, i) => {
-      if (players.some((o) => o !== p && o.sit && o.sit.lie && o.sit.slot === i)) return;
-      const w = { x: b.x + lx, z: b.z + 0.95 };
-      const dd = dist2D(p.x, p.z, w.x, w.z);
-      if (dd < pd) { pd = dd; pick = { bed: true, slot: i, w, y: 0.6 }; }
-    });
-    return pick;
+    return null; // 침대는 가구로 (systems/beds.js) — 위 houseSeatTarget이 처리
   }
   if (state.insideShop || (state.insideMuseum && !aqInRoom())) return null;
   if (p.sit) return { stand: true };
@@ -71,6 +62,7 @@ function seatPrompt(p) {
   if (t.desk) return `${seatName(t.f)}에 앉기`;
   if (t.bed) return bothActive() ? '침대에 눕기 (둘 다 누우면 다음 날)' : '침대에서 자기 (다음 날)';
   const ST = SEAT_TYPES[t.f.type];
+  if (ST && ST.lie && state.insideHouse) return bothActive() ? `${seatName(t.f)}에 눕기 (둘 다 누우면 다음 날)` : `${seatName(t.f)}에서 자기 (다음 날)`;
   return ST && ST.lie ? `${seatName(t.f)}에 눕기${t.f.type === 'picnic_mat' ? ' (밤하늘 보기)' : ''}` : `${seatName(t.f)}에 앉기`;
 }
 
@@ -87,12 +79,14 @@ function houseSeatTarget(p) {
     if (!w) { w = { type: f.type }; HOUSE_SEAT_WRAP.set(f, w); }
     w.x = INTERIOR_ORIGIN.x + f.x; w.z = INTERIOR_ORIGIN.z + f.z; w.rot = f.rot || 0;
     const d = dist2D(p.x, p.z, w.x, w.z);
-    if (d > bd) return;
+    if (d > (T.lie ? 2.2 : 1.5) || (best && d >= bd)) return; // 침대는 길어서 조금 멀리서도
+    let pick = null, pd = Infinity;
     T.seats.forEach((lx, i) => {
       if (players.some((o) => o !== p && o.sit && o.sit.furn === w && o.sit.slot === i)) return;
-      const ws = seatWorldPos(w, lx);
-      if (!best || d < bd) { best = { f: w, slot: i, w: ws, y: T.y }; bd = d; }
+      const ws = seatWorldPos(w, lx), dd = dist2D(p.x, p.z, ws.x, ws.z);
+      if (dd < pd) { pd = dd; pick = { f: w, slot: i, w: ws, y: T.y }; }
     });
+    if (pick) { best = pick; bd = d; }
   });
   return best;
 }

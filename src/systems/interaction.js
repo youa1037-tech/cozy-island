@@ -48,9 +48,8 @@ function getContextPrompt(p) {
   if (state.insideHouse) {
     const half = getHouseRoomSize(state.houses[state.insideHouse]) / 2;
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) return '마을로 나가기';
-    if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) return '침대에서 휴식 (다음 날)';
     if (state.tool === 'decor') return decorPrompt(p); // 가구 놓기·옮기기 (systems/decor-place.js)
-    return '주머니에서 가구를 꺼내 실내 꾸미기';
+    return '';
   }
   if (dist2D(p.x, p.z, LANDMARKS.house1P.doorX, LANDMARKS.house1P.doorZ) < 2.6) return '1P 집 들어가기 (집꾸미기)';
   if (dist2D(p.x, p.z, LANDMARKS.house2P.doorX, LANDMARKS.house2P.doorZ) < 2.6) return '2P 집 들어가기 (집꾸미기)';
@@ -157,7 +156,6 @@ function performAction(p) {
   if (state.insideHouse) {
     const half = getHouseRoomSize(state.houses[state.insideHouse]) / 2;
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) { exitHouse(); return; }
-    if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) { showToast('침대에 자리가 없어요'); return; }
     if (state.tool === 'decor' && decorAct(p)) return; // 가구 놓기·옮기기·가방에 (systems/decor-place.js)
     
     return;

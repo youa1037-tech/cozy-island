@@ -47,9 +47,6 @@ function decorWhyNot(where, type, lx, lz, rot, ignore) {
     const h = state.houses[where];
     const half = getHouseRoomSize(h) / 2, lim = Math.floor(half) - 1;
     if (lx < -lim || lx > lim || lz < -lim || lz > lim - 1) return '벽이나 현관 매트엔 못 놓아요';
-    const bx = -(half - 1.7), bz = -(half - 1.9);
-    const inBed = (x, z) => Math.abs(x - bx) < 1.05 && Math.abs(z - bz) < 1.35;
-    if (inBed(lx, lz) || (!pass && decorFootPts(type, lx, lz, rot).some(([x, z]) => inBed(x, z)))) return '침대 자리예요';
   }
   const me = { type, rot };
   for (const f of decorList(where)) {
