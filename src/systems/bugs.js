@@ -151,7 +151,7 @@ function tickBugs(dt, elapsed) {
     for (const p of players) {
       if (!p.visible) continue;
       const d = Math.hypot(p.x - L.x, p.z - L.z);
-      const lim = p.running ? (L.b.rare ? 4.2 : 3.2) : (L.b.rare >= 2 ? 1.0 : 0);
+      const lim = (p.running ? (L.b.rare ? 4.2 : 3.2) : (L.b.rare >= 2 ? 1.0 : 0)) * cookBugMul(p); // 먹기 효과 (systems/cooking.js)
       if (d < lim) { bugSpook(id, `${L.b.icon} 앗, ${p.running ? '발소리에 놀라서' : '너무 가까이 가서'} 날아갔어요…`); break; }
     }
   });
@@ -241,7 +241,7 @@ function renderBugDex(body) {
 function dexTabsBar(body, rerender) {
   const bar = document.createElement('div');
   bar.className = 'dex-tabs';
-  [['fish', '🐟 물고기'], ['bug', '🦋 곤충'], ['furn', '🪑 가구']].forEach(([k, label]) => {
+  [['fish', '🐟 물고기'], ['bug', '🦋 곤충'], ['cook', '🍳 요리'], ['furn', '🪑 가구']].forEach(([k, label]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'dex-tab' + (dexTab === k ? ' on' : ''); b.textContent = label;
     b.onclick = () => { dexTab = k; SFX.ui(); rerender(); };

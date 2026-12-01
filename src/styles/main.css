@@ -903,3 +903,22 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
 .set-test > summary::-webkit-details-marker { display: none; }
 .set-test > summary::after { content: ' ▾'; }
 .set-test[open] > summary::after { content: ' ▴'; }
+
+/* [요리] systems/cooking.js */
+.cook-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 800; color: #6e5b47; font-size: 13px; margin-bottom: 8px; }
+.cook-buffnow { background: #fff4cc; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #7a5a1e; margin-bottom: 8px; }
+.cook-list { display: flex; flex-direction: column; gap: 6px; }
+.cook-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #f7f1e4; opacity: 0.72; }
+.cook-row.can { background: #fffaf0; opacity: 1; box-shadow: inset 0 0 0 2px #f1d08a; }
+.cook-ico { font-size: 28px; width: 36px; text-align: center; }
+.cook-mid { flex: 1; min-width: 0; }
+.cook-name { font-weight: 800; color: #4d3d2c; font-size: 14px; }
+.cook-ings { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
+.cook-ing { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #ece3d1; color: #a0907a; }
+.cook-ing.have { background: #e3f3d6; color: #3f7a2d; font-weight: 700; }
+.cook-fx { font-size: 11px; color: #9a8a74; }
+.cook-more { margin-top: 10px; font-size: 12px; color: #9a8a74; text-align: center; }
+#cook-buff { display: none; margin-top: 6px; align-self: flex-start; background: rgba(255, 250, 238, 0.95); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; color: #6e5b47; box-shadow: 0 2px 8px rgba(0,0,0,0.12); width: max-content; }
+#cook-buff.show { display: block; }
+.dex-tab { white-space: nowrap; font-size: 12px; padding-left: 8px !important; padding-right: 8px !important; }
+.tab-btn { white-space: nowrap; }

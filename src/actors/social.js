@@ -229,7 +229,7 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       if (dx || dz) {
         const len = Math.hypot(dx, dz), mag = Math.min(1, len); // 스틱을 살짝 밀면 천천히
         dx /= len; dz /= len;
-        const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag);
+        const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag) * cookSpeedMul(p); // 먹기 효과 (systems/cooking.js)
         const nx = p.x + dx * sp * dt;
         const nz = p.z + dz * sp * dt;
         if (!moveBlocked(nx, p.z, 0.52, p.x, p.z)) p.x = nx; // 가구도 막음 (systems/furn-collide.js)

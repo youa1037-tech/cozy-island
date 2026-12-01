@@ -31,7 +31,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal(); closeCookModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;

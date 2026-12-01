@@ -56,7 +56,7 @@ function getBagEntries() {
     const q = /_q(\d)$/.exec(it.id);
     const F = FERTILIZERS[it.id];
     const SP = SAPLINGS[it.id];
-    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
+    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : /^dish_/.test(it.id) ? dishDesc(it.id) : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
   });
   return list.slice(0, POCKET_SLOTS);
 }
@@ -101,6 +101,7 @@ function pocketActions(e) {
     acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });
     return acts;
   }
+  if (e.category === 'harvest' && /^dish_/.test(e.itemId)) acts.push({ label: '😋 먹기', run: () => { cookEat(e.itemId); closeBagModal(); } }); // 요리 (systems/cooking.js)
   // 공유 섬에서 친구가 없을 때: 선물 상자로 두고 가기 (다음 접속 때 친구가 발견)
   if (e.category !== 'tool' && e.itemId !== 'ring' && typeof CLOUD !== 'undefined' && CLOUD.ok && !bothActive() && !isGuest()) {
     acts.push({ label: '🎁 친구에게 선물로 두고 가기', run: () => { if (leaveGiftFor(e)) closeBagModal(); else { pocketUI.menuOpen = false; renderBag(); } } });
@@ -420,6 +421,7 @@ function closeShopModal() {
 }
 
 function shopBuy(kind, id) {
+  if (kind === 'ing') { shopBuyIng(id); return; } // 요리 재료 (systems/cooking.js)
   if (kind === 'sapling') {
     const S = SAPLINGS[id];
     if (!S) return;
@@ -538,6 +540,8 @@ function renderShop() {
       row.querySelector('button').addEventListener('click', () => shopBuy('sapling', S.id));
       body.appendChild(row);
     });
+  } else if (state.shopTab === 'ing') {
+    renderIngShop(body); // 요리 기본 재료 (systems/cooking.js)
   } else if (state.shopTab === 'furniture') {
     // [2인] 약속의 반지: 호감도 '특별한 사이'부터
     {

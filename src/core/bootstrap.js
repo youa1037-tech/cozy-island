@@ -59,6 +59,7 @@ window.onload = async () => {
     bindSaveUI();
     bindSettingsUI();
     bindGoalsUI();
+    bindCookUI(); // 요리 (systems/cooking.js)
     bindWatchUI();
     bindNightUI();
     updateHUD();

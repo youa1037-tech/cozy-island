@@ -2,6 +2,7 @@
 function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
   { const fg = forestGatePrompt(p); if (fg) return fg; } // 관문 ↔ 숲길 (world/forest.js)
+  { const ck = cookPrompt(p); if (ck) return ck; } // 조리대 (systems/cooking.js)
   { const yp = yardPrompt(p); if (yp) return yp; } // 우물·이정표·턴테이블·어항 등 (systems/yard-deco.js)
   { const tg0 = togetherPrompt(p); if (tg0) return tg0; } // 커피·응원 (systems/together.js)
   { const ev0 = eventPrompt(p); if (ev0) return ev0; } // 광장 행사 트리 (systems/events.js)
@@ -107,6 +108,7 @@ function performAction(p) {
   if (tryForestGate(p)) return; // 관문 ↔ 숲길 (world/forest.js)
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
+  if (tryCookAction(p)) return; // 조리대 앞: 요리 창 (systems/cooking.js)
   if (tryYardAction(p)) return; // 소품 상호작용 (systems/yard-deco.js)
   if (tryTogetherAction(p)) return; // 커피·응원 (systems/together.js)
   if (tryEventAction(p)) return; // 광장 행사 트리 (systems/events.js)

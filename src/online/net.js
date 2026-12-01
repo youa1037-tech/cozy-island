@@ -138,7 +138,7 @@ function netSections() {
     school: fishNetPayload(),
     dex: state.fishDex,
     bugs: state.bugs || {},
-    cat: { c: state.catalog || {}, s: state.catalogSets || {}, t: state.toys || {} },
+    cat: { c: state.catalog || {}, s: state.catalogSets || {}, t: state.toys || {}, k: state.cook || {} },
     tg: { t: state.together || {}, l: state.islandLog || [], m: state.museumTags || {}, e: state.events || {} },
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
@@ -204,7 +204,7 @@ function netApplySnapshot(sn) {
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.bugs) state.bugs = sn.bugs;
     if (sn.tg) { state.events = sn.tg.e || state.events || {}; state.together = sn.tg.t || {}; state.islandLog = sn.tg.l || []; state.museumTags = sn.tg.m || {}; }
-    if (sn.cat) { state.catalog = sn.cat.c || {}; state.catalogSets = sn.cat.s || {}; state.toys = sn.cat.t || {}; }
+    if (sn.cat) { state.catalog = sn.cat.c || {}; state.catalogSets = sn.cat.s || {}; state.toys = sn.cat.t || {}; if (sn.cat.k) state.cook = sn.cat.k; }
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;
     if (sn.goals) { state.stats = sn.goals.s || {}; state.goals = sn.goals.g || {}; renderGoalsUI(); }
@@ -337,6 +337,7 @@ function netOnFx(f) {
     else if (f.k === 'xmas') xmasFx(f);
     else if (f.k === 'evpick') eventPickFx(f);
     else if (f.k === 'evfw') { for (let i = 0; i < 4; i++) setTimeout(() => fireworkFx(f.x + (Math.random() - 0.5) * 6, f.z - 3 - Math.random() * 4, FW_COLORS[i % FW_COLORS.length]), i * 350); }
+    else if (f.k === 'cookBuff') { if (f.pid === LOCAL_PID) cookSetBuff(f.pid, f.b); }
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
@@ -366,6 +367,9 @@ function hostRunRpc(m) {
       case 'sell': pocketUI.picked = new Set(a[0]); pocketUI.mode = 'sell'; confirmPocketSell(); pocketUI.picked = new Set(); break;
       case 'gift': { const e = entryByKey(a[0]); if (e) wrapGift(2, e); break; }
       case 'shopBuy': shopBuy(a[0], a[1]); break;
+      case 'cook': cookMake(String(a[0]), String(a[1])); break;
+      case 'eat': cookEat(String(a[0])); break;
+      case 'cookAlt': cookAlt(String(a[0]), +a[1], +a[2]); break;
       case 'buyRing': buyRing(); break;
       case 'proc': if (a[0] === 'in') procInsert(a[1], a[2], a[3]); else procCollect(a[1], a[2]); break;
       case 'mail':
@@ -432,6 +436,7 @@ function netInstallGuestHooks() {
     { const yd = yardTarget(p); if (yd && yd.f.type === 'signpost') { openSignModal(yd.key); return; } } // 이정표 글씨는 내 화면에서 입력
     if (holdsNet(p) && !p.sit && !p.fishing) { netRpc('act'); return; } // 잠자리채는 방장이 판정
     if (!p.sit && !p.fishing && bonkTarget(p, 1.6) && (toolOf(p) === 'none' || toolOf(p) === 'water')) { netRpc('act'); return; } // 콕 찌르기·물 뿌리기도 방장이
+    if (!p.fishing && tryCookAction(p)) return; // 요리 창은 내 기기에서 (만들기는 방장에게)
     if (!p.fishing && tryAquaAction(p)) return; // 수족관 톡톡·명판은 내 화면에서
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
@@ -445,6 +450,9 @@ function netInstallGuestHooks() {
   fwd('confirmPocketSell', () => { netRpc('sell', [Array.from(pocketUI.picked)]); pocketUI.picked = new Set(); renderBag(); });
   fwd('wrapGift', (from, e) => { if (social.gifts[1]) { showToast('1P가 아직 전에 준 선물을 안 열었어요!'); return false; } netRpc('gift', [e.key]); return true; });
   fwd('shopBuy', (kind, id) => netRpc('shopBuy', [kind, id]));
+  fwd('cookMake', (rid, st) => netRpc('cook', [rid, st]));
+  fwd('cookEat', (id) => netRpc('eat', [id]));
+  fwd('cookAlt', (k, x, z) => netRpc('cookAlt', [k, x, z]));
   fwd('buyRing', () => netRpc('buyRing'));
   fwd('procInsert', (x, z, key) => netRpc('proc', ['in', x, z, key]));
   fwd('procCollect', (x, z) => netRpc('proc', ['out', x, z]));

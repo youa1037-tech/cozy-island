@@ -205,7 +205,7 @@ function castLine(p, w) {
 // 찌가 시야(앞쪽 약 150°) 안에 들어온, 아직 아무 찌도 노리지 않는 가장 가까운 물고기
 function findLuredFish(p) {
   const F = p.fishing, bx = p.bobber.position.x, bz = p.bobber.position.z;
-  let best = null, bd = LURE_RANGE;
+  let best = null, bd = LURE_RANGE * cookLureMul(p); // 먹기 효과 (systems/cooking.js)
   state.fishEntities.forEach((f) => {
     if (f.mode !== 'idle' || !fishInZone(f, F.zone)) return;
     const dx = bx - f.x, dz = bz - f.z, d = Math.hypot(dx, dz);
@@ -363,7 +363,7 @@ function openDexModal() {
   const got = FISH_LIST.filter((s) => state.fishDex[s.id] && state.fishDex[s.id].n > 0).length;
   body.innerHTML = '';
   dexTabsBar(body, openDexModal); // 물고기 · 곤충 탭 (systems/bugs.js)
-  if (dexTab === 'bug' || dexTab === 'furn') { if (dexTab === 'bug') renderBugDex(body); else renderCatalogDex(body); document.getElementById('dex-modal').classList.add('show'); return; }
+  if (dexTab === 'bug' || dexTab === 'furn' || dexTab === 'cook') { if (dexTab === 'bug') renderBugDex(body); else if (dexTab === 'cook') renderCookDex(body); else renderCatalogDex(body); document.getElementById('dex-modal').classList.add('show'); return; }
   const head = document.createElement('div');
   head.className = 'dex-head';
   head.textContent = `${got} / ${FISH_LIST.length}종 · 그림자 크기와 사는 곳으로 어떤 물고기인지 짐작해 봐요`;
