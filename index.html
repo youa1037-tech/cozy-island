@@ -4644,6 +4644,41 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
 .head-btn { border: none; border-radius: 14px; background: #fffaf0; box-shadow: inset 0 0 0 1.5px #f1d08a; padding: 10px 4px; font-size: 12px; font-weight: 800; color: #4d3d2c; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .head-btn span { font-size: 26px; }
 
+/* 도안 편집기 */
+.pat-wrap { display: flex; justify-content: center; }
+.pat-canvas { width: min(288px, 72vw); height: min(288px, 72vw); image-rendering: pixelated; border-radius: 10px; box-shadow: 0 0 0 3px #e3d6bf; touch-action: none; cursor: crosshair; }
+.pat-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 8px; }
+.pat-pal { display: grid; grid-template-columns: repeat(8, 30px); gap: 6px; justify-content: center; width: 100%; margin: 0 auto 10px; }
+.pat-sw { width: 30px; min-width: 30px; height: 30px; padding: 0; border-radius: 8px; border: 2px solid rgba(0,0,0,0.12); cursor: pointer; }
+.pat-sw.on { box-shadow: 0 0 0 3px #f1c24a; transform: scale(1.08); }
+.pat-row { display: flex; gap: 6px; justify-content: center; align-items: center; margin-bottom: 10px; }
+.pat-name { border: 2px solid #e3d6bf; border-radius: 999px; padding: 7px 12px; font-size: 14px; width: 140px; background: #fffaf0; }
+.pat-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pat-thumb { border: none; border-radius: 12px; background: #f7f1e4; padding: 6px 2px; font-size: 11px; font-weight: 800; color: #4d3d2c; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.pat-thumb.on { box-shadow: inset 0 0 0 2.5px #f1c24a; }
+.pat-thumb.new { color: #9a8a74; justify-content: center; min-height: 72px; }
+.pat-mini { width: 40px; height: 40px; image-rendering: pixelated; border-radius: 4px; background: repeating-conic-gradient(#efe8da 0% 25%, #f8f3e8 0% 50%) 50% / 10px 10px; }
+
+/* 집중 잔디 */
+.fg-box { background: #fffaf0; border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; box-shadow: inset 0 0 0 1.5px #ecdfc4; }
+.fg-h { font-weight: 900; color: #4d3d2c; font-size: 14px; margin-bottom: 6px; }
+.fg-h span { font-size: 11.5px; color: #7a8a5a; font-weight: 800; margin-left: 4px; }
+.fg-wrap { display: flex; gap: 4px; }
+.fg-dow { display: grid; grid-template-rows: repeat(7, 1fr); font-size: 9px; color: #b09468; }
+.fg-dow b { line-height: 15px; font-weight: 700; }
+.fg-grid { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(7, 13px); gap: 2px; flex: 1; }
+.fg-c { border-radius: 3px; cursor: pointer; }
+.fg-c.today { box-shadow: 0 0 0 1.5px #d2453c; }
+.fg-c.fut { box-shadow: inset 0 0 0 1px #f1eadc; cursor: default; }
+.fg-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 11px; color: #9a8a74; gap: 6px; }
+.fg-leg { display: flex; align-items: center; gap: 2px; white-space: nowrap; }
+.fg-leg i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* 둘이 같이 할 일 */
+.focus-todos.stodo li { background: #fff4f6; border-radius: 10px; padding: 3px 6px; }
+.stodo-who { font-size: 10.5px; font-weight: 800; color: #e0606e; white-space: nowrap; }
+.stodo-who.p2 { color: #2f9fb8; }
+
 </style>
 </head>
 <body>
@@ -4690,6 +4725,7 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
       <button class="pill-btn" id="btn-help" type="button">❔ 조작법</button>
       <button class="pill-btn" id="btn-goals" type="button">📒 섬 수첩</button>
       <button class="pill-btn" id="btn-wear" type="button">👕 옷장</button>
+      <button class="pill-btn" id="btn-pattern" type="button">🎨 도안</button>
       <button class="pill-btn" id="btn-album" type="button">📷 앨범</button>
       <button class="pill-btn" id="btn-settings" type="button">⚙️ 설정</button>
       <button class="pill-btn" id="btn-save-backup" type="button">💾 저장 백업</button>
@@ -4907,6 +4943,15 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
         <button class="close-btn" id="btn-close-cook" type="button">✕</button>
       </div>
       <div class="modal-body" id="cook-body"></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="pat-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>🎨 도안 그리기</h2>
+        <button class="close-btn" id="btn-close-pat" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="pat-body"></div>
     </div>
   </div>
   <div class="modal-backdrop" id="wear-modal">
@@ -10822,6 +10867,9 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
 function buildFurnitureMesh(type) {
   if (FURNITURE_CATALOG[type] && FURNITURE_CATALOG[type].proc) return buildMachineMesh(type);
   { const dm = typeof deskBuildMesh === 'function' ? deskBuildMesh(type) : null; if (dm) return dm; }
+  { const fc = typeof focusCalBuildMesh === 'function' ? focusCalBuildMesh(type) : null; if (fc) return fc; } // 집중 달력 (systems/focus-log.js)
+  { const pm = typeof patSignBuildMesh === 'function' ? patSignBuildMesh(type) : null; if (pm) return pm; } // 도안 간판 (systems/patterns.js)
+  { const fm = typeof fenceBuildMesh === 'function' ? fenceBuildMesh(type) : null; if (fm) return fm; } // 이어지는 울타리 (world/paths.js)
   { const cm = typeof cookBuildMesh === 'function' ? cookBuildMesh(type) : null; if (cm) return cm; } // 원목 식탁 (systems/cooking.js)
   { const bm = typeof beachBuildMesh === 'function' ? beachBuildMesh(type) : null; if (bm) return bm; } // 모래성·조수 웅덩이·파라솔 (systems/beach-deco.js)
   { const wm = typeof waBuildMesh === 'function' ? waBuildMesh(type) : null; if (wm) return wm; } // 벚꽃 밤·노천탕 소품 (systems/wa-deco.js)
@@ -13389,7 +13437,8 @@ function renderGoalsUI() {
     });
     h += '</div>';
   });
-  body.innerHTML = h;
+  body.innerHTML = (typeof focusGrassHtml === 'function' ? focusGrassHtml() : '') + h; // 집중 잔디 (systems/focus-log.js)
+  if (typeof focusGrassBind === 'function') focusGrassBind(body);
 }
 function bindGoalsUI() {
   document.getElementById('btn-goals').addEventListener('click', openGoalsModal);
@@ -14933,6 +14982,7 @@ function applyFocusReward(pid, minutes, session) {
   const st = state.focusStats[pid] || (state.focusStats[pid] = { sessions: 0, minutes: 0, day: state.day, today: 0 });
   if (st.day !== state.day) { st.day = state.day; st.today = 0; st.todayMin = 0; }
   st.minutes += minutes;
+  if (typeof focusLogAdd === 'function') focusLogAdd(pid, minutes); // 집중 잔디 (systems/focus-log.js)
   // 경제 균형: 하루 180분까지는 1분에 12벨, 그 뒤로는 4벨 (공부·작업은 계속 응원하되 벨이 넘치지 않게)
   const prevToday = st.todayMin || 0;
   st.todayMin = prevToday + minutes;
@@ -15325,6 +15375,7 @@ function renderFocusUI() {
     how.appendChild(hint);
   }
   // 할 일
+  if (typeof stodoSection === 'function') stodoSection(sec); // 둘이 같이 할 일 (systems/shared-sync.js)
   const todo = sec('할 일');
   const form = document.createElement('form'); form.className = 'focus-row';
   const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 60; inp.placeholder = '예: 보고서 1장 쓰기'; inp.className = 'focus-input';
@@ -16593,13 +16644,13 @@ function renderSubBar() {
     withPid(2, () => renderHoldingPill(document.getElementById('holding-ico-2'), document.getElementById('holding-name-2')));
   }
   const rot = document.getElementById('touch-rot');
-  if (rot) rot.style.display = state.pdata[LP].tool === 'decor' ? '' : 'none';
+  if (rot) rot.style.display = state.pdata[LP].tool === 'decor' || state.pdata[LP].tool === 'path' ? '' : 'none';
 }
 function renderHoldingPill(ico, nm) {
   if (!ico || !nm) return;
   let icon = '✋', name = '빈손', sub = '';
   const tool = TOOL_ITEMS.find((t) => t.id === state.tool);
-  if (tool) { icon = tool.icon; name = tool.name; }
+  if (tool) { icon = tool.icon; name = tool.id === 'path' && typeof pathTypeLabel === 'function' ? pathTypeLabel(pathSel(ACTIVE_PID)) : tool.name; }
   else if (state.tool === 'seed') {
     const c = CROPS[state.selectedSeed];
     icon = c.icon; name = c.name + ' 씨앗'; sub = `×${state.inventory.seeds[c.id] || 0}`;
@@ -16609,6 +16660,8 @@ function renderHoldingPill(ico, nm) {
   } else if (state.tool === 'sapling' && SAPLINGS[state.selectedSapling]) {
     const S = SAPLINGS[state.selectedSapling], it = state.inventory.harvest[S.id];
     icon = S.icon; name = S.name; sub = `×${it ? it.count : 0}`;
+  } else if (state.tool === 'path' && typeof pathTypeLabel === 'function') {
+    icon = '🛤️'; name = pathTypeLabel(pathSel(ACTIVE_PID));
   } else if (state.tool === 'decor') {
     const f = FURNITURE_CATALOG[state.selectedFurniture];
     icon = state.leafFurnitureMode ? '🍃' : getFurnitureIcon(f.id); name = f.name; sub = `×${state.inventory.furniture[f.id] || 0}`;
@@ -16922,7 +16975,7 @@ function tickTouchUI() {
   const tc = document.getElementById('touch-controls');
   if (!tc || !tc.classList.contains('show')) return;
   const rot = document.getElementById('touch-rot');
-  const show = state.tool === 'decor';
+  const show = state.tool === 'decor' || state.tool === 'path'; // 가구 회전 · 길 종류
   if (rot.hidden === show) rot.hidden = !show;
   const pr = document.getElementById('action-prompt');
   const act = document.getElementById('touch-act');
@@ -17279,7 +17332,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal(); closeCookModal(); closeAlbumModal(); closeWardrobe(); closeHeadPicker();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal(); closeCookModal(); closeAlbumModal(); closeWardrobe(); closeHeadPicker(); closePatternEditor();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -17312,6 +17365,7 @@ function bindControls() {
     if (k === 'n') { openGoalsModal(); return; } // 섬 수첩
     if (k === 'g' && players[LP - 1] && players[LP - 1].sit && players[LP - 1].sit.desk) { openDeskModal(); return; }
     if (k === 'm' && state.miniView) { setMiniView(false); return; }
+    if (k === 'r' && state.pdata[LP].tool === 'path') { pathCycle(LP); return; } // 길 종류 (world/paths.js)
     if (k === 'r') {
       state.decorRotation = (state.decorRotation + Math.PI / 2) % (Math.PI * 2);
       SFX.ui();
@@ -17557,6 +17611,7 @@ function bindControls() {
   document.getElementById('touch-social').addEventListener('click', () => openSocialMenu(isOnline() ? LOCAL_PID : 1));
   document.getElementById('touch-rot').addEventListener('click', () => {
     ACTIVE_PID = isOnline() ? LOCAL_PID : 1;
+    if (state.tool === 'path') { pathCycle(ACTIVE_PID); return; } // 길 종류 바꾸기
     state.decorRotation = (state.decorRotation + Math.PI / 2) % (Math.PI * 2);
     SFX.ui();
   });
@@ -17700,7 +17755,7 @@ function tick(now) {
   tickTouchUI();
   tickWaterEdge(dt, elapsed); // 물거품 일렁임 (world/water-edge.js) // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickCooking(dt); // 먹기 효과 칩 (systems/cooking.js)
-  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
+  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
   tickCastCharge(); // 낚싯대 힘 모으기 게이지 (systems/fishing.js)
   tickBaitHomes(); // 떡밥 효과 끝나면 물고기가 원래 자리로 (systems/fishing.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
@@ -25826,7 +25881,7 @@ function bindPranks() {
 //     → 친구가 다시 움직이면 "❓ 내 머리에 이거 뭐야?" · 본인은 E로 내려놓기
 //  저장·온라인: state.together.wear / own / head (스냅샷으로 나눔, 사기·입기·얹기는 방장이 처리)
 // ============================================================================
-const WEAR_SLOTS = [['hat', '🎩 모자'], ['face', '👓 얼굴'], ['neck', '🧣 목'], ['back', '🎒 등']];
+const WEAR_SLOTS = [['hat', '🎩 모자'], ['face', '👓 얼굴'], ['neck', '🧣 목'], ['back', '🎒 등'], ['tee', '🎨 도안 티']];
 const WEAR = {
   straw: { slot: 'hat', name: '밀짚모자', icon: '👒', price: 600, h: 0.26 },
   beanie: { slot: 'hat', name: '털모자', icon: '🧶', price: 400, h: 0.36 },
@@ -25862,6 +25917,7 @@ const HEAD_PROPS = {
   flower: { name: '꽃 한 송이', icon: '🌼', h: 0.18 },
 };
 const HEAD_TOP = { chestnut: 1.7, noir: 1.68 }, HEAD_EYE = { chestnut: 1.06, noir: 1.06 }, HEAD_EYE_Z = { chestnut: 0.47, noir: 0.44 }; // 재 보니 머리 꼭대기 ≈1.7, 눈 ≈1.06, 목 ≈0.7
+const TEE_POS = { chestnut: [0.5, 0.31], noir: [0.5, 0.28] }; // 가슴 높이 · 앞
 const WEARS = { anchors: {}, sig: {}, built: {}, seen: {}, idle: {}, lastPos: {} };
 
 function wearObj() {
@@ -25955,7 +26011,7 @@ function tickWear(dt, elapsed) {
     const A = wearAnchorUpdate(p);
     if (!A) return;
     const W = T.wear[p.id] || {}, H = T.head[p.id] || [];
-    const sig = JSON.stringify([W, H]);
+    const sig = JSON.stringify([W, H]) + (W.tee && typeof patternById === 'function' ? (patternById(String(W.tee).slice(2)) || {}).px || '' : '');
     if (WEARS.sig[p.id] !== sig) { WEARS.sig[p.id] = sig; wearRebuild(p, A, W, H); }
     // 날개 파닥
     (WEARS.built[p.id] || []).forEach((m) => m.traverse((o) => { if (o.userData.flap) o.rotation.y = o.userData.flap * (-0.4 + Math.sin(elapsed * 4) * 0.15); }));
@@ -25986,6 +26042,10 @@ function wearRebuild(p, A, W, H) {
   if (W.face && WEAR[W.face]) { add(wearMesh(W.face), A.group, 0, eyeY, eyeZ); faceTaken = true; }
   if (W.neck && WEAR[W.neck]) add(wearMesh(W.neck), A.body, 0, 0.72, 0);
   if (W.back && WEAR[W.back]) add(wearMesh(W.back), A.body, 0, 0.62, -0.3);
+  if (W.tee && String(W.tee).startsWith('p:')) { // 도안 티: 가슴에 프린트
+    const tex = patternTexture(W.tee.slice(2));
+    if (tex) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.5 })); add(m, A.body, 0, TEE_POS[kind][0], TEE_POS[kind][1]); }
+  }
   H.forEach((k, i) => {
     const D = HEAD_PROPS[k]; if (!D) return;
     if (D.face) { add(wearMesh(k), A.group, 0, eyeY, eyeZ + (faceTaken ? 0.04 : 0)); faceTaken = true; return; }
@@ -26085,6 +26145,19 @@ function renderWardrobe() {
   const grid = document.createElement('div'); grid.className = 'wear-grid';
   // 벗기
   { const b = document.createElement('button'); b.type = 'button'; b.className = 'wear-card' + (!W[WEARS.tab] ? ' on' : ''); b.innerHTML = '<div class="wear-ico">🚫</div><div class="wear-nm">안 입기</div>'; b.onclick = () => wearOp(pid, 'equip', WEARS.tab, ''); grid.appendChild(b); }
+  if (WEARS.tab === 'tee') { // 내 도안을 가슴에 프린트 (systems/patterns.js)
+    patternsArr().forEach((P) => {
+      const id = 'p:' + P.id, on = W.tee === id;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'wear-card' + (on ? ' on' : '');
+      const im = patCanvas(P.px, 40); im.className = 'pat-mini';
+      b.appendChild(im); b.insertAdjacentHTML('beforeend', `<div class="wear-nm">${P.n.replace(/[<>&]/g, '')}</div><div class="wear-pr">${on ? '입는 중' : '입기'}</div>`);
+      b.onclick = () => wearOp(pid, 'equip', 'tee', id);
+      grid.appendChild(b);
+    });
+    body.appendChild(grid);
+    if (!patternsArr().length) { const h = document.createElement('div'); h.className = 'cook-more'; h.textContent = '메뉴 → 🎨 도안에서 그림을 그리면 여기서 입을 수 있어요'; body.appendChild(h); }
+    return;
+  }
   Object.keys(WEAR).filter((id) => WEAR[id].slot === WEARS.tab).forEach((id) => {
     const D = WEAR[id], has = !!own[id], on = W[D.slot] === id, avail = wearAvail(id);
     if (!has && !avail) return;
@@ -26110,7 +26183,7 @@ function wearOp(pid, op, slot, id) {
     netToastFor(pid, `${D.icon} ${D.name}을(를) 샀어요!`);
     updateHUD();
   } else if (op === 'equip') {
-    if (id && !T.own[pid][id]) return;
+    if (id && !String(id).startsWith('p:') && !T.own[pid][id]) return;
     T.wear[pid][slot] = id || '';
     if (!id) delete T.wear[pid][slot];
     SFX.ui();
@@ -26123,6 +26196,681 @@ function bindWear() {
   document.getElementById('btn-wear').addEventListener('click', () => { document.getElementById('hud-menu').classList.remove('open'); openWardrobe(); });
   document.getElementById('btn-close-wear').addEventListener('click', closeWardrobe);
   document.getElementById('btn-close-head').addEventListener('click', closeHeadPicker);
+}
+
+// ---- src/world/paths.js ----
+// ============================================================================
+// [길 깔기 · 연결 울타리]
+//
+//  🛤️ 길 깔기 도구 (가방 도구 칸): 앞 칸에 E → 길 한 칸 · 같은 길이면 지우기
+//     - E(실행 버튼)를 누른 채 걸으면 지나가는 앞 칸마다 계속 깔림
+//     - R(🔄 버튼)로 종류 바꾸기: 돌길 · 벽돌길 · 나무 데크 · 모래길 · 흙길 + 내가 그린 도안 (systems/patterns.js)
+//     - 마을 바깥 땅에만 (물·건물·밭·숲길 제외), 공짜, 섬에 900칸까지
+//  🚧 연결 울타리: 나무 말뚝 · 하얀 울타리 · 돌담 — 같은 종류를 옆 칸에 놓으면 자동으로 이어짐
+//  저장·온라인: state.toys.paths = {"x,z": 종류} (스냅샷으로 나눔), 손님이 깔면 rpc 'path'
+// ============================================================================
+const PATH_TYPES = {
+  stone: { name: '돌길', icon: '🪨' },
+  brick: { name: '벽돌길', icon: '🧱' },
+  deck: { name: '나무 데크', icon: '🪵' },
+  sand: { name: '모래길', icon: '🏖️' },
+  dirt: { name: '흙길', icon: '🟫' },
+};
+const PATH_MAX = 900;
+const PATHS = { sel: { 1: 'stone', 2: 'stone' }, meshes: {}, sig: '', tex: {}, last: {}, touchHold: false, fenceSig: '', fenceG: null };
+TOOL_ITEMS.push({ id: 'path', name: '길 깔기', icon: '🛤️', desc: 'E로 앞 칸에 길 · 누른 채 걸으면 계속 · R로 종류 바꾸기' });
+
+function pathsObj() { if (!state.toys || typeof state.toys !== 'object') state.toys = {}; if (!state.toys.paths || typeof state.toys.paths !== 'object') state.toys.paths = {}; return state.toys.paths; }
+function pathTypeList() { return Object.keys(PATH_TYPES).concat(typeof patternsArr === 'function' ? patternsArr().map((p) => 'p:' + p.id) : []); }
+function pathTypeLabel(t) {
+  if (PATH_TYPES[t]) return PATH_TYPES[t].icon + ' ' + PATH_TYPES[t].name;
+  const P = typeof patternById === 'function' ? patternById(String(t).slice(2)) : null;
+  return P ? '🎨 ' + P.n : '🎨 도안';
+}
+
+// ---------------------------------------------------------------- 텍스처 (32px 도트, 이음매 없이)
+function pathTexture(t) {
+  if (PATHS.tex[t]) return PATHS.tex[t];
+  if (t.startsWith('p:')) { const tx = typeof patternTexture === 'function' ? patternTexture(t.slice(2)) : null; if (tx) return tx; }
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d');
+  let seed = t.length * 977;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const px = (cx, cy, w, h, col) => { x.fillStyle = col; x.fillRect(cx, cy, w, h); };
+  if (t === 'stone') {
+    px(0, 0, 32, 32, '#8f8a80');
+    [[1, 1, 13, 9], [16, 1, 15, 8], [1, 12, 9, 10], [12, 11, 11, 11], [25, 11, 6, 10], [1, 24, 14, 7], [17, 24, 14, 7]].forEach(([a, b, w, h], i) => { px(a, b, w, h, ['#c9c3b6', '#bdb6a8', '#d3cdc0'][i % 3]); px(a, b, w, 1, '#e2ddd2'); px(a, b + h - 1, w, 1, '#a39d90'); });
+  } else if (t === 'brick') {
+    px(0, 0, 32, 32, '#9a5a48');
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 3; k++) { const off = r % 2 ? 5 : 0; const a = (k * 11 + off) % 32; px(a, r * 8 + 1, 10, 6, ['#c8735a', '#bb6a52', '#d07d62'][(r + k) % 3]); px(a, r * 8 + 1, 10, 1, '#de9a82'); if (a + 10 > 32) px(0, r * 8 + 1, a + 10 - 32, 6, '#c8735a'); }
+  } else if (t === 'deck') {
+    for (let r = 0; r < 4; r++) { px(0, r * 8, 32, 8, ['#c9955a', '#bf8a50', '#d29f64', '#c48f55'][r]); px(0, r * 8 + 7, 32, 1, '#8a5a33'); px((r * 13) % 28 + 2, r * 8 + 3, 1, 1, '#7a4a28'); px((r * 7 + 18) % 30, r * 8 + 3, 1, 1, '#7a4a28'); }
+  } else if (t === 'sand') {
+    px(0, 0, 32, 32, '#ead7a4');
+    for (let i = 0; i < 60; i++) px(Math.floor(rnd() * 32), Math.floor(rnd() * 32), 1, 1, rnd() < 0.5 ? '#d9c38c' : '#f5e6bd');
+  } else {
+    px(0, 0, 32, 32, '#a8825a');
+    for (let i = 0; i < 70; i++) px(Math.floor(rnd() * 32), Math.floor(rnd() * 32), rnd() < 0.3 ? 2 : 1, 1, rnd() < 0.5 ? '#94704a' : '#bb9670');
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+  PATHS.tex[t] = tex;
+  return tex;
+}
+
+// ---------------------------------------------------------------- 그리기 (종류마다 한 메시로 합침)
+function rebuildPaths() {
+  const P = pathsObj();
+  const groups = {};
+  Object.keys(P).forEach((k) => { (groups[P[k]] = groups[P[k]] || []).push(k); });
+  Object.keys(PATHS.meshes).forEach((t) => { scene.remove(PATHS.meshes[t]); PATHS.meshes[t].geometry.dispose(); delete PATHS.meshes[t]; });
+  Object.keys(groups).forEach((t) => {
+    const pos = [], uv = [], idx = [];
+    groups[t].forEach((k) => {
+      const [x, z] = k.split(',').map(Number);
+      const h = 0.49, base = pos.length / 3;
+      // 2×2로 쪼개서 비탈·곡면에도 붙게
+      for (let j = 0; j <= 2; j++) for (let i = 0; i <= 2; i++) {
+        const vx = x - h + i * h, vz = z - h + j * h;
+        pos.push(vx, groundHeightAt(vx, vz) + 0.035, vz); uv.push(i / 2, 1 - j / 2);
+      }
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) { const a = base + j * 3 + i; idx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    const mat = applyCurveShader(new THREE.MeshLambertMaterial({ map: pathTexture(t), transparent: t.startsWith('p:'), alphaTest: t.startsWith('p:') ? 0.5 : 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    const m = new THREE.Mesh(g, mat);
+    m.receiveShadow = true; m.userData.noCull = true;
+    scene.add(m);
+    PATHS.meshes[t] = m;
+  });
+}
+
+// ---------------------------------------------------------------- 깔기
+function pathSpotAhead(p) {
+  if (state.insideHouse || state.insideMuseum || state.insideShop || inForest(p.x, p.z)) return null;
+  const x = Math.round(p.x + Math.sin(p.rotY) * 1.1), z = Math.round(p.z + Math.cos(p.rotY) * 1.1);
+  if (isWater(x, z) || isBlocked(x, z, 0.15) || isOnPier(x, z) || z > 23) return null;
+  if (state.plots.get(`${Math.round(x / TILE_SIZE)},${Math.round(z / TILE_SIZE)}`)) return null;
+  return { x, z, k: `${x},${z}` };
+}
+function pathSel(pid) { const L = pathTypeList(); if (!L.includes(PATHS.sel[pid])) PATHS.sel[pid] = 'stone'; return PATHS.sel[pid]; }
+function pathCycle(pid) {
+  const L = pathTypeList(), i = L.indexOf(pathSel(pid));
+  PATHS.sel[pid] = L[(i + 1) % L.length];
+  showToast(`🛤️ ${pathTypeLabel(PATHS.sel[pid])}`);
+  SFX.ui(); renderSubBar();
+}
+// 방장에서 실행 (손님은 rpc 'path')
+function pathSet(x, z, t) {
+  const P = pathsObj(), k = `${x},${z}`;
+  if (t) { if (!P[k] && Object.keys(P).length >= PATH_MAX) { showToast(`🛤️ 길은 ${PATH_MAX}칸까지 깔 수 있어요`); return; } P[k] = t; }
+  else delete P[k];
+}
+function pathPaint(p, keepOnly) {
+  const s = pathSpotAhead(p);
+  if (!s) { if (!keepOnly) netToastFor(p.id, '🛤️ 여기엔 길을 깔 수 없어요'); return; }
+  const t = pathSel(p.id), cur = pathsObj()[s.k];
+  if (keepOnly && cur === t) return;
+  const nt = !keepOnly && cur === t ? '' : t;
+  if (isOnline() && !isHost()) { netRpc('path', [s.x, s.z, nt]); pathSet(s.x, s.z, nt); } else pathSet(s.x, s.z, nt); // 손님도 바로 보이게
+  prankBurst(s.x, groundHeightAt(s.x, s.z) + 0.15, s.z, nt ? 0xd8c8a8 : 0x8a6038, 4);
+  SFX.step();
+  PATHS.last[p.id] = s.k;
+}
+function pathPrompt(p) {
+  if (state.tool !== 'path') return '';
+  const s = pathSpotAhead(p);
+  const t = pathSel(p.id);
+  if (!s) return `🛤️ ${pathTypeLabel(t)} · 깔 수 없는 곳`;
+  return pathsObj()[s.k] === t ? `🛤️ 길 지우기 · R 종류` : `🛤️ ${pathTypeLabel(t)} 깔기 · 꾹 누르고 걷기`;
+}
+
+// ---------------------------------------------------------------- 연결 울타리
+const FENCE_LINK = {
+  fence_wood: { name: '나무 말뚝 울타리', icon: '🪵', price: 60, desc: '옆 칸에 놓으면 저절로 이어져요' },
+  fence_white: { name: '하얀 울타리', icon: '🤍', price: 80, desc: '옆 칸에 놓으면 저절로 이어지는 하얀 나무 울타리' },
+  fence_stone: { name: '돌담', icon: '🪨', price: 120, desc: '옆 칸에 놓으면 저절로 이어지는 낮은 돌담' },
+};
+Object.keys(FENCE_LINK).forEach((id) => { if (!FURNITURE_CATALOG[id]) FURNITURE_CATALOG[id] = Object.assign({ id }, FENCE_LINK[id]); });
+Object.assign(FURN_FOOT, { fence_wood: [0.4, 0.4], fence_white: [0.4, 0.4], fence_stone: [0.45, 0.45] });
+const FENCE_COL = { fence_wood: [0xa87848, 0x8a5a33], fence_white: [0xf6f3ea, 0xd9d4c6], fence_stone: [0xa9a49a, 0x8a857c] };
+function fenceBuildMesh(type) {
+  if (!FENCE_LINK[type]) return null;
+  const g = new THREE.Group(), [c1, c2] = FENCE_COL[type];
+  if (type === 'fence_stone') {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.46), makeMat(c1, { flatShading: true })); b.position.y = 0.31; g.add(b);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, 0.52), makeMat(c2)); cap.position.y = 0.66; g.add(cap);
+  } else {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, type === 'fence_white' ? 0.9 : 1.0, 0.16), makeMat(c1)); post.position.y = type === 'fence_white' ? 0.45 : 0.5; g.add(post);
+    const top = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.14, 4), makeMat(c1)); top.position.y = type === 'fence_white' ? 0.97 : 1.07; top.rotation.y = Math.PI / 4; g.add(top);
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+// 이어지는 판자·돌담 (매 0.5초 확인해서 바뀌면 다시 만듦)
+function rebuildFences() {
+  const inH = state.insideHouse;
+  const list = inH ? (state.houses[inH].furniture || []).map((f) => [f.type, INTERIOR_ORIGIN.x + f.x, INTERIOR_ORIGIN.z + f.z, 0]) : (state.insideMuseum || state.insideShop) ? [] : state.placedFurniture.map((f) => [f.type, f.x, f.z, 1]);
+  const posts = list.filter((e) => FENCE_LINK[e[0]]);
+  const sig = (inH || 'o') + '|' + posts.map((e) => e.join(',')).join(';');
+  if (sig === PATHS.fenceSig) return;
+  PATHS.fenceSig = sig;
+  if (PATHS.fenceG) { scene.remove(PATHS.fenceG); disposeGeometries(PATHS.fenceG); }
+  const G = PATHS.fenceG = new THREE.Group();
+  const at = new Map(posts.map((e) => [`${e[0]}|${Math.round(e[1])},${Math.round(e[2])}`, e]));
+  posts.forEach(([type, x, z, out]) => {
+    const [c1, c2] = FENCE_COL[type];
+    [[1, 0], [0, 1]].forEach(([dx, dz]) => {
+      if (!at.has(`${type}|${Math.round(x) + dx},${Math.round(z) + dz}`)) return;
+      const mx = x + dx / 2, mz = z + dz / 2, gy = out ? groundHeightAt(mx, mz) : 0;
+      const seg = new THREE.Group(); seg.position.set(mx, gy, mz); seg.rotation.y = dx ? 0 : Math.PI / 2;
+      const B = (w, h, d, c, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), makeMat(c)); m.position.y = y; m.castShadow = true; seg.add(m); return m; };
+      if (type === 'fence_stone') { B(0.62, 0.5, 0.36, c1, 0.25); B(0.64, 0.07, 0.42, c2, 0.53); }
+      else if (type === 'fence_white') { B(0.9, 0.08, 0.06, c1, 0.68); B(0.9, 0.08, 0.06, c1, 0.32); [-0.22, 0, 0.22].forEach((o) => { const pk = B(0.1, 0.72, 0.05, c1, 0.45); pk.position.x = o; }); }
+      else { B(0.9, 0.12, 0.07, c2, 0.75); B(0.9, 0.12, 0.07, c2, 0.4); }
+      G.add(seg);
+    });
+  });
+  scene.add(G);
+}
+
+// ---------------------------------------------------------------- 매 프레임
+let _pathT = 0;
+function tickPaths(dt) {
+  _pathT -= dt;
+  if (_pathT <= 0) {
+    _pathT = 0.25;
+    const P = pathsObj();
+    const js = JSON.stringify(P); let h = 0; for (let i = 0; i < js.length; i++) h = (h * 31 + js.charCodeAt(i)) | 0;
+    const sig = h + '|' + (typeof patternsSig === 'function' ? patternsSig() : '');
+    if (sig !== PATHS.sig) { PATHS.sig = sig; rebuildPaths(); }
+    Object.values(PATHS.meshes).forEach((m) => { m.visible = !state.insideHouse && !state.insideMuseum && !state.insideShop; });
+    rebuildFences();
+  }
+  // 누른 채 걸으면 계속 깔기 (내 캐릭터)
+  const LP = isOnline() ? LOCAL_PID : 1, p = players && players[LP - 1];
+  if (!p || title.on) return;
+  const holding = (typeof keys !== 'undefined' && (keys.e || keys[' '])) || PATHS.touchHold;
+  if (holding && withPid(LP, () => state.tool) === 'path' && !document.querySelector('.modal-backdrop.show')) {
+    const s = pathSpotAhead(p);
+    if (s && s.k !== PATHS.last[LP]) withPid(LP, () => pathPaint(p, true));
+  }
+}
+function bindPaths() {
+  const gcp = getContextPrompt;
+  window.getContextPrompt = function (p) { const pp = pathPrompt(p); return pp || gcp(p); };
+  const pa = performAction;
+  window.performAction = function (p) {
+    if (p && withPid(p.id, () => state.tool) === 'path' && !p.sit && !p.fishing) { ACTIVE_PID = p.id; pathPaint(p); return; }
+    return pa.apply(this, arguments);
+  };
+  const act = document.getElementById('touch-act');
+  act.addEventListener('pointerdown', () => { PATHS.touchHold = true; });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => act.addEventListener(ev, () => { PATHS.touchHold = false; }));
+}
+
+// ---- src/systems/patterns.js ----
+// ============================================================================
+// [16×16 도안] 도트 그림을 그려서 섬 곳곳에 입히기 (메뉴 → 🎨 도안)
+//
+//  - 펜 · 채우기 · 지우개, 15색 + 투명, 섬에 12장까지 (둘이 같이 씀)
+//  - 입히는 곳: 🛤️ 길 타일(길 깔기 R로 고르기) · 🪧 도안 간판(가구, E로 그림 바꾸기) · 👕 옷장 '도안 티' (가슴에 프린트)
+//  저장·온라인: state.toys.patterns = [{id, by, n, px}] — px = 256글자(칸마다 0~f 팔레트 번호, 0 = 투명)
+// ============================================================================
+const PAT_PAL = ['', '#ffffff', '#c9c4ba', '#6e6a64', '#26221f', '#e8443a', '#ff9a2a', '#ffd84a', '#9ad86a', '#3fa34d', '#7fd0f0', '#3d6fd8', '#9a6ad8', '#ff8fb8', '#8a5a33', '#f2dcb4'];
+const PAT_MAX = 12;
+const PAT = { tex: {}, edit: null, tool: 'pen', color: 5, drawing: false };
+
+function patternsArr() { if (!state.toys || typeof state.toys !== 'object') state.toys = {}; if (!Array.isArray(state.toys.patterns)) state.toys.patterns = []; return state.toys.patterns; }
+function patternById(id) { return patternsArr().find((p) => p.id === id) || null; }
+function patternsSig() { return patternsArr().map((p) => p.id + p.px.length + p.px.slice(0, 64) + p.px.slice(-64)).join('|'); }
+function patCanvas(px, size) {
+  const c = document.createElement('canvas'); c.width = c.height = size || 16;
+  const x = c.getContext('2d'), k = (size || 16) / 16;
+  for (let i = 0; i < 256; i++) { const v = parseInt(px[i], 16) || 0; if (!v) continue; x.fillStyle = PAT_PAL[v]; x.fillRect((i % 16) * k, Math.floor(i / 16) * k, k, k); }
+  return c;
+}
+function patternTexture(id) {
+  const P = patternById(id);
+  if (!P) return null;
+  const C = PAT.tex[id];
+  if (C && C.px === P.px) return C.tex;
+  if (C) { C.tex.image = patCanvas(P.px); C.tex.needsUpdate = true; C.px = P.px; return C.tex; }
+  const tex = new THREE.CanvasTexture(patCanvas(P.px));
+  tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+  PAT.tex[id] = { tex, px: P.px };
+  return tex;
+}
+
+// ---------------------------------------------------------------- 편집기
+function openPatternEditor(id) {
+  const P = id ? patternById(id) : null;
+  PAT.edit = P ? { id: P.id, n: P.n, px: P.px.split('') } : { id: null, n: '', px: '0'.repeat(256).split('') };
+  renderPatternEditor();
+  document.getElementById('pat-modal').classList.add('show');
+  SFX.ui();
+}
+function closePatternEditor() { document.getElementById('pat-modal').classList.remove('show'); PAT.drawing = false; }
+function renderPatternEditor() {
+  const body = document.getElementById('pat-body'), E = PAT.edit;
+  body.innerHTML = '';
+  // 캔버스
+  const wrap = document.createElement('div'); wrap.className = 'pat-wrap';
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.className = 'pat-canvas';
+  wrap.appendChild(cv); body.appendChild(wrap);
+  const draw = () => {
+    const x = cv.getContext('2d');
+    for (let i = 0; i < 256; i++) { const cx = (i % 16) * 16, cy = Math.floor(i / 16) * 16; x.fillStyle = ((i % 16) + Math.floor(i / 16)) % 2 ? '#efe8da' : '#f8f3e8'; x.fillRect(cx, cy, 16, 16); const v = parseInt(E.px[i], 16) || 0; if (v) { x.fillStyle = PAT_PAL[v]; x.fillRect(cx, cy, 16, 16); } }
+    x.strokeStyle = 'rgba(0,0,0,0.06)'; for (let k = 0; k <= 16; k++) { x.beginPath(); x.moveTo(k * 16, 0); x.lineTo(k * 16, 256); x.stroke(); x.beginPath(); x.moveTo(0, k * 16); x.lineTo(256, k * 16); x.stroke(); }
+  };
+  const cellAt = (ev) => { const r = cv.getBoundingClientRect(); const cx = Math.floor((ev.clientX - r.left) / r.width * 16), cy = Math.floor((ev.clientY - r.top) / r.height * 16); return cx >= 0 && cx < 16 && cy >= 0 && cy < 16 ? cy * 16 + cx : -1; };
+  const apply = (i) => {
+    if (i < 0) return;
+    const v = PAT.tool === 'erase' ? '0' : PAT.color.toString(16);
+    if (PAT.tool === 'fill') { const from = E.px[i]; if (from === v) return; const st = [i]; while (st.length) { const j = st.pop(); if (E.px[j] !== from) continue; E.px[j] = v; const cx = j % 16, cy = Math.floor(j / 16); if (cx > 0) st.push(j - 1); if (cx < 15) st.push(j + 1); if (cy > 0) st.push(j - 16); if (cy < 15) st.push(j + 16); } }
+    else E.px[i] = v;
+    draw();
+  };
+  cv.addEventListener('pointerdown', (ev) => { ev.preventDefault(); cv.setPointerCapture(ev.pointerId); PAT.drawing = true; apply(cellAt(ev)); });
+  cv.addEventListener('pointermove', (ev) => { if (PAT.drawing && PAT.tool !== 'fill') apply(cellAt(ev)); });
+  cv.addEventListener('pointerup', () => { PAT.drawing = false; });
+  cv.addEventListener('pointercancel', () => { PAT.drawing = false; });
+  draw();
+  // 도구 · 색
+  const tools = document.createElement('div'); tools.className = 'pat-tools';
+  [['pen', '✏️ 펜'], ['fill', '🪣 채우기'], ['erase', '🧽 지우개']].forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'focus-btn' + (PAT.tool === k ? ' on' : ''); b.textContent = l; b.onclick = () => { PAT.tool = k; renderPatternEditor(); }; tools.appendChild(b); });
+  const clr = document.createElement('button'); clr.type = 'button'; clr.className = 'focus-btn'; clr.textContent = '모두 지우기'; clr.onclick = () => { E.px = '0'.repeat(256).split(''); renderPatternEditor(); };
+  tools.appendChild(clr);
+  body.appendChild(tools);
+  const pal = document.createElement('div'); pal.className = 'pat-pal';
+  PAT_PAL.forEach((c, i) => { if (!i) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'pat-sw' + (PAT.color === i && PAT.tool !== 'erase' ? ' on' : ''); b.style.background = c; b.onclick = () => { PAT.color = i; if (PAT.tool === 'erase') PAT.tool = 'pen'; renderPatternEditor(); }; pal.appendChild(b); });
+  body.appendChild(pal);
+  // 이름 · 저장
+  const row = document.createElement('div'); row.className = 'pat-row';
+  const nm = document.createElement('input'); nm.type = 'text'; nm.maxLength = 10; nm.placeholder = '도안 이름'; nm.value = E.n; nm.className = 'pat-name';
+  nm.addEventListener('input', () => { E.n = nm.value; });
+  nm.addEventListener('keydown', (ev) => ev.stopPropagation());
+  const save = document.createElement('button'); save.type = 'button'; save.className = 'shop-btn'; save.textContent = E.id ? '고쳐 저장' : '저장';
+  save.onclick = () => {
+    if (!E.id && patternsArr().length >= PAT_MAX) { showToast(`🎨 도안은 ${PAT_MAX}장까지예요. 하나 지우고 다시 저장해요`); return; }
+    const id = E.id || ('t' + Date.now().toString(36));
+    patternSave(id, (E.n || '').trim().slice(0, 10) || '내 도안', E.px.join(''));
+    E.id = id;
+    showToast('🎨 도안을 저장했어요 · 길 깔기(R) · 도안 간판 · 옷장 도안 티에 쓸 수 있어요');
+    setTimeout(renderPatternEditor, 60);
+  };
+  row.append(nm, save);
+  if (E.id) { const del = document.createElement('button'); del.type = 'button'; del.className = 'focus-btn'; del.textContent = '🗑️'; del.onclick = () => { patternDelete(E.id); PAT.edit = { id: null, n: '', px: '0'.repeat(256).split('') }; setTimeout(renderPatternEditor, 60); }; row.appendChild(del); }
+  body.appendChild(row);
+  // 저장된 도안
+  const list = document.createElement('div'); list.className = 'pat-list';
+  const nw = document.createElement('button'); nw.type = 'button'; nw.className = 'pat-thumb new'; nw.textContent = '＋ 새 도안'; nw.onclick = () => openPatternEditor(null);
+  list.appendChild(nw);
+  patternsArr().forEach((P) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pat-thumb' + (E.id === P.id ? ' on' : '');
+    const im = patCanvas(P.px, 48); im.className = 'pat-mini'; b.appendChild(im);
+    const s = document.createElement('span'); s.textContent = `${P.n}`; b.appendChild(s);
+    b.onclick = () => openPatternEditor(P.id);
+    list.appendChild(b);
+  });
+  body.appendChild(list);
+}
+// 방장에서 실행 (손님은 rpc 'pat')
+function patternSave(id, n, px) {
+  if (!/^[0-9a-f]{256}$/.test(px)) return;
+  const A = patternsArr();
+  const P = A.find((p) => p.id === id);
+  if (P) { P.n = n; P.px = px; }
+  else { if (A.length >= PAT_MAX) return; A.push({ id, by: ACTIVE_PID, n, px }); }
+  saveGame();
+}
+function patternDelete(id) {
+  const A = patternsArr(), i = A.findIndex((p) => p.id === id);
+  if (i >= 0) A.splice(i, 1);
+  const P = pathsObj(); Object.keys(P).forEach((k) => { if (P[k] === 'p:' + id) delete P[k]; });
+  saveGame();
+}
+
+// ---------------------------------------------------------------- 🪧 도안 간판 (가구)
+FURNITURE_CATALOG.pattern_sign = { id: 'pattern_sign', name: '도안 간판', icon: '🪧', price: 300, desc: '내가 그린 도안을 거는 나무 간판 · E로 그림 바꾸기' };
+FURN_FOOT.pattern_sign = [0.45, 0.12];
+function patSignBuildMesh(type) {
+  if (type !== 'pattern_sign') return null;
+  const g = new THREE.Group();
+  const wood = makeMat(0x9a6a3e);
+  [-0.42, 0.42].forEach((x) => { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.08), wood); p.position.set(x, 0.65, 0); g.add(p); });
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.06), wood); frame.position.set(0, 0.95, 0); g.add(frame);
+  const mat = applyCurveShader(new THREE.MeshBasicMaterial({ color: 0xf6efe0 }));
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), mat); face.position.set(0, 0.95, 0.035); g.add(face);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), mat); back.position.set(0, 0.95, -0.035); back.rotation.y = Math.PI; g.add(back);
+  g.userData.patFace = mat;
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+function signsObj() { if (!state.toys.signs || typeof state.toys.signs !== 'object') state.toys.signs = {}; return state.toys.signs; }
+function patSignList() {
+  const w = deskWhere(); if (!w) return [];
+  const src = w === 'o' ? state.placedFurniture.map((f) => [f, f.x, f.z]) : (state.houses[w].furniture || []).map((f) => [f, INTERIOR_ORIGIN.x + f.x, INTERIOR_ORIGIN.z + f.z]);
+  return src.filter(([f]) => f.type === 'pattern_sign').map(([f, x, z]) => ({ f, x, z, key: deskKeyFor(f, w) }));
+}
+function patSignTarget(p) {
+  if (p.sit || p.fishing || state.tool === 'decor' || state.tool === 'path') return null;
+  const fx = p.x + Math.sin(p.rotY) * 0.6, fz = p.z + Math.cos(p.rotY) * 0.6;
+  return patSignList().find((s) => Math.hypot(s.x - fx, s.z - fz) < 1.2) || null;
+}
+function patSignNext(key) {
+  const A = patternsArr();
+  if (!A.length) { netToastFor(ACTIVE_PID, '🎨 먼저 메뉴 → 도안에서 그림을 그려요'); return; }
+  const S = signsObj(), i = A.findIndex((p) => p.id === S[key]);
+  S[key] = i + 1 >= A.length ? '' : A[i + 1].id;
+  if (!S[key]) delete S[key];
+  SFX.ui(); saveGame();
+}
+function tickPatterns() {
+  const S = signsObj();
+  patSignList().forEach((s) => {
+    const m = s.f.mesh && s.f.mesh.userData.patFace;
+    if (!m) return;
+    const id = S[s.key] || '';
+    const tex = id ? patternTexture(id) : null;
+    if (m.map !== tex) { m.map = tex; m.color.setHex(tex ? 0xffffff : 0xf6efe0); m.needsUpdate = true; }
+  });
+}
+function bindPatterns() {
+  document.getElementById('btn-pattern').addEventListener('click', () => { document.getElementById('hud-menu').classList.remove('open'); openPatternEditor(patternsArr().length ? patternsArr()[0].id : null); });
+  document.getElementById('btn-close-pat').addEventListener('click', closePatternEditor);
+  const gcp = getContextPrompt;
+  window.getContextPrompt = function (p) { const s = patSignTarget(p); if (s) return patternsArr().length ? '🪧 간판 그림 바꾸기' : '🪧 도안을 그려서 걸어요 (메뉴 → 도안)'; return gcp(p); };
+  const pa = performAction;
+  window.performAction = function (p) { const s = p && patSignTarget(p); if (s) { ACTIVE_PID = p.id; patSignNext(s.key); return; } return pa.apply(this, arguments); };
+}
+
+// ---- src/systems/focus-log.js ----
+// ============================================================================
+// [집중 잔디 · 주간 결산]
+//
+//  🌱 집중 잔디: 날마다(실제 날짜) 둘이 집중한 시간을 색 칸으로 — 섬 수첩 맨 위 (12주) · 벽걸이 '집중 달력' 가구 (4주)
+//     칸을 누르면 그날 1P·2P 몇 분인지
+//  📮 주간 결산: 일요일 저녁 6시가 지나면 (못 받았으면 다음 주 아무 때나) 우편함에
+//     "이번 주 둘이 합쳐 ○시간 ○분" · 각자 시간 · 가장 많이 한 요일 · 같이 집중한 날 + 벨 (+10시간 넘으면 한정 가구)
+//  저장: state.focusStats[pid].hist = {'YYYY-MM-DD': 분} · state.together.weekSent = {월요일날짜: 1}
+// ============================================================================
+const FLOG = { t: 0, calT: 0 };
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+function dayKey(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+function mondayOf(d) { const r = new Date(d.getFullYear(), d.getMonth(), d.getDate()); r.setDate(r.getDate() - ((r.getDay() + 6) % 7)); return r; }
+function histOf(pid) { const st = (state.focusStats || {})[pid]; return (st && st.hist) || {}; }
+// focus.js 보상 때 부름
+function focusLogAdd(pid, minutes) {
+  if (!state.focusStats[pid]) return;
+  const st = state.focusStats[pid];
+  if (!st.hist || typeof st.hist !== 'object') st.hist = {};
+  const k = dayKey(virtualNow());
+  st.hist[k] = Math.round(((st.hist[k] || 0) + minutes) * 10) / 10;
+  const keys = Object.keys(st.hist).sort();
+  while (keys.length > 130) delete st.hist[keys.shift()];
+}
+function dayMinutes(k) { return { a: histOf(1)[k] || 0, b: histOf(2)[k] || 0 }; }
+function grassLevel(m) { return m <= 0 ? 0 : m < 25 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4; }
+const GRASS_COL = ['#efe8da', '#cfe9b4', '#9fd383', '#62b356', '#2f8a3e'];
+
+// ---------------------------------------------------------------- 섬 수첩 맨 위
+function focusGrassHtml() {
+  const today = virtualNow(), mon = mondayOf(today), weeks = 12;
+  const start = addDays(mon, -7 * (weeks - 1));
+  let cells = '';
+  for (let w = 0; w < weeks; w++) for (let d = 0; d < 7; d++) {
+    const day = addDays(start, w * 7 + d), k = dayKey(day), fut = day > today;
+    const m = dayMinutes(k), tot = m.a + m.b;
+    cells += `<i class="fg-c${fut ? ' fut' : ''}${k === dayKey(today) ? ' today' : ''}" style="grid-column:${w + 1};grid-row:${d + 1};background:${fut ? 'transparent' : GRASS_COL[grassLevel(tot)]}" data-k="${k}"></i>`;
+  }
+  let wk = 0, wa = 0, wb = 0;
+  for (let d = 0; d < 7; d++) { const m = dayMinutes(dayKey(addDays(mon, d))); wa += m.a; wb += m.b; }
+  wk = wa + wb;
+  const hm = (x) => x >= 60 ? `${Math.floor(x / 60)}시간 ${Math.round(x % 60)}분` : `${Math.round(x)}분`;
+  return `<div class="fg-box"><div class="fg-h">🌱 집중 잔디 <span>이번 주 둘이 ${hm(wk)} (1P ${hm(wa)} · 2P ${hm(wb)})</span></div>
+    <div class="fg-wrap"><div class="fg-dow">${['월', '', '수', '', '금', '', '일'].map((s) => `<b>${s}</b>`).join('')}</div><div class="fg-grid">${cells}</div></div>
+    <div class="fg-foot"><span id="fg-info">칸을 누르면 그날 기록이 보여요</span><span class="fg-leg">적음${GRASS_COL.map((c) => `<i style="background:${c}"></i>`).join('')}많음</span></div></div>`;
+}
+function focusGrassBind(body) {
+  body.querySelectorAll('.fg-c').forEach((el) => el.addEventListener('click', () => {
+    const k = el.dataset.k, m = dayMinutes(k), d = new Date(k + 'T00:00:00');
+    const info = body.querySelector('#fg-info');
+    if (info) info.textContent = `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]}) · 1P ${Math.round(m.a)}분 · 2P ${Math.round(m.b)}분`;
+  }));
+}
+
+// ---------------------------------------------------------------- 주간 결산 우편
+function weekSummary(mon) {
+  let a = 0, b = 0, best = { d: -1, m: 0 }, both = 0;
+  for (let i = 0; i < 7; i++) {
+    const m = dayMinutes(dayKey(addDays(mon, i)));
+    a += m.a; b += m.b;
+    if (m.a + m.b > best.m) best = { d: addDays(mon, i).getDay(), m: m.a + m.b };
+    if (m.a > 0 && m.b > 0) both += 1;
+  }
+  return { a, b, tot: a + b, best, both };
+}
+function weeklyMailCheck() {
+  if (typeof isGuest === 'function' && isGuest()) return;
+  const T = tgObj();
+  if (!T.weekSent) T.weekSent = {};
+  const now = virtualNow(), mon = mondayOf(now);
+  // 이번 주: 일요일 18시 이후 / 지난주: 아직 안 보냈으면 지금
+  const cands = [];
+  if (now.getDay() === 0 && now.getHours() >= 18) cands.push(mon);
+  cands.push(addDays(mon, -7));
+  for (const wm of cands) {
+    const key = dayKey(wm);
+    if (T.weekSent[key]) continue;
+    const S = weekSummary(wm);
+    T.weekSent[key] = 1;
+    const ks = Object.keys(T.weekSent).sort(); while (ks.length > 12) delete T.weekSent[ks.shift()];
+    if (S.tot < 1) continue; // 집중하지 않은 주는 조용히 넘김
+    sendWeekMail(wm, S);
+    break;
+  }
+}
+function sendWeekMail(mon, S) {
+  const hm = (x) => x >= 60 ? `${Math.floor(x / 60)}시간 ${Math.round(x % 60)}분` : `${Math.round(x)}분`;
+  const end = addDays(mon, 6);
+  const bells = Math.min(3000, Math.round(S.tot * 2 / 10) * 10);
+  const text = `🌱 ${mon.getMonth() + 1}/${mon.getDate()}~${end.getMonth() + 1}/${end.getDate()} 주간 결산\n이번 주 둘이 합쳐 ${hm(S.tot)} 집중했어요!\n1P ${hm(S.a)} · 2P ${hm(S.b)}${S.best.d >= 0 ? `\n가장 열심히 한 날: ${DOW[S.best.d]}요일 (${hm(S.best.m)})` : ''}${S.both ? `\n둘 다 집중한 날: ${S.both}일` : ''}\n수고했어요. 다음 주도 같이 해요 🍅`;
+  [1, 2].forEach((pid) => {
+    const box = state.mail[pid] || (state.mail[pid] = []);
+    let item = null;
+    if (S.tot >= 600) { const id = FOCUS_REWARD_FURN[Math.floor(Math.random() * FOCUS_REWARD_FURN.length)]; const F = FURNITURE_CATALOG[id]; item = { c: 'furniture', i: id, o: null, name: F.name, icon: F.icon }; }
+    if (bells) withPid(pid, () => { state.bells += bells; });
+    box.unshift({ id: Date.now().toString(36) + pid + Math.random().toString(36).slice(2, 5), from: '섬', text: text + (bells ? `\n(💰 ${bells.toLocaleString()}벨을 넣어 뒀어요)` : ''), item, day: state.day, read: false, taken: false });
+    mailNotifySeat(pid, '📮 🌱 이번 주 집중 결산 편지가 왔어요!');
+  });
+  islandLog(`🌱 주간 결산: 둘이 합쳐 ${hm(S.tot)} 집중`);
+  showToast('📮 🌱 이번 주 집중 결산 편지가 왔어요!');
+  updateMailboxes(); updateHUD(); saveGame();
+}
+
+// ---------------------------------------------------------------- 🗓️ 집중 달력 (벽걸이 가구, 최근 4주)
+FURNITURE_CATALOG.focus_calendar = { id: 'focus_calendar', name: '집중 달력', icon: '🗓️', price: 400, desc: '둘이 집중한 날이 초록 칸으로 쌓이는 벽걸이 달력 (최근 4주)' };
+FURN_FOOT.focus_calendar = [0.4, 0.08];
+const _calCanvas = document.createElement('canvas'); _calCanvas.width = 128; _calCanvas.height = 128;
+const _calTex = new THREE.CanvasTexture(_calCanvas); _calTex.magFilter = THREE.NearestFilter;
+function drawFocusCalendar() {
+  const x = _calCanvas.getContext('2d');
+  x.fillStyle = '#fffaf0'; x.fillRect(0, 0, 128, 128);
+  x.fillStyle = '#d2453c'; x.fillRect(0, 0, 128, 22);
+  x.fillStyle = '#fff'; x.font = 'bold 13px sans-serif'; x.textAlign = 'center'; x.fillText('집중 달력', 64, 16);
+  const today = virtualNow(), mon = addDays(mondayOf(today), -21);
+  x.font = 'bold 9px sans-serif'; x.fillStyle = '#9a8a74';
+  ['월', '화', '수', '목', '금', '토', '일'].forEach((s, i) => x.fillText(s, 12 + i * 17, 34));
+  for (let w = 0; w < 4; w++) for (let d = 0; d < 7; d++) {
+    const day = addDays(mon, w * 7 + d), m = dayMinutes(dayKey(day));
+    x.fillStyle = day > today ? '#f4efe4' : GRASS_COL[grassLevel(m.a + m.b)];
+    x.fillRect(4 + d * 17, 40 + w * 21, 15, 18);
+    if (dayKey(day) === dayKey(today)) { x.strokeStyle = '#d2453c'; x.lineWidth = 2; x.strokeRect(5 + d * 17, 41 + w * 21, 13, 16); }
+  }
+  _calTex.needsUpdate = true;
+}
+function focusCalBuildMesh(type) {
+  if (type !== 'focus_calendar') return null;
+  const g = new THREE.Group();
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.86, 0.05), makeMat(0x8a5a33)); board.position.y = 1.45; g.add(board);
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.78), applyCurveShader(new THREE.MeshBasicMaterial({ map: _calTex }))); face.position.set(0, 1.45, 0.03); g.add(face);
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.035, 6, 4), makeMat(0xe8443a)); pin.position.set(0, 1.9, 0.04); g.add(pin);
+  drawFocusCalendar();
+  return g;
+}
+function tickFocusLog(dt) {
+  FLOG.t -= dt; FLOG.calT -= dt;
+  if (FLOG.calT <= 0) { FLOG.calT = 5; drawFocusCalendar(); }
+  if (FLOG.t <= 0 && !title.on) { FLOG.t = 30; weeklyMailCheck(); }
+}
+
+// ---- src/systems/shared-sync.js ----
+// ============================================================================
+// [같이 쓰는 것] 공유 할 일 · 액자 그림 가볍게 나누기
+//
+//  💞 둘이 같이 할 일 (집중 창 맨 위): 둘 다 보고 · 추가 · 체크 · 지우기 (12개까지)
+//     - 상대가 체크하면 "2P가 ○○ 끝냈어요!" · 모두 끝내면 하트 + 호감도 + 섬 일지
+//     - 다음 날(실제 날짜)이 되면 끝낸 것은 정리됨
+//  🖼️ 액자 그림: 내가 건 그림을 64×48 도트 PNG(몇 KB)로 줄여 섬에 올림 → 상대 화면에서도
+//     내 집 액자에 보임 (내 화면에선 원래 그림·GIF 그대로)
+//  저장·온라인: state.together.stodo = [{id, t, by, done, db, d}] · state.together.poster = {pid: dataURL}
+//  손님: rpc 'stodo' · 'poster'
+// ============================================================================
+const SSYNC = { seen: {}, inited: false, posterTex: {}, posterSent: '', t: 0 };
+const STODO_MAX = 12;
+function stodoArr() { const T = tgObj(); if (!Array.isArray(T.stodo)) T.stodo = []; return T.stodo; }
+function myPid() { return isOnline() ? LOCAL_PID : (typeof focusLocalPid === 'function' ? focusLocalPid() : 1); }
+
+// ---------------------------------------------------------------- 공유 할 일 (방장에서 실행)
+function stodoOp(pid, op, id, text) {
+  const A = stodoArr();
+  if (op === 'add') {
+    text = String(text || '').trim().slice(0, 40);
+    if (!text || A.length >= STODO_MAX) return;
+    A.push({ id: Date.now().toString(36) + Math.floor(Math.random() * 1e3), t: text, by: pid, done: false, d: dayKey(virtualNow()) });
+  } else if (op === 'toggle') {
+    const it = A.find((x) => x.id === id); if (!it) return;
+    it.done = !it.done; it.db = it.done ? pid : 0;
+    if (it.done && A.every((x) => x.done) && A.length >= 2) {
+      players.forEach((q) => { if (q && q.visible) spawnHeartBurst(q, 6); });
+      if (typeof addBond === 'function') addBond('play', 3, 6);
+      islandLog(`💞 둘이 같이 할 일 ${A.length}개를 모두 끝냈어요`);
+      toastBoth(`💞 둘이 같이 할 일 ${A.length}개를 모두 끝냈어요!`);
+    }
+  } else if (op === 'del') {
+    const i = A.findIndex((x) => x.id === id); if (i >= 0) A.splice(i, 1);
+  }
+  saveGame();
+  if (document.getElementById('focus-modal').classList.contains('show')) renderFocusUI();
+}
+function stodoSection(sec) {
+  const box = sec('💞 둘이 같이 할 일');
+  const me = myPid();
+  const form = document.createElement('form'); form.className = 'focus-row';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 40; inp.placeholder = '예: 오늘 둘 다 2시간 공부'; inp.className = 'focus-input';
+  inp.addEventListener('keydown', (e) => e.stopPropagation());
+  form.append(inp, focusBtn('추가', '', () => {}));
+  form.lastChild.type = 'submit';
+  form.addEventListener('submit', (e) => { e.preventDefault(); ACTIVE_PID = me; stodoOp(me, 'add', '', inp.value); });
+  const ul = document.createElement('ul'); ul.className = 'focus-todos stodo';
+  const A = stodoArr();
+  if (!A.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = '같이 끝낼 목표를 적어 봐요 · 상대 화면에도 보여요'; ul.appendChild(li); }
+  A.forEach((t) => {
+    const li = document.createElement('li'); if (t.done) li.className = 'done';
+    const cb = document.createElement('button'); cb.type = 'button'; cb.className = 'todo-check'; cb.textContent = t.done ? '☑' : '☐';
+    cb.addEventListener('click', () => { ACTIVE_PID = me; stodoOp(me, 'toggle', t.id); });
+    const sp = document.createElement('span'); sp.textContent = t.t;
+    const who = document.createElement('small'); who.className = 'stodo-who' + (t.by === 2 ? ' p2' : ''); who.textContent = t.done ? `${t.db}P✓` : `${t.by}P`;
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'todo-del'; x.textContent = '✕'; x.addEventListener('click', () => { ACTIVE_PID = me; stodoOp(me, 'del', t.id); });
+    li.append(cb, sp, who, x);
+    ul.appendChild(li);
+  });
+  box.append(form, ul);
+}
+// 상대가 바꾼 것 알려 주기 · 하루 지나면 끝낸 것 정리
+function stodoWatch() {
+  const A = stodoArr(), me = myPid(), today = dayKey(virtualNow());
+  if (!(typeof isGuest === 'function' && isGuest())) {
+    const old = A.filter((x) => x.done && x.d !== today);
+    if (old.length) { old.forEach((x) => A.splice(A.indexOf(x), 1)); saveGame(); }
+  }
+  A.forEach((x) => {
+    const k = x.id + (x.done ? '1' : '0');
+    if (!SSYNC.inited) { SSYNC.seen[x.id] = k; return; }
+    if (SSYNC.seen[x.id] === undefined) { SSYNC.seen[x.id] = k; if (x.by !== me && (isOnline() || state.coop)) showToast(`💞 ${x.by}P가 같이 할 일을 추가했어요: ${x.t}`); return; }
+    if (SSYNC.seen[x.id] !== k) { SSYNC.seen[x.id] = k; if (x.done && x.db !== me && isOnline()) showToast(`💞 ${x.db}P가 '${x.t}' 끝냈어요!`); }
+  });
+  SSYNC.inited = true;
+}
+
+// ---------------------------------------------------------------- 액자 그림 나누기
+// 지금 건 그림 → 64×48 도트 PNG (색을 32단계로 줄여 몇 KB)
+function posterMini() {
+  if (!POSTER.has || !POSTER.canvas) return '';
+  const c = document.createElement('canvas'); c.width = 64; c.height = 48;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = true;
+  const src = POSTER.img || POSTER.canvas; // 움직이는 GIF도 첫 장면으로 (자꾸 다시 올리지 않게)
+  const sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
+  if (!sw || !sh) return '';
+  const k = Math.max(64 / sw, 48 / sh);
+  x.drawImage(src, (64 - sw * k) / 2, (48 - sh * k) / 2, sw * k, sh * k);
+  const d = x.getImageData(0, 0, 64, 48), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { a[i] = a[i] & 0xf8; a[i + 1] = a[i + 1] & 0xf8; a[i + 2] = a[i + 2] & 0xf8; a[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  return c.toDataURL('image/png');
+}
+function posterShare(pid, url) {
+  if (url && (url.length > 16000 || !/^data:image\/png;base64,/.test(url))) return;
+  const T = tgObj(); if (!T.poster || typeof T.poster !== 'object') T.poster = {};
+  if (url) T.poster[pid] = url; else delete T.poster[pid];
+  saveGame();
+}
+function posterTexFor(pid) {
+  const T = tgObj(), url = T.poster && T.poster[pid];
+  if (!url) return null;
+  const C = SSYNC.posterTex[pid];
+  if (C && C.url === url) return C.tex;
+  const img = new Image(); img.src = url;
+  const tex = C ? C.tex : new THREE.Texture(img);
+  tex.image = img; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+  img.onload = () => { tex.needsUpdate = true; };
+  SSYNC.posterTex[pid] = { url, tex };
+  return tex;
+}
+// 집 액자: 내 집이면 원래 그림, 상대 집이면 나눠 받은 작은 그림
+function posterFrameSync() {
+  if (!POSTER.group || !state.insideHouse) return;
+  const owner = state.insideHouse === '2P' ? 2 : 1, me = myPid();
+  const pic = POSTER.group.children[1];
+  if (!pic || !pic.material) return;
+  const localOwner = !isOnline() || owner === me;
+  const tex = localOwner && POSTER.has ? POSTER.tex : posterTexFor(owner);
+  if (pic.material.map !== tex) { pic.material.map = tex; pic.material.needsUpdate = true; }
+  POSTER.group.visible = !!tex;
+}
+// 내 그림이 바뀌면 작게 줄여 올림
+function posterUploadCheck() {
+  const me = myPid();
+  const url = POSTER.has ? posterMini() : '';
+  if (url === SSYNC.posterSent) return;
+  SSYNC.posterSent = url;
+  if (isOnline() && !isHost()) netRpc('poster', [url]); else posterShare(me, url);
+}
+function tickSharedSync(dt) {
+  SSYNC.t -= dt;
+  if (SSYNC.t > 0 || title.on) return;
+  SSYNC.t = 1;
+  stodoWatch();
+  // 집중 창이 열려 있으면 바뀐 목록을 다시 그림 (입력 중이면 기다림)
+  const sig = JSON.stringify(stodoArr());
+  if (sig !== SSYNC.listSig) { SSYNC.listSig = sig; const fm = document.getElementById('focus-modal'); if (fm && fm.classList.contains('show') && !(document.activeElement && document.activeElement.classList.contains('focus-input'))) renderFocusUI(); }
+  posterFrameSync();
+  if (!SSYNC.posterCheckT || Date.now() > SSYNC.posterCheckT) { SSYNC.posterCheckT = Date.now() + 4000; posterUploadCheck(); }
 }
 
 // ---- src/online/net.js ----
@@ -26502,6 +27250,10 @@ function hostRunRpc(m) {
       case 'share': cookShare(String(a[0])); break;
       case 'bait': useBait(); break;
       case 'head': headPlace(a[0] | 0, String(a[1])); break;
+      case 'stodo': stodoOp(2, String(a[0]), String(a[1] || ''), String(a[2] || '')); break;
+      case 'poster': posterShare(2, String(a[0] || '')); break;
+      case 'path': pathSet(a[0] | 0, a[1] | 0, String(a[2] || '')); break;
+      case 'pat': if (a[0] === 'save') patternSave(String(a[1]), String(a[2] || '').slice(0, 10), String(a[3] || '')); else if (a[0] === 'del') patternDelete(String(a[1])); break;
       case 'wear': wearOp(2, String(a[0]), String(a[1]), String(a[2] || '')); break;
       case 'table': cookTableOp(String(a[0]), String(a[1]), a[2] | 0, String(a[3] || '')); break;
       case 'eat': cookEat(String(a[0])); break;
@@ -26575,6 +27327,7 @@ function netInstallGuestHooks() {
     if (!p.fishing && tryCookAction(p)) return; // 요리 창은 내 기기에서 (만들기는 방장에게)
     if (!p.fishing && tryTableAction(p)) return; // 상 차리기 창도 내 기기에서
     if (!p.fishing && tryHeadPicker(p)) return; // 머리에 얹을 것 고르기도 내 기기에서
+    if (!p.sit && !p.fishing && withPid(2, () => state.tool) === 'path') { pathPaint(p); return; } // 길은 내 기기에서 골라 방장에게
     if (!p.fishing && tryAquaAction(p)) return; // 수족관 톡톡·명판은 내 화면에서
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
@@ -26592,6 +27345,9 @@ function netInstallGuestHooks() {
   fwd('cookShare', (id) => netRpc('share', [id]));
   fwd('useBait', () => netRpc('bait'));
   fwd('headPlace', (qid, k) => netRpc('head', [qid, k]));
+  fwd('stodoOp', (pid, op, id, text) => netRpc('stodo', [op, id || '', text || '']));
+  fwd('patternSave', (id, n, px) => netRpc('pat', ['save', id, n, px]));
+  fwd('patternDelete', (id) => netRpc('pat', ['del', id]));
   fwd('wearOp', (pid, op, slot, id) => netRpc('wear', [op, slot, id]));
   fwd('cookTableOp', (op, key, slot, id) => netRpc('table', [op, key, slot, id]));
   fwd('cookEat', (id) => netRpc('eat', [id]));
@@ -26810,7 +27566,9 @@ window.onload = async () => {
     bindCookUI(); // 요리 (systems/cooking.js)
     bindDuoUI(); // 둘이서 놀기 (systems/duo-play.js)
     bindWear(); // 옷장 · 머리 위 잡동사니 (systems/wear.js)
-    bindPranks(); // 장난: 친구 낚기·함정·눈싸움·비눗방울 (systems/pranks.js)
+    bindPranks();
+    bindPaths(); // 길 깔기 (world/paths.js)
+    bindPatterns(); // 도안 (systems/patterns.js) // 장난: 친구 낚기·함정·눈싸움·비눗방울 (systems/pranks.js)
     bindWatchUI();
     bindNightUI();
     updateHUD();
