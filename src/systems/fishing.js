@@ -7,7 +7,20 @@
 //            → 간보기 1~4번 '톡'(이때 당기면 도망) → 진짜 입질 '퐁당'(드문 물고기일수록 반응 시간 짧음)
 //            → 낚아 들어올리기 + 크기(cm) + 도감 기록
 //  2인: 찌마다 다른 물고기를 노림 (한 마리는 한 찌에만). 온라인에선 방장이 계산하고 손님은 위치를 받아 따라 그림
+//  [더 재밌게]
+//   - 어종 36가지: 계절(se) · 시간 · 비 오는 날(rain)에 따라 나옴
+//   - 큰 물고기(그림자 4단계 이상·아주 드문 것)는 걸리면 '줄다리기': 💤 지쳤을 때만 당기기, 💨 버틸 때 당기면 줄이 팽팽(3번이면 끊어짐)
+//   - 가끔 빈 깡통·장화·타이어… 그리고 아주 가끔 🧰 보물 상자
+//   - 🪱 떡밥: 물에 뿌리면 근처 물고기 2마리가 모여들고, 드문 물고기가 더 잘 나옴 (90초)
 // ============================================================================
+const FISH_JUNK = [
+  { id: 'junk_can', name: '빈 깡통', icon: '🥫', price: 10, cls: 1, rare: 1, junk: 1 },
+  { id: 'junk_boot', name: '낡은 장화', icon: '🥾', price: 10, cls: 2, rare: 1, junk: 1 },
+  { id: 'junk_tire', name: '낡은 타이어', icon: '🛞', price: 10, cls: 3, rare: 1, junk: 1 },
+  { id: 'treasure', name: '보물 상자', icon: '🧰', price: 0, cls: 3, rare: 2, treasure: 1 },
+];
+function fishSpeciesById(id) { return FISH_LIST.find((s) => s.id === id) || FISH_JUNK.find((s) => s.id === id) || null; }
+const SEASON_NAMES = ['봄', '여름', '가을', '겨울'];
 const FISH_SPOTS = [
   { zone: 'river', z: -28 }, { zone: 'river', z: -18.5 }, { zone: 'river', z: -1.5 }, { zone: 'river', z: 5.5 }, { zone: 'river', z: 19.5 },
   { zone: 'pond', dx: -1.6, dz: 0.4 }, { zone: 'pond', dx: 1.7, dz: -0.6 },
@@ -58,11 +71,18 @@ function bobberY(p, elapsed) {
 }
 
 // ---------------------------------------------------------------- 어종 고르기
-function pickSpecies(zone) {
+function pickSpecies(zone, boost) {
   const ti = state.timeIndex, rainy = typeof todayWeather === 'function' && todayWeather() === 'rain';
-  const pool = FISH_LIST.filter((s) => s.zones.includes(zone) && (!s.time || s.time.includes(ti)));
+  const se = seasonOf(state.day);
+  // 가끔 물고기 대신 쓰레기·보물 (연못은 깨끗해서 없음)
+  if (zone !== 'pond') {
+    const r0 = Math.random();
+    if (r0 < (boost ? 0.012 : 0.015)) return FISH_JUNK[3];
+    if (!boost && r0 < 0.07) return FISH_JUNK[Math.floor(Math.random() * 3)];
+  }
+  const pool = FISH_LIST.filter((s) => s.zones.includes(zone) && (!s.time || s.time.includes(ti)) && (!s.se || s.se.includes(se)) && (!s.rain || rainy));
   let total = 0;
-  const w = pool.map((s) => { const v = s.weight * (rainy && s.rare >= 2 ? 1.5 : 1); total += v; return v; });
+  const w = pool.map((s) => { const v = s.weight * (rainy && s.rare >= 2 ? 1.5 : 1) * (boost && s.rare >= 2 ? 3 : 1); total += v; return v; });
   let r = Math.random() * total;
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
   return pool[0];
@@ -148,9 +168,10 @@ function updateFishSchool(dt, elapsed) {
         f.h += dh * Math.min(1, dt * 8);
       }
     } else if (f.mode === 'gone') {
+      if (f.baitUntil && Date.now() > f.baitUntil) { f.hx = f.home0[0]; f.hz = f.home0[1]; f.baitUntil = 0; }
       f.respawn -= dt;
       if (f.respawn <= 0) {
-        f.species = pickSpecies(f.zone); setFishLook(f);
+        f.species = pickSpecies(f.zone, !!f.baitUntil); setFishLook(f);
         f.x = f.hx; f.z = f.hz; f.mode = 'idle'; f.lure = 0; f.pause = 1;
       }
     } else if (f.mode === 'flee') {
@@ -224,6 +245,7 @@ function fishFlee(f) {
 function endFishing(p) {
   p.fishing = null; p.bobber.visible = false;
   document.getElementById('fish-alert').classList.remove('show');
+  { const b = document.querySelector('#fish-alert .fish-bang'); if (b) { b.textContent = '❗ 입질! 지금 당기세요!'; b.className = 'fish-bang'; } }
 }
 function fishSfxFor(p, n) {
   SFX[n]();
@@ -270,6 +292,8 @@ function updateFishing(p, elapsed, dt) {
     spawnBurst(p.bobber.position.x, p.bobber.position.y + 0.1, p.bobber.position.z, 0xffffff, 12);
     if (state.coop) setBubble(p.id, '❗', 1); else document.getElementById('fish-alert').classList.add('show');
     if (isHost() && p.id === 2) netToastFor(2, '❗ 퐁당! 지금 당기세요!');
+  } else if (F.state === 'fight') {
+    fightUpdate(p, F, dt);
   } else if (F.state === 'bite' && F.timer <= 0) {
     fishFlee(F.fish);
     endFishing(p);
@@ -280,7 +304,8 @@ function updateFishing(p, elapsed, dt) {
 // 낚시 중에 버튼을 눌렀을 때
 function reelIn(p) {
   const F = p.fishing;
-  if (F.state === 'bite' && F.fish) { landFish(p, F.fish); return; }
+  if (F.state === 'bite' && F.fish) { if (fightNeeded(F.fish.species)) fightStart(p, F); else landFish(p, F.fish); return; }
+  if (F.state === 'fight' && F.fish) { fightTap(p, F); return; }
   if (F.state === 'nibble' && F.fish) { fishFlee(F.fish); endFishing(p); showToast('💦 앗, 너무 일찍 당겼어요! 물고기가 도망갔어요'); return; }
   if (F.state === 'approach' && F.fish) { fishFlee(F.fish); endFishing(p); showToast('💦 물고기가 놀라서 도망갔어요'); return; }
   endFishing(p);
@@ -290,6 +315,7 @@ function reelIn(p) {
 // ---------------------------------------------------------------- 낚아 올리기 · 크기 · 도감
 function landFish(p, f) {
   const sp = f.species;
+  if (sp.junk || sp.treasure) { landJunk(p, f, sp); return; }
   const t = Math.pow(Math.random(), 1.7); // 큰 개체일수록 드묾
   const cm = Math.round((sp.cm[0] + (sp.cm[1] - sp.cm[0]) * t) * 10) / 10;
   const dex = state.fishDex[sp.id] || (state.fishDex[sp.id] = { n: 0, best: 0, day: state.day });
@@ -349,7 +375,7 @@ function fishNetApply(arr) {
     if (!f) return;
     if (!f.net) { f.x = a[0]; f.z = a[1]; f.h = a[2]; }
     f.net = a;
-    const sp = FISH_LIST.find((s) => s.id === a[3]) || null;
+    const sp = fishSpeciesById(a[3]);
     if (sp !== f.species) { f.species = sp; setFishLook(f); }
   });
 }
@@ -374,7 +400,7 @@ function openDexModal() {
     const d = state.fishDex[s.id];
     const card = document.createElement('div');
     card.className = 'dex-card' + (d && d.n ? '' : ' unknown');
-    const where = `${s.zones.map((z) => zoneName[z]).join('·')} · ${timeName(s)}`;
+    const where = `${s.zones.map((z) => zoneName[z]).join('·')} · ${timeName(s)}${s.se ? ' · ' + s.se.map((x) => SEASON_NAMES[x]).join('·') : ''}${s.rain ? ' · 비 오는 날' : ''}`;
     const shadow = `${s.fin ? '지느러미가 보이는 ' : ''}${sizeName[s.cls]} 그림자`;
     const ico = document.createElement('div'); ico.className = 'dex-ico'; ico.textContent = d && d.n ? s.icon : '❔';
     const nm = document.createElement('div'); nm.className = 'dex-name'; nm.textContent = d && d.n ? s.name : '???';
@@ -390,3 +416,144 @@ function openDexModal() {
   SFX.ui();
 }
 function closeDexModal() { document.getElementById('dex-modal').classList.remove('show'); }
+
+// ---------------------------------------------------------------- 줄다리기 (큰 물고기)
+//  💨 버티는 중(찌가 이리저리 끌려감) → 당기면 줄이 팽팽 (3번 → 끊어짐)
+//  💤 지쳤을 때 당기면 한 칸씩 끌려옴 → 다 끌어오면 낚음 · 너무 오래 끌면 도망
+function fightNeeded(sp) { return !!sp && !sp.junk && !sp.treasure && (sp.cls >= 4 || sp.rare >= 3); }
+function fightStart(p, F) {
+  const sp = F.fish.species;
+  F.state = 'fight';
+  F.hp = F.hpMax = Math.min(6, sp.cls - 2 + (sp.rare >= 3 ? 1 : 0));
+  F.strain = 0; F.total = 0; F.lockT = 0;
+  F.cx = p.bobber.position.x; F.cz = p.bobber.position.z;
+  fightPhase(p, F, 'pull');
+  netToastFor(p.id, `🎣 큰 녀석이다! 💤 지쳤을 때만 당겨요 · 💨 버틸 땐 기다려요`);
+  fishSfxFor(p, 'bite');
+}
+// 혼자일 땐 화면 가운데 큰 알림(눌러도 당겨짐), 둘일 땐 머리 위 말풍선
+function fightShow(p, text, cls, sec) {
+  if (state.coop) { setBubble(p.id, text, sec); return; }
+  const el = document.getElementById('fish-alert');
+  const b = el.querySelector('.fish-bang');
+  b.textContent = text; b.className = 'fish-bang' + (cls ? ' ' + cls : '');
+  el.classList.add('show');
+}
+function fightBar(F) { return '🟦'.repeat(F.hpMax - F.hp) + '⬜'.repeat(F.hp); }
+function fightPhase(p, F, ph) {
+  F.phase = ph;
+  const slow = isHost() && p.id === 2 ? 0.3 : 0; // 손님은 통신 지연만큼 여유
+  F.timer = ph === 'pull' ? 0.8 + Math.random() * (0.5 + F.fish.species.cls * 0.12) : 1.05 + Math.random() * 0.55 + slow;
+  fightShow(p, ph === 'pull' ? `💨 버티는 중… 기다려요 ${'⚠️'.repeat(F.strain)}` : `💤 지금 당겨요! ${fightBar(F)}`, ph === 'pull' ? 'pull' : 'tired', F.timer + 0.2);
+  if (ph === 'pull') fishSfxFor(p, 'nibble');
+}
+function fightUpdate(p, F, dt) {
+  F.total += dt;
+  F.lockT = Math.max(0, F.lockT - dt);
+  const t = performance.now() / 1000;
+  if (F.phase === 'pull') {
+    // 찌가 물고기에 끌려 이리저리
+    const bx = F.cx + Math.sin(t * 5.3) * 0.45, bz = F.cz + Math.cos(t * 3.7) * 0.3;
+    p.bobber.position.x += (bx - p.bobber.position.x) * Math.min(1, dt * 6);
+    p.bobber.position.z += (bz - p.bobber.position.z) * Math.min(1, dt * 6);
+    F.dip = 0.18;
+    F.splash = (F.splash || 0) - dt;
+    if (F.splash <= 0) { F.splash = 0.22; spawnBurst(p.bobber.position.x, p.bobber.position.y + 0.08, p.bobber.position.z, 0xffffff, 4); }
+  } else F.dip = 0.04;
+  if (F.fish) { F.fish.x = p.bobber.position.x; F.fish.z = p.bobber.position.z; }
+  if (F.total > 16) { fishFlee(F.fish); endFishing(p); netToastFor(p.id, '💦 큰 녀석이 힘이 세서 도망갔어요…'); return; }
+  if (F.timer <= 0) fightPhase(p, F, F.phase === 'pull' ? 'tired' : 'pull');
+}
+function fightTap(p, F) {
+  if (F.lockT > 0) return;
+  F.lockT = 0.16;
+  if (F.phase === 'pull') {
+    F.strain += 1;
+    if (F.strain >= 3) {
+      fishFlee(F.fish); endFishing(p);
+      setBubble(p.id, '💥', 1.4);
+      fishSfxFor(p, 'drop');
+      netToastFor(p.id, '💥 줄이 끊어졌어요… 버틸 땐 기다려야 해요');
+      return;
+    }
+    fightShow(p, `😣 줄이 팽팽! ${'⚠️'.repeat(F.strain)}`, 'pull', 0.9);
+    fishSfxFor(p, 'ui');
+    return;
+  }
+  F.hp -= 1;
+  p.swingTimer = 0.2;
+  const k = 0.35; // 찌가 내 쪽으로 끌려옴
+  F.cx += (p.x - F.cx) * k * 0.25; F.cz += (p.z - F.cz) * k * 0.25;
+  spawnBurst(p.bobber.position.x, p.bobber.position.y + 0.1, p.bobber.position.z, 0x9ce2ff, 6);
+  fishSfxFor(p, 'nibble');
+  if (F.hp <= 0) { landFish(p, F.fish); return; }
+  fightShow(p, `💪 영차! ${fightBar(F)}`, 'tired', 0.8);
+}
+
+// ---------------------------------------------------------------- 쓰레기 · 보물
+function landJunk(p, f, sp) {
+  f.mode = 'gone'; f.lure = 0; f.respawn = 8 + Math.random() * 10;
+  endFishing(p);
+  playAnim(p, 'pose', 1.4, { side: 1 });
+  if (sp.junk) {
+    addHarvestItem(sp.id, sp.name, sp.icon, sp.price);
+    setBubble(p.id, `${sp.icon} …`, 2);
+    SFX.drop();
+    netToastFor(p.id, `😅 ${sp.icon} ${sp.name}이(가) 걸렸네요…`);
+    statInc('junk');
+  } else {
+    const r = Math.random();
+    let got;
+    if (r < 0.5) { const b = 1000 + Math.floor(Math.random() * 5) * 500; state.bells += b; got = `💰 ${b.toLocaleString()}벨`; }
+    else if (r < 0.8) { for (let i = 0; i < 3; i++) addHarvestItem(RES.star.id, RES.star.name, RES.star.icon, RES.star.price); got = '⭐ 별의 조각 3개'; }
+    else { const id = FOCUS_REWARD_FURN[Math.floor(Math.random() * FOCUS_REWARD_FURN.length)]; state.inventory.furniture[id] = (state.inventory.furniture[id] || 0) + 1; got = `${FURNITURE_CATALOG[id].icon} ${FURNITURE_CATALOG[id].name}(한정)`; }
+    setBubble(p.id, '🧰✨', 2.4);
+    SFX.catchFish();
+    spawnBurst(p.x, groundHeightAt(p.x, p.z) + 2.2, p.z, 0xffd84a, 18);
+    netToastFor(p.id, `🧰 보물 상자를 낚았다! ${got}`);
+    islandLog(`🧰 ${p.id}P가 보물 상자를 낚았어요`);
+    statInc('treasure');
+    updateHUD();
+  }
+  renderSubBar(); saveGame();
+}
+
+// ---------------------------------------------------------------- 🪱 떡밥
+const BAIT_ITEM = { id: 'bait', name: '떡밥', icon: '🪱', price: 80, desc: '물가에서 뿌리면 물고기가 모여요 · 드문 물고기도 잘 나와요' };
+function baitWaterAhead(p) {
+  const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
+  const w = getWaterZoneNearby(p.x, p.z, fx, fz);
+  return w ? { zone: w.zone, x: w.tx, z: w.tz } : null;
+}
+function useBait() {
+  const pid = ACTIVE_PID, p = players[pid - 1];
+  const it = state.inventory.harvest[BAIT_ITEM.id];
+  if (!p || !it || it.count <= 0) return;
+  const w = baitWaterAhead(p);
+  if (!w) { netToastFor(pid, '🪱 물가에서 물을 바라보고 뿌려요'); return; }
+  const cand = state.fishEntities.filter((f) => fishInZone(f, w.zone) && f.mode !== 'lured' && !players.some((q) => q.fishing && q.fishing.fish === f))
+    .sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z)).slice(0, 2);
+  if (!cand.length) { netToastFor(pid, '🪱 이 물엔 물고기가 없어요'); return; }
+  it.count -= 1;
+  cand.forEach((f, i) => {
+    let px = w.x, pz = w.z;
+    for (let k = 0; k < 14; k++) { const a = Math.random() * Math.PI * 2, r = 0.8 + Math.random() * 1.2; const x = w.x + Math.cos(a) * r, z = w.z + Math.sin(a) * r; if (fishWaterOK(f, x, z)) { px = x; pz = z; break; } }
+    if (!f.baitUntil) f.home0 = [f.hx, f.hz];
+    f.hx = px; f.hz = pz; f.baitUntil = Date.now() + 90000;
+    f.species = pickSpecies(f.zone, true); setFishLook(f);
+    f.x = px + (i ? 0.6 : -0.6); f.z = pz; f.mode = 'idle'; f.lure = 0; f.pause = 0.5;
+    f.h = Math.atan2(w.x - f.x, w.z - f.z);
+  });
+  p.swingTimer = 0.28;
+  setBubble(p.id, '🪱', 1.2);
+  for (let k = 0; k < 3; k++) setTimeout(() => spawnBurst(w.x + (Math.random() - 0.5), -0.2, w.z + (Math.random() - 0.5), 0xd9c9a0, 6), k * 160);
+  SFX.water();
+  netToastFor(pid, `🪱 떡밥을 뿌렸어요! 물고기 ${cand.length}마리가 모여들어요`);
+  renderSubBar(); saveGame();
+}
+// 바라보는 물고기가 바뀌면 떡밥 효과도 끝 (idle 중에도 시간이 지나면 집으로)
+function tickBaitHomes() {
+  if (typeof isGuest === 'function' && isGuest()) return;
+  const now = Date.now();
+  state.fishEntities.forEach((f) => { if (f.baitUntil && now > f.baitUntil && f.mode === 'idle') { f.hx = f.home0[0]; f.hz = f.home0[1]; f.baitUntil = 0; } });
+}

@@ -369,6 +369,7 @@ function hostRunRpc(m) {
       case 'shopBuy': shopBuy(a[0], a[1]); break;
       case 'cook': cookMake(String(a[0]), String(a[1]), a[2] | 0, +a[3], +a[4]); break;
       case 'share': cookShare(String(a[0])); break;
+      case 'bait': useBait(); break;
       case 'table': cookTableOp(String(a[0]), String(a[1]), a[2] | 0, String(a[3] || '')); break;
       case 'eat': cookEat(String(a[0])); break;
       case 'cookAlt': cookAlt(String(a[0]), +a[1], +a[2]); break;
@@ -455,6 +456,7 @@ function netInstallGuestHooks() {
   fwd('shopBuy', (kind, id) => netRpc('shopBuy', [kind, id]));
   fwd('cookMake', (rid, st, s, x, z) => netRpc('cook', [rid, st, s, x, z]));
   fwd('cookShare', (id) => netRpc('share', [id]));
+  fwd('useBait', () => netRpc('bait'));
   fwd('cookTableOp', (op, key, slot, id) => netRpc('table', [op, key, slot, id]));
   fwd('cookEat', (id) => netRpc('eat', [id]));
   fwd('cookAlt', (k, x, z) => netRpc('cookAlt', [k, x, z]));

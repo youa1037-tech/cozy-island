@@ -11,7 +11,7 @@ function getContextPrompt(p) {
   { const sp0 = streetPrompt(p); if (sp0) return sp0; } // 자판기·축구공·수돗가 (systems/street-deco.js)
   { const tp0 = toyPrompt(p); if (tp0) return tp0; } // 민들레 · 불 쬐기 (systems/toys.js)
   { const np = netPrompt(p); if (np) return np; }
-  if (p.fishing) return p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
+  if (p.fishing) return p.fishing.state === 'fight' ? (p.fishing.phase === 'tired' ? '💪 지금 당기기!' : '💨 기다려요…') : p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
   { const dp = deskPlacePrompt(p); if (dp) return dp; } // 소품을 들고 책상 앞 (systems/desk.js)
   { const sp = seatPrompt(p); if (sp) return sp; }

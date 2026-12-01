@@ -56,7 +56,7 @@ function getBagEntries() {
     const q = /_q(\d)$/.exec(it.id);
     const F = FERTILIZERS[it.id];
     const SP = SAPLINGS[it.id];
-    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : /^dish_/.test(it.id) ? dishDesc(it.id) : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
+    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : /^dish_/.test(it.id) ? dishDesc(it.id) : it.id === BAIT_ITEM.id ? BAIT_ITEM.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
   });
   return list.slice(0, POCKET_SLOTS);
 }
@@ -101,6 +101,7 @@ function pocketActions(e) {
     acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });
     return acts;
   }
+  if (e.category === 'harvest' && e.itemId === BAIT_ITEM.id) acts.push({ label: '🪱 물에 뿌리기', run: () => { closeBagModal(); useBait(); } }); // 떡밥 (systems/fishing.js)
   if (e.category === 'harvest' && /^dish_/.test(e.itemId)) { // 요리 (systems/cooking.js)
     acts.push({ label: '😋 먹기', run: () => { cookEat(e.itemId); closeBagModal(); } });
     if (cookShareTarget(pocketUI.pid)) acts.push({ label: '🍽️ 친구와 나눠 먹기', run: () => { cookShare(e.itemId); closeBagModal(); } });
@@ -425,6 +426,13 @@ function closeShopModal() {
 
 function shopBuy(kind, id) {
   if (kind === 'ing') { shopBuyIng(id); return; } // 요리 재료 (systems/cooking.js)
+  if (kind === 'bait') { // 떡밥 (systems/fishing.js)
+    if (state.bells < BAIT_ITEM.price) { showToast('벨이 부족해요!'); return; }
+    state.bells -= BAIT_ITEM.price;
+    addHarvestItem(BAIT_ITEM.id, BAIT_ITEM.name, BAIT_ITEM.icon, Math.round(BAIT_ITEM.price / 2));
+    SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
+    return;
+  }
   if (kind === 'sapling') {
     const S = SAPLINGS[id];
     if (!S) return;
@@ -524,6 +532,15 @@ function renderShop() {
         </div>
         <button class="shop-btn" type="button" ${state.bells < F.price ? 'disabled' : ''}>${F.price}벨 구매</button>`;
       row.querySelector('button').addEventListener('click', () => shopBuy('toy', F.id));
+      body.appendChild(row);
+    }
+    { // 🪱 떡밥 (systems/fishing.js)
+      const F = BAIT_ITEM, owned = state.inventory.harvest[F.id] ? state.inventory.harvest[F.id].count : 0;
+      const row = document.createElement('div');
+      row.className = 'shop-row';
+      row.innerHTML = `<div class="shop-info"><div class="shop-icon">${F.icon}</div><div><div class="shop-name">${F.name} <span style="color:#6e5b47;font-size:12px;">(${owned}개)</span></div><div class="shop-desc">${F.desc}</div></div></div>
+        <button class="shop-btn" type="button" ${state.bells < F.price ? 'disabled' : ''}>${F.price}벨</button>`;
+      row.querySelector('button').addEventListener('click', () => shopBuy('bait', F.id));
       body.appendChild(row);
     }
     // 묘목: 도끼로 벤 자리나 빈 땅에 심기

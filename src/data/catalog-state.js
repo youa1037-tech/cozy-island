@@ -153,7 +153,27 @@ const FISH_LIST = [
   { id: 'tuna', name: '참다랑어', icon: '🐟', price: 3000, zones: ['ocean'], cls: 6, rare: 3, weight: 3, cm: [120, 230], color: 0x2f4f78 },
   { id: 'eel', name: '뱀장어', icon: '🐍', price: 900, zones: ['river', 'mouth'], cls: 4, rare: 2, weight: 14, cm: [40, 90], time: [2], color: 0x3e4a3a },
   { id: 'oarfish', name: '산갈치', icon: '🎗️', price: 9000, zones: ['ocean'], cls: 6, rare: 3, weight: 2, cm: [300, 520], time: [2], color: 0xc9d3e6 },
-  { id: 'shark', name: '상어', icon: '🦈', price: 4000, zones: ['ocean'], cls: 6, fin: true, rare: 3, weight: 2, cm: [200, 360], time: [2], color: 0x6f8798 }
+  { id: 'shark', name: '상어', icon: '🦈', price: 4000, zones: ['ocean'], cls: 6, fin: true, rare: 3, weight: 2, cm: [200, 360], time: [2], color: 0x6f8798 },
+  // ---- 새 어종 (se: 나오는 계절 0봄 1여름 2가을 3겨울 · rain: 비 오는 날만)
+  { id: 'medaka', name: '송사리', icon: '🐟', price: 60, zones: ['river', 'pond'], cls: 1, rare: 1, weight: 30, cm: [3, 5], se: [0, 1], color: 0xc9d6c0 },
+  { id: 'crayfish', name: '가재', icon: '🦞', price: 200, zones: ['river', 'pond'], cls: 2, rare: 1, weight: 18, cm: [8, 14], se: [1, 2], color: 0xc8463a },
+  { id: 'rainbow_trout', name: '무지개송어', icon: '🐟', price: 800, zones: ['river'], cls: 4, rare: 2, weight: 8, cm: [35, 70], se: [2, 3], color: 0xd88aa0 },
+  { id: 'cherry_salmon', name: '산천어', icon: '🐟', price: 1000, zones: ['river'], cls: 3, rare: 2, weight: 7, cm: [25, 45], se: [0, 2], time: [0, 1], color: 0x9ab07a },
+  { id: 'mandarin_fish', name: '쏘가리', icon: '🐟', price: 1200, zones: ['river'], cls: 4, rare: 3, weight: 3, cm: [30, 55], se: [1], time: [1, 2], color: 0xc9a24a },
+  { id: 'goldfish', name: '금붕어', icon: '🐠', price: 150, zones: ['pond'], cls: 1, rare: 1, weight: 20, cm: [5, 15], color: 0xff7a3a },
+  { id: 'tadpole', name: '올챙이', icon: '🐸', price: 100, zones: ['pond'], cls: 1, rare: 1, weight: 26, cm: [2, 4], se: [0], color: 0x3a3a34 },
+  { id: 'smelt', name: '빙어', icon: '🐟', price: 300, zones: ['pond'], cls: 1, rare: 1, weight: 28, cm: [8, 15], se: [3], color: 0xdfe8ee },
+  { id: 'softshell_turtle', name: '자라', icon: '🐢', price: 3750, zones: ['pond'], cls: 4, rare: 3, weight: 3, cm: [25, 45], se: [1, 2], time: [2], color: 0x6a7a4a },
+  { id: 'mullet', name: '숭어', icon: '🐟', price: 220, zones: ['mouth', 'ocean'], cls: 3, rare: 1, weight: 20, cm: [30, 60], color: 0x8a9aa8 },
+  { id: 'goby', name: '망둥어', icon: '🐟', price: 110, zones: ['mouth'], cls: 1, rare: 1, weight: 26, cm: [8, 20], color: 0x9a8a6a },
+  { id: 'jellyfish', name: '해파리', icon: '🪼', price: 100, zones: ['ocean'], cls: 2, rare: 1, weight: 20, cm: [10, 30], se: [1], color: 0xd8e8ff },
+  { id: 'puffer', name: '복어', icon: '🐡', price: 250, zones: ['ocean'], cls: 3, rare: 1, weight: 16, cm: [15, 35], se: [3], color: 0xe8d8a0 },
+  { id: 'octopus', name: '문어', icon: '🐙', price: 1200, zones: ['ocean'], cls: 3, rare: 2, weight: 10, cm: [40, 90], color: 0xd06a5a },
+  { id: 'ray', name: '가오리', icon: '🐟', price: 3000, zones: ['ocean'], cls: 5, rare: 2, weight: 6, cm: [60, 120], se: [1, 2], time: [0, 1], color: 0x7a8a8a },
+  { id: 'sunfish', name: '개복치', icon: '🐟', price: 4000, zones: ['ocean'], cls: 6, fin: true, rare: 3, weight: 2, cm: [150, 300], se: [1], time: [0], color: 0xa8b4c0 },
+  { id: 'marlin', name: '청새치', icon: '🐟', price: 10000, zones: ['ocean'], cls: 6, rare: 3, weight: 1.5, cm: [180, 350], color: 0x2a5a9a },
+  { id: 'whale_shark', name: '고래상어', icon: '🦈', price: 13000, zones: ['ocean'], cls: 6, fin: true, rare: 3, weight: 1, cm: [400, 900], se: [1], color: 0x4a6a8a },
+  { id: 'coelacanth', name: '실러캔스', icon: '🐟', price: 15000, zones: ['ocean'], cls: 6, rare: 3, weight: 1.5, cm: [100, 180], rain: true, color: 0x3a4a6a },
 ];
 
 const FOSSILS = [
@@ -188,6 +208,8 @@ const MUSEUM_CATALOG = [
   { key: 'crop_pumpkin', cat: 'nature', name: '황금호박', icon: '🎃', color: 0xf39224 },
   { key: 'shell_pearl', cat: 'nature', name: '해변 조개', icon: '🦪', color: 0xffc6d9 }
 ];
+// 새 어종도 박물관(수족관)에 기증할 수 있게
+FISH_LIST.slice(17).forEach((s) => { if (!MUSEUM_CATALOG.some((m) => m.key === 'fish_' + s.id)) MUSEUM_CATALOG.splice(MUSEUM_CATALOG.findIndex((m) => m.cat !== 'fish'), 0, { key: 'fish_' + s.id, cat: 'fish', name: s.name, icon: s.icon, color: s.color }); });
 
 const state = {
   bells: 500,

@@ -282,7 +282,7 @@ function bindControls() {
 
   document.getElementById('action-prompt').addEventListener('click', () => { const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
   document.getElementById('fish-alert').addEventListener('click', () => {
-    const fp = players.find((p) => p.fishing && p.fishing.state === 'bite');
+    const fp = players.find((p) => p.fishing && (p.fishing.state === 'bite' || p.fishing.state === 'fight')); // 줄다리기 중에도 눌러서 당김
     if (fp) performAction(fp);
   });
 

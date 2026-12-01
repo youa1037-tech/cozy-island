@@ -18,9 +18,9 @@ const AQ_TANKS = [
   { id: 'sea', x0: 0.7, x1: 9.6, z0: -6.7, z1: -2.7, y0: 0.6, y1: 4.0, top: 0x4fb6ff, bot: 0x0b2a66, sand: 0xa8997a },
 ];
 const AQ = { fish: [], bubbles: [], rays: [], caustics: [], plants: [], anemones: [], chest: null, rayBoost: 1, tex: null, t: 0 };
-const AQ_BOTTOM = new Set(['catfish', 'flounder']);
+const AQ_BOTTOM = new Set(['catfish', 'flounder', 'ray', 'crayfish', 'softshell_turtle', 'goby']);
 const AQ_SLITHER = new Set(['eel']);
-const AQ_HOVER = new Set(['squid', 'oarfish']);
+const AQ_HOVER = new Set(['squid', 'oarfish', 'jellyfish', 'octopus', 'sunfish']);
 
 function aqTankFor(sp) { return sp.zones.includes('river') || sp.zones.includes('pond') ? AQ_TANKS[0] : AQ_TANKS[1]; }
 function aqLen(sp) { return [0, 0.32, 0.46, 0.62, 0.78, 0.95, 1.3][sp.cls] || 0.6; }
@@ -190,10 +190,10 @@ function aqMakeFish(sp, T, leader, idx) {
   const root = new THREE.Group(); root.rotation.order = 'YXZ';
   const body = new THREE.Group(); root.add(body);
   const parts = { tail: null, segs: null, fins: [] };
-  const kind = sp.id === 'squid' ? 'squid' : sp.id === 'flounder' ? 'flat' : sp.id === 'eel' || sp.id === 'oarfish' ? 'long' : 'fish';
+  const kind = sp.id === 'squid' || sp.id === 'octopus' || sp.id === 'jellyfish' ? 'squid' : sp.id === 'flounder' || sp.id === 'ray' || sp.id === 'softshell_turtle' ? 'flat' : sp.id === 'eel' || sp.id === 'oarfish' ? 'long' : 'fish';
   if (kind === 'fish') {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), mat);
-    const tall = sp.id === 'snapper' || sp.id === 'koi' || sp.id === 'golden' || sp.id === 'crucian' ? 0.62 : 0.48;
+    const tall = sp.id === 'sunfish' ? 1.1 : sp.id === 'snapper' || sp.id === 'koi' || sp.id === 'golden' || sp.id === 'crucian' || sp.id === 'puffer' || sp.id === 'goldfish' ? 0.62 : 0.48;
     b.scale.set(0.34 * len, tall * len, len); body.add(b);
     const tp = new THREE.Group(); tp.position.z = -0.45 * len; body.add(tp);
     const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22 * len, 0.36 * len, 4), dark);
