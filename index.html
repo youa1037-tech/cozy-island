@@ -4553,6 +4553,25 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
 .set-test > summary::after { content: ' ▾'; }
 .set-test[open] > summary::after { content: ' ▴'; }
 
+/* [요리] systems/cooking.js */
+.cook-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 800; color: #6e5b47; font-size: 13px; margin-bottom: 8px; }
+.cook-buffnow { background: #fff4cc; border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; color: #7a5a1e; margin-bottom: 8px; }
+.cook-list { display: flex; flex-direction: column; gap: 6px; }
+.cook-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: #f7f1e4; opacity: 0.72; }
+.cook-row.can { background: #fffaf0; opacity: 1; box-shadow: inset 0 0 0 2px #f1d08a; }
+.cook-ico { font-size: 28px; width: 36px; text-align: center; }
+.cook-mid { flex: 1; min-width: 0; }
+.cook-name { font-weight: 800; color: #4d3d2c; font-size: 14px; }
+.cook-ings { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0; }
+.cook-ing { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: #ece3d1; color: #a0907a; }
+.cook-ing.have { background: #e3f3d6; color: #3f7a2d; font-weight: 700; }
+.cook-fx { font-size: 11px; color: #9a8a74; }
+.cook-more { margin-top: 10px; font-size: 12px; color: #9a8a74; text-align: center; }
+#cook-buff { display: none; margin-top: 6px; align-self: flex-start; background: rgba(255, 250, 238, 0.95); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 800; color: #6e5b47; box-shadow: 0 2px 8px rgba(0,0,0,0.12); width: max-content; }
+#cook-buff.show { display: block; }
+.dex-tab { white-space: nowrap; font-size: 12px; padding-left: 8px !important; padding-right: 8px !important; }
+.tab-btn { white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -4761,9 +4780,10 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
         <button class="close-btn" id="btn-close-shop" type="button">✕</button>
       </div>
       <div class="modal-tabs">
-        <button class="tab-btn active" data-shop-tab="seeds" type="button">🌱 씨앗 구매</button>
-        <button class="tab-btn" data-shop-tab="furniture" type="button">🍃 가구 구매</button>
-        <button class="tab-btn" data-shop-tab="sell" type="button">💰 수확물·물고기 판매</button>
+        <button class="tab-btn active" data-shop-tab="seeds" type="button">🌱 씨앗</button>
+        <button class="tab-btn" data-shop-tab="furniture" type="button">🍃 가구</button>
+        <button class="tab-btn" data-shop-tab="ing" type="button">🧂 재료</button>
+        <button class="tab-btn" data-shop-tab="sell" type="button">💰 팔기</button>
       </div>
       <div class="modal-body" id="shop-body"></div>
     </div>
@@ -4806,6 +4826,15 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
     <div class="fm-reacts" id="fm-reacts"></div>
   </div>
   <!-- 섬 수첩 -->
+  <div class="modal-backdrop" id="cook-modal">
+    <div class="modal cook-modal">
+      <div class="modal-header">
+        <h2>🍳 요리</h2>
+        <button class="close-btn" id="btn-close-cook" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="cook-body"></div>
+    </div>
+  </div>
   <div class="modal-backdrop" id="goals-modal">
     <div class="modal">
       <div class="modal-header">
@@ -12678,6 +12707,7 @@ function buildSavePayload() {
       catalog: state.catalog || {},
       catalogSets: state.catalogSets || {},
       toys: state.toys || {},
+      cook: state.cook || {},
       together: state.together || {},
       islandLog: state.islandLog || [],
       museumTags: state.museumTags || {},
@@ -12774,7 +12804,7 @@ function applySaveData(data) {
     state.bugs = data.bugs && typeof data.bugs === 'object' ? data.bugs : {};
     state.islandLog = Array.isArray(data.islandLog) ? data.islandLog.slice(-30) : [];
     state.clock = data.clock && typeof data.clock === 'object' ? data.clock : null;
-    ['catalog', 'catalogSets', 'toys', 'together', 'museumTags', 'events'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
+    ['catalog', 'catalogSets', 'toys', 'together', 'museumTags', 'events', 'cook'].forEach((k) => { state[k] = data[k] && typeof data[k] === 'object' ? data[k] : {}; });
     if (data.focusStats && typeof data.focusStats === 'object') state.focusStats = data.focusStats;
     if (data.watchKit) state.watchKit = 1;
     state.desks = data.desks && typeof data.desks === 'object' ? data.desks : {};
@@ -12892,7 +12922,7 @@ function sanitizeSave(d) {
   if (isObj(d.houses)) ['1P', '2P'].forEach((k) => { if (isObj(d.houses[k])) d.houses[k].furniture = furnList(d.houses[k].furniture, k + ' 집 가구'); });
   if (d.plots !== undefined && !Array.isArray(d.plots)) { d.plots = []; fix('밭'); }
   if (Array.isArray(d.plots)) d.plots = d.plots.filter((pl) => isObj(pl) && Number.isInteger(pl.gx) && Number.isInteger(pl.gz));
-  ['desks', 'deskPrize', 'yard', 'fortune', 'focusStats', 'fishDex', 'bugs', 'catalog', 'catalogSets', 'toys', 'together', 'islandLog', 'museumTags', 'events', 'clock', 'stats', 'goals'].forEach((k) => { if (d[k] !== undefined && !isObj(d[k])) { d[k] = {}; fix(k); } });
+  ['desks', 'deskPrize', 'yard', 'fortune', 'focusStats', 'fishDex', 'bugs', 'catalog', 'catalogSets', 'toys', 'cook', 'together', 'islandLog', 'museumTags', 'events', 'clock', 'stats', 'goals'].forEach((k) => { if (d[k] !== undefined && !isObj(d[k])) { d[k] = {}; fix(k); } });
   if (isObj(d.desks)) Object.keys(d.desks).forEach((k) => { const v = d.desks[k]; if (!isObj(v) || !Array.isArray(v.s)) { delete d.desks[k]; fix('책상'); } });
   if (!Array.isArray(d.boardNotes)) { if (d.boardNotes !== undefined) fix('게시판'); d.boardNotes = []; }
   d.boardNotes = d.boardNotes.filter((n) => isObj(n) && typeof n.t === 'string').slice(-8);
@@ -13598,6 +13628,7 @@ async function sbTakeSeat(code, seat) {
 function getContextPrompt(p) {
   if (canWish()) return '🌠 별똥별! 소원 빌기';
   { const fg = forestGatePrompt(p); if (fg) return fg; } // 관문 ↔ 숲길 (world/forest.js)
+  { const ck = cookPrompt(p); if (ck) return ck; } // 조리대 (systems/cooking.js)
   { const yp = yardPrompt(p); if (yp) return yp; } // 우물·이정표·턴테이블·어항 등 (systems/yard-deco.js)
   { const tg0 = togetherPrompt(p); if (tg0) return tg0; } // 커피·응원 (systems/together.js)
   { const ev0 = eventPrompt(p); if (ev0) return ev0; } // 광장 행사 트리 (systems/events.js)
@@ -13703,6 +13734,7 @@ function performAction(p) {
   if (tryForestGate(p)) return; // 관문 ↔ 숲길 (world/forest.js)
   if (tryWishAction(p)) return; // 별똥별이 지나가는 순간엔 소원이 먼저 (world/night.js)
   if (socialActionKey(p)) return; // 선물 열기·요청 수락 등 2인 상호작용이 먼저
+  if (tryCookAction(p)) return; // 조리대 앞: 요리 창 (systems/cooking.js)
   if (tryYardAction(p)) return; // 소품 상호작용 (systems/yard-deco.js)
   if (tryTogetherAction(p)) return; // 커피·응원 (systems/together.js)
   if (tryEventAction(p)) return; // 광장 행사 트리 (systems/events.js)
@@ -14203,7 +14235,7 @@ function castLine(p, w) {
 // 찌가 시야(앞쪽 약 150°) 안에 들어온, 아직 아무 찌도 노리지 않는 가장 가까운 물고기
 function findLuredFish(p) {
   const F = p.fishing, bx = p.bobber.position.x, bz = p.bobber.position.z;
-  let best = null, bd = LURE_RANGE;
+  let best = null, bd = LURE_RANGE * cookLureMul(p); // 먹기 효과 (systems/cooking.js)
   state.fishEntities.forEach((f) => {
     if (f.mode !== 'idle' || !fishInZone(f, F.zone)) return;
     const dx = bx - f.x, dz = bz - f.z, d = Math.hypot(dx, dz);
@@ -14361,7 +14393,7 @@ function openDexModal() {
   const got = FISH_LIST.filter((s) => state.fishDex[s.id] && state.fishDex[s.id].n > 0).length;
   body.innerHTML = '';
   dexTabsBar(body, openDexModal); // 물고기 · 곤충 탭 (systems/bugs.js)
-  if (dexTab === 'bug' || dexTab === 'furn') { if (dexTab === 'bug') renderBugDex(body); else renderCatalogDex(body); document.getElementById('dex-modal').classList.add('show'); return; }
+  if (dexTab === 'bug' || dexTab === 'furn' || dexTab === 'cook') { if (dexTab === 'bug') renderBugDex(body); else if (dexTab === 'cook') renderCookDex(body); else renderCatalogDex(body); document.getElementById('dex-modal').classList.add('show'); return; }
   const head = document.createElement('div');
   head.className = 'dex-head';
   head.textContent = `${got} / ${FISH_LIST.length}종 · 그림자 크기와 사는 곳으로 어떤 물고기인지 짐작해 봐요`;
@@ -14589,6 +14621,7 @@ function applyFocusReward(pid, minutes, session) {
   const dn = typeof deskItemCount === 'function' ? deskItemCount(pid) : 0; // 책상 소품 하나당 +10%
   const bells = Math.round((full * FOCUS_BELLS_PER_MIN + (minutes - full) * FOCUS_BELLS_TIRED) * (1 + dn * 0.1));
   const tgb = tgFocusBonus(pid, minutes, bells); // 같이 집중 · 커피 (systems/together.js)
+  tgb.extra += cookFocusBonus(pid, bells, tgb.notes); // 간식 +10% (systems/cooking.js)
   { const em = eventFocusMult(); if (em > 1) { const ex = Math.round(bells * (em - 1)); tgb.extra += ex; tgb.notes.push(`🎉 행사 +${Math.round((em - 1) * 100)}%`); } } // 행사 (systems/events.js)
   state.bells += bells + tgb.extra;
   const got = [`💰${(bells + tgb.extra).toLocaleString()}벨${dn ? ` (책상 +${dn * 10}%)` : ''}`].concat(tgb.notes);
@@ -15933,7 +15966,7 @@ function getBagEntries() {
     const q = /_q(\d)$/.exec(it.id);
     const F = FERTILIZERS[it.id];
     const SP = SAPLINGS[it.id];
-    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
+    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : /^dish_/.test(it.id) ? dishDesc(it.id) : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
   });
   return list.slice(0, POCKET_SLOTS);
 }
@@ -15978,6 +16011,7 @@ function pocketActions(e) {
     acts.push({ label: '그만두기', run: () => { pocketUI.menuOpen = false; renderBag(); } });
     return acts;
   }
+  if (e.category === 'harvest' && /^dish_/.test(e.itemId)) acts.push({ label: '😋 먹기', run: () => { cookEat(e.itemId); closeBagModal(); } }); // 요리 (systems/cooking.js)
   // 공유 섬에서 친구가 없을 때: 선물 상자로 두고 가기 (다음 접속 때 친구가 발견)
   if (e.category !== 'tool' && e.itemId !== 'ring' && typeof CLOUD !== 'undefined' && CLOUD.ok && !bothActive() && !isGuest()) {
     acts.push({ label: '🎁 친구에게 선물로 두고 가기', run: () => { if (leaveGiftFor(e)) closeBagModal(); else { pocketUI.menuOpen = false; renderBag(); } } });
@@ -16297,6 +16331,7 @@ function closeShopModal() {
 }
 
 function shopBuy(kind, id) {
+  if (kind === 'ing') { shopBuyIng(id); return; } // 요리 재료 (systems/cooking.js)
   if (kind === 'sapling') {
     const S = SAPLINGS[id];
     if (!S) return;
@@ -16415,6 +16450,8 @@ function renderShop() {
       row.querySelector('button').addEventListener('click', () => shopBuy('sapling', S.id));
       body.appendChild(row);
     });
+  } else if (state.shopTab === 'ing') {
+    renderIngShop(body); // 요리 기본 재료 (systems/cooking.js)
   } else if (state.shopTab === 'furniture') {
     // [2인] 약속의 반지: 호감도 '특별한 사이'부터
     {
@@ -16885,7 +16922,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal(); closeCookModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -17296,6 +17333,7 @@ function tick(now) {
   tickIndoorLight(dt);
   tickTouchUI();
   tickWaterEdge(dt, elapsed); // 물거품 일렁임 (world/water-edge.js) // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
+  tickCooking(dt); // 먹기 효과 칩 (systems/cooking.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기
   tickDesk(dt); // 책상 소품·탁상시계·몰래 둔 선물 // 집중 타이머·자세·소품·머리 위 태그
@@ -19291,7 +19329,7 @@ function tickBugs(dt, elapsed) {
     for (const p of players) {
       if (!p.visible) continue;
       const d = Math.hypot(p.x - L.x, p.z - L.z);
-      const lim = p.running ? (L.b.rare ? 4.2 : 3.2) : (L.b.rare >= 2 ? 1.0 : 0);
+      const lim = (p.running ? (L.b.rare ? 4.2 : 3.2) : (L.b.rare >= 2 ? 1.0 : 0)) * cookBugMul(p); // 먹기 효과 (systems/cooking.js)
       if (d < lim) { bugSpook(id, `${L.b.icon} 앗, ${p.running ? '발소리에 놀라서' : '너무 가까이 가서'} 날아갔어요…`); break; }
     }
   });
@@ -19381,7 +19419,7 @@ function renderBugDex(body) {
 function dexTabsBar(body, rerender) {
   const bar = document.createElement('div');
   bar.className = 'dex-tabs';
-  [['fish', '🐟 물고기'], ['bug', '🦋 곤충'], ['furn', '🪑 가구']].forEach(([k, label]) => {
+  [['fish', '🐟 물고기'], ['bug', '🦋 곤충'], ['cook', '🍳 요리'], ['furn', '🪑 가구']].forEach(([k, label]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'dex-tab' + (dexTab === k ? ' on' : ''); b.textContent = label;
     b.onclick = () => { dexTab = k; SFX.ui(); rerender(); };
@@ -21428,6 +21466,350 @@ function seedBeachFurniture() {
   });
 }
 
+// ---- src/systems/cooking.js ----
+// ============================================================================
+// [요리] 1단계 — 조리대 · 기본 재료 · 레시피 · 먹기(작은 효과) · 팔기 · 요리 도감
+//
+//  🍳 조리대: 주방 아일랜드 · 레트로 가스레인지(집 안) · 모닥불 · 벽난로  → 앞에서 E
+//     - 굽기·끓이기는 어디서나, 빵·케이크·파이(굽는 과자)는 주방 조리대에서만
+//     - 조리대마다 원래 하던 일(커피 · 불 쬐기)도 요리 창에서 버튼 하나로
+//  🧂 기본 재료: 상점 '재료' 탭 (밀가루·쌀·달걀·우유·설탕·버터)
+//  📖 레시피: 처음 5개는 알고 시작 · 새 재료를 처음 손에 넣으면 그 재료 레시피가 떠오름 (섬 공용)
+//  😋 먹기: 3분짜리 작은 효과 (한 번에 하나, 새로 먹으면 바뀜)
+//     달리기 +15% · 낚시(물고기가 더 멀리서 다가옴) · 곤충이 덜 놀람 · 다음 집중 보상 +10%
+//  💰 팔기: 재료 값 × 1.4 정도
+//  - 섬 공용 기록: state.cook = { known: {rid:1}, made: {rid:n} }
+//  - 온라인: 요리·먹기는 방장이 처리(rpc 'cook'·'eat'), 먹기 효과는 fx 'cookBuff'로 손님 화면에도
+// ============================================================================
+const BASE_INGS = {
+  flour: { id: 'ing_flour', name: '밀가루', icon: '🌾', price: 30 },
+  rice: { id: 'ing_rice', name: '쌀', icon: '🍚', price: 30 },
+  egg: { id: 'ing_egg', name: '달걀', icon: '🥚', price: 40 },
+  milk: { id: 'ing_milk', name: '우유', icon: '🥛', price: 40 },
+  sugar: { id: 'ing_sugar', name: '설탕', icon: '🍬', price: 25 },
+  butter: { id: 'ing_butter', name: '버터', icon: '🧈', price: 50 },
+};
+const VEG_CROPS = ['turnip', 'potato', 'cauliflower', 'tomato', 'corn', 'eggplant', 'sweetpotato', 'cabbage', 'snowpea', 'pumpkin'];
+// 재료 표기: 'crop:id' · 'fish:*' · 'fish:id' · 'veg'(아무 채소) · 'res:apple' · 'mush'(아무 버섯) · 'ing:flour'
+// st: 'any' 어디서나 · 'stove' 주방 조리대만 / buff: speed · fish · bug · focus
+const COOK_RECIPES = [
+  { id: 'roast_sweetpotato', name: '군고구마', icon: '🍠', ings: ['crop:sweetpotato'], st: 'any', buff: 'speed', start: 1 },
+  { id: 'baked_potato', name: '버터 감자구이', icon: '🥔', ings: ['crop:potato', 'ing:butter'], st: 'any', buff: 'speed', start: 1 },
+  { id: 'grilled_fish', name: '생선구이', icon: '🐟', ings: ['fish:*'], st: 'any', buff: 'fish', start: 1 },
+  { id: 'veg_soup', name: '채소 수프', icon: '🍲', ings: ['veg', 'veg'], st: 'any', buff: 'bug', start: 1 },
+  { id: 'omelette', name: '오믈렛', icon: '🍳', ings: ['ing:egg', 'ing:egg', 'ing:milk'], st: 'any', buff: 'focus', start: 1 },
+  { id: 'butter_corn', name: '버터 옥수수', icon: '🌽', ings: ['crop:corn', 'ing:butter'], st: 'any', buff: 'speed' },
+  { id: 'tomato_pasta', name: '토마토 파스타', icon: '🍝', ings: ['crop:tomato', 'crop:tomato', 'ing:flour'], st: 'any', buff: 'bug' },
+  { id: 'fish_onigiri', name: '생선 주먹밥', icon: '🍙', ings: ['fish:*', 'ing:rice'], st: 'any', buff: 'fish' },
+  { id: 'pea_rice', name: '완두콩밥', icon: '🍚', ings: ['crop:snowpea', 'ing:rice'], st: 'any', buff: 'bug' },
+  { id: 'eggplant_grill', name: '가지구이', icon: '🍆', ings: ['crop:eggplant', 'crop:eggplant'], st: 'any', buff: 'speed' },
+  { id: 'mush_saute', name: '버섯 버터구이', icon: '🍄', ings: ['mush', 'ing:butter'], st: 'any', buff: 'bug' },
+  { id: 'squid_grill', name: '오징어구이', icon: '🦑', ings: ['fish:squid'], st: 'any', buff: 'fish' },
+  { id: 'strawberry_milk', name: '딸기 우유', icon: '🍓', ings: ['crop:strawberry', 'ing:milk'], st: 'any', buff: 'focus' },
+  { id: 'coconut_juice', name: '코코넛 주스', icon: '🥥', ings: ['res:coconut'], st: 'any', buff: 'speed' },
+  { id: 'grape_jelly', name: '포도 젤리', icon: '🍇', ings: ['crop:grape', 'crop:grape', 'ing:sugar'], st: 'stove', buff: 'focus' },
+  { id: 'blueberry_muffin', name: '블루베리 머핀', icon: '🧁', ings: ['crop:blueberry', 'ing:flour', 'ing:egg'], st: 'stove', buff: 'focus' },
+  { id: 'strawberry_cake', name: '딸기 케이크', icon: '🍰', ings: ['crop:strawberry', 'crop:strawberry', 'ing:flour', 'ing:egg'], st: 'stove', buff: 'focus' },
+  { id: 'apple_pie', name: '애플파이', icon: '🥧', ings: ['res:apple', 'res:apple', 'ing:flour', 'ing:sugar'], st: 'stove', buff: 'focus' },
+  { id: 'pumpkin_pie', name: '호박 파이', icon: '🎃', ings: ['crop:pumpkin', 'ing:flour', 'ing:sugar'], st: 'stove', buff: 'focus' },
+  { id: 'tuna_sushi', name: '참치 초밥', icon: '🍣', ings: ['fish:tuna', 'ing:rice'], st: 'any', buff: 'fish' },
+  { id: 'eel_bowl', name: '장어덮밥', icon: '🍱', ings: ['fish:eel', 'ing:rice'], st: 'any', buff: 'speed' },
+];
+const COOK_BUFFS = {
+  speed: { icon: '👟', name: '가벼운 발걸음', desc: '3분 동안 달리기 +15%', sec: 180 },
+  fish: { icon: '🎣', name: '낚시 집중', desc: '3분 동안 물고기가 더 멀리서 다가와요', sec: 180 },
+  bug: { icon: '🦋', name: '살금살금', desc: '3분 동안 곤충이 덜 놀라요', sec: 180 },
+  focus: { icon: '🍅', name: '든든한 간식', desc: '다음 집중 보상 +10% (40분 안)', sec: 2400 },
+};
+const COOK_ST = { kitchen_island: 'stove', retro_stove: 'stove', campfire: 'fire', fireplace: 'fire' };
+const COOK = { buff: {}, st: null };
+
+function cookState() {
+  if (!state.cook || typeof state.cook !== 'object') state.cook = {};
+  if (!state.cook.known) state.cook.known = {};
+  if (!state.cook.made) state.cook.made = {};
+  return state.cook;
+}
+function cookKnown(r) { return r.start || !!cookState().known[r.id]; }
+function recipeOf(id) { return COOK_RECIPES.find((r) => r.id === id); }
+
+// ---------------------------------------------------------------- 재료 맞추기
+function ingTest(spec) {
+  const [g, v] = spec.split(':');
+  if (g === 'crop') { const re = new RegExp('^crop_' + v + '(_q\\d)?$'); return (id) => re.test(id); }
+  if (g === 'fish') return v === '*' ? (id) => /^fish_/.test(id) : (id) => id === 'fish_' + v;
+  if (g === 'veg') return (id) => { const m = /^crop_([a-z]+)(_q\d)?$/.exec(id); return !!m && VEG_CROPS.includes(m[1]); };
+  if (g === 'mush') return (id) => id === 'res_mush' || id === 'res_mush_red';
+  if (g === 'res') return (id) => id === 'res_' + v;
+  if (g === 'ing') return (id) => id === BASE_INGS[v].id;
+  return () => false;
+}
+function ingLabel(spec) {
+  const [g, v] = spec.split(':');
+  if (g === 'crop') return CROPS[v] ? CROPS[v].icon + CROPS[v].name : v;
+  if (g === 'fish') { if (v === '*') return '🐟아무 생선'; const f = FISH_LIST.find((s) => s.id === v); return f ? f.icon + f.name : v; }
+  if (g === 'veg') return '🥬아무 채소';
+  if (g === 'mush') return '🍄버섯';
+  if (g === 'res') { const R = { apple: '🍎사과', coconut: '🥥코코넛' }; return R[v] || v; }
+  if (g === 'ing') return BASE_INGS[v].icon + BASE_INGS[v].name;
+  return spec;
+}
+// 이 레시피를 지금 만들 수 있으면 [쓸 아이템 목록], 아니면 null (싼 것부터 씀)
+function cookPlan(r) {
+  const H = state.inventory.harvest, used = {};
+  const plan = [];
+  for (const spec of r.ings) {
+    const t = ingTest(spec);
+    const cand = Object.values(H).filter((it) => it.count - (used[it.id] || 0) > 0 && t(it.id)).sort((a, b) => a.price - b.price);
+    if (!cand.length) return null;
+    used[cand[0].id] = (used[cand[0].id] || 0) + 1;
+    plan.push(cand[0]);
+  }
+  return plan;
+}
+function ingHave(spec) { const t = ingTest(spec); return Object.values(state.inventory.harvest).some((it) => it.count > 0 && t(it.id)); }
+
+// ---------------------------------------------------------------- 레시피 떠오르기 (새 재료를 처음 손에 넣으면)
+function cookNoticeItem(id) {
+  if (!id || /^dish_/.test(id)) return;
+  const C = cookState();
+  COOK_RECIPES.forEach((r) => {
+    if (cookKnown(r)) return;
+    const key = r.ings.find((s) => !s.startsWith('ing:'));
+    if (key && ingTest(key)(id)) {
+      C.known[r.id] = 1;
+      if (!title.on) setTimeout(() => showToast(`📖 새 레시피: ${r.icon} ${r.name}`), 400);
+    }
+  });
+}
+function cookScanInventory() { Object.values(state.inventory.harvest).forEach((it) => { if (it.count > 0) cookNoticeItem(it.id); }); }
+
+// ---------------------------------------------------------------- 조리대 찾기
+function cookStation(p) {
+  if (p.sit || p.fishing || state.insideShop || state.insideMuseum) return null;
+  if (state.tool === 'decor') return null;
+  const fx = p.x + Math.sin(p.rotY) * 0.7, fz = p.z + Math.cos(p.rotY) * 0.7;
+  const list = state.insideHouse ? (state.houses[state.insideHouse].furniture || []).map((f) => [f, INTERIOR_ORIGIN.x + f.x, INTERIOR_ORIGIN.z + f.z]) : state.placedFurniture.map((f) => [f, f.x, f.z]);
+  let best = null, bd = Infinity;
+  list.forEach(([f, x, z]) => {
+    if (!COOK_ST[f.type]) return;
+    const d = Math.hypot(fx - x, fz - z);
+    const lim = f.type === 'kitchen_island' ? 1.7 : 1.9;
+    if (d < lim && d < bd) { bd = d; best = { f, x, z, kind: COOK_ST[f.type] }; }
+  });
+  return best;
+}
+function cookPrompt(p) { const s = cookStation(p); return s ? (s.kind === 'fire' ? '🍳 요리 · 🔥 불 쬐기' : '🍳 요리하기') : ''; }
+function tryCookAction(p) {
+  if (typeof NET !== 'undefined' && NET.remote) return false;
+  const s = cookStation(p);
+  if (!s) return false;
+  p.rotY = Math.atan2(s.x - p.x, s.z - p.z);
+  openCookModal(s, p.id);
+  return true;
+}
+
+// ---------------------------------------------------------------- 요리 창
+function openCookModal(st, pid) {
+  COOK.st = st; COOK.pid = pid || 1;
+  ACTIVE_PID = COOK.pid;
+  cookScanInventory();
+  renderCookModal();
+  document.getElementById('cook-modal').classList.add('show');
+  SFX.ui();
+}
+function closeCookModal() { document.getElementById('cook-modal').classList.remove('show'); }
+function renderCookModal() {
+  const body = document.getElementById('cook-body');
+  if (!body) return;
+  ACTIVE_PID = COOK.pid || 1;
+  const st = COOK.st;
+  body.innerHTML = '';
+  const top = document.createElement('div'); top.className = 'cook-top';
+  const t = document.createElement('span'); t.textContent = st && st.kind === 'fire' ? '🔥 불 위에서 굽고 끓여요' : '🍳 주방 조리대';
+  top.appendChild(t);
+  if (st) {
+    const alt = document.createElement('button'); alt.type = 'button'; alt.className = 'focus-btn';
+    alt.textContent = st.kind === 'fire' ? '🔥 불 쬐기' : '☕ 커피';
+    alt.onclick = () => { closeCookModal(); cookAlt(st.kind === 'fire' ? 'warm' : 'coffee', st.x, st.z); };
+    top.appendChild(alt);
+  }
+  body.appendChild(top);
+  const buffNow = COOK.buff[COOK.pid];
+  if (buffNow && buffNow.until > Date.now()) {
+    const b = document.createElement('div'); b.className = 'cook-buffnow';
+    const B = COOK_BUFFS[buffNow.k];
+    b.textContent = `지금 효과: ${B.icon} ${B.name} · ${cookLeftText(buffNow)}`;
+    body.appendChild(b);
+  }
+  const known = COOK_RECIPES.filter(cookKnown);
+  const rows = known.map((r) => ({ r, plan: cookPlan(r), okSt: r.st === 'any' || (st && st.kind === 'stove') }))
+    .sort((a, b) => (b.plan && b.okSt ? 1 : 0) - (a.plan && a.okSt ? 1 : 0));
+  const list = document.createElement('div'); list.className = 'cook-list';
+  rows.forEach(({ r, plan, okSt }) => {
+    const row = document.createElement('div'); row.className = 'cook-row' + (plan && okSt ? ' can' : '');
+    const ico = document.createElement('div'); ico.className = 'cook-ico'; ico.textContent = r.icon;
+    const mid = document.createElement('div'); mid.className = 'cook-mid';
+    const nm = document.createElement('div'); nm.className = 'cook-name';
+    nm.textContent = r.name + ((cookState().made[r.id] || 0) ? '' : ' ✨');
+    const ings = document.createElement('div'); ings.className = 'cook-ings';
+    r.ings.forEach((s) => { const c = document.createElement('span'); c.className = 'cook-ing' + (ingHave(s) ? ' have' : ''); c.textContent = ingLabel(s); ings.appendChild(c); });
+    const B = COOK_BUFFS[r.buff];
+    const fx = document.createElement('div'); fx.className = 'cook-fx'; fx.textContent = `${B.icon} ${B.name}${r.st === 'stove' ? ' · 주방에서만' : ''}`;
+    mid.append(nm, ings, fx);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'shop-btn';
+    btn.textContent = '만들기';
+    btn.disabled = !(plan && okSt);
+    btn.onclick = () => { cookMake(r.id, st ? st.kind : 'fire'); };
+    row.append(ico, mid, btn);
+    list.appendChild(row);
+  });
+  body.appendChild(list);
+  const left = COOK_RECIPES.length - known.length;
+  if (left > 0) { const h = document.createElement('div'); h.className = 'cook-more'; h.textContent = `❔ 아직 모르는 레시피 ${left}개 · 새 재료를 구하면 떠올라요`; body.appendChild(h); }
+}
+
+// ---------------------------------------------------------------- 만들기 · 먹기
+function cookMake(rid, stKind) {
+  const r = recipeOf(rid);
+  if (!r) return;
+  const pid = ACTIVE_PID, p = players[pid - 1];
+  if (!cookKnown(r)) return;
+  if (r.st === 'stove' && stKind !== 'stove') { showToast('🍰 굽는 과자는 주방 조리대에서 만들어요'); return; }
+  const plan = cookPlan(r);
+  if (!plan) { showToast('재료가 모자라요'); return; }
+  let value = 0;
+  plan.forEach((it) => { it.count -= 1; value += it.price; });
+  const price = Math.max(30, Math.round(value * 1.4 / 10) * 10);
+  const did = 'dish_' + r.id;
+  const H = state.inventory.harvest;
+  if (H[did]) H[did].price = Math.max(H[did].price, price);
+  addHarvestItem(did, r.name, r.icon, H[did] ? H[did].price : price);
+  const C = cookState();
+  const first = !C.made[r.id];
+  C.made[r.id] = (C.made[r.id] || 0) + 1;
+  statInc('cook');
+  if (p) {
+    playAnim(p, 'warm', 1.6);
+    setBubble(p.id, '🍳', 1.0);
+    setTimeout(() => setBubble(p.id, r.icon, 1.6), 1100);
+    const fx = p.x + Math.sin(p.rotY) * 0.9, fz = p.z + Math.cos(p.rotY) * 0.9;
+    spawnBurst(fx, groundHeightAt(fx, fz) + 1.2, fz, 0xffffff, 8);
+    setTimeout(() => spawnBurst(fx, groundHeightAt(fx, fz) + 1.4, fz, 0xffe6a8, 10), 900);
+  }
+  SFX.plant(); setTimeout(() => SFX.harvest(), 900);
+  showToast(`${r.icon} ${r.name} 완성!${first ? ' (처음 만들었어요)' : ''}`);
+  if (first) islandLog(`${r.icon} ${pid}P가 처음으로 ${r.name}을(를) 만들었어요`);
+  renderSubBar(); saveGame();
+  if (document.getElementById('cook-modal').classList.contains('show')) renderCookModal();
+}
+function cookEat(itemId) {
+  const pid = ACTIVE_PID, p = players[pid - 1];
+  const it = state.inventory.harvest[itemId];
+  const r = recipeOf(String(itemId).replace(/^dish_/, ''));
+  if (!it || it.count <= 0 || !r) return;
+  it.count -= 1;
+  const B = COOK_BUFFS[r.buff];
+  const b = { k: r.buff, until: Date.now() + B.sec * 1000 };
+  cookSetBuff(pid, b);
+  if (isHost() && pid === 2) netFx({ k: 'cookBuff', pid, b });
+  if (p) {
+    playAnim(p, 'drink', 2.2);
+    setBubble(p.id, r.icon, 1.1);
+    setTimeout(() => setBubble(p.id, ['😋', '😊', '✨', '💛'][Math.floor(Math.random() * 4)], 1.6), 1200);
+  }
+  SFX.pickup();
+  showToast(`😋 ${r.name} 냠! ${B.icon} ${B.desc}`);
+  statInc('eat');
+  renderSubBar(); saveGame();
+}
+function cookAlt(kind, x, z) {
+  const p = players[ACTIVE_PID - 1];
+  if (!p) return;
+  if (kind === 'warm') warmByFire(p, { x, z });
+  else drinkCoffee(p);
+}
+
+// ---------------------------------------------------------------- 먹기 효과
+function cookSetBuff(pid, b) { COOK.buff[pid] = b; cookBuffChip(); }
+function cookBuffOn(pid, k) { const b = COOK.buff[pid]; return !!(b && b.k === k && b.until > Date.now()); }
+function cookSpeedMul(p) { return p && cookBuffOn(p.id, 'speed') ? 1.15 : 1; }
+function cookLureMul(p) { return p && cookBuffOn(p.id, 'fish') ? 1.4 : 1; }
+function cookBugMul(p) { return p && cookBuffOn(p.id, 'bug') ? 0.45 : 1; }
+// 집중 보상 +10% (한 번 쓰면 끝)
+function cookFocusBonus(pid, bells, notes) {
+  if (!cookBuffOn(pid, 'focus')) return 0;
+  delete COOK.buff[pid]; cookBuffChip();
+  notes.push('🍅 간식 +10%');
+  return Math.round(bells * 0.1);
+}
+function cookLeftText(b) { const s = Math.max(0, Math.round((b.until - Date.now()) / 1000)); return s >= 60 ? `${Math.ceil(s / 60)}분` : `${s}초`; }
+function cookBuffChip() {
+  let el = document.getElementById('cook-buff');
+  const pid = isOnline() ? LOCAL_PID : 1;
+  const b = COOK.buff[pid];
+  if (!b || b.until <= Date.now()) { if (el) el.classList.remove('show'); return; }
+  if (!el) {
+    el = document.createElement('div'); el.id = 'cook-buff';
+    document.querySelector('.hud-top-left').appendChild(el);
+  }
+  el.textContent = `${COOK_BUFFS[b.k].icon} ${cookLeftText(b)}`;
+  el.title = COOK_BUFFS[b.k].desc;
+  el.classList.add('show');
+}
+let _cookChipT = 0;
+function tickCooking(dt) { _cookChipT -= dt; if (_cookChipT <= 0) { _cookChipT = 1; cookBuffChip(); } }
+
+// ---------------------------------------------------------------- 가방 · 도감 · 상점
+function dishDesc(id) { const r = recipeOf(String(id).replace(/^dish_/, '')); if (!r) return ''; const B = COOK_BUFFS[r.buff]; return `먹으면 ${B.icon} ${B.desc}`; }
+function renderCookDex(body) {
+  const C = cookState();
+  const head = document.createElement('div'); head.className = 'dex-head';
+  const made = COOK_RECIPES.filter((r) => C.made[r.id]).length;
+  head.textContent = `${made} / ${COOK_RECIPES.length}가지 · 조리대(주방·모닥불) 앞에서 E`;
+  body.appendChild(head);
+  const grid = document.createElement('div'); grid.className = 'dex-grid';
+  COOK_RECIPES.forEach((r) => {
+    const n = C.made[r.id] || 0, kn = cookKnown(r);
+    const card = document.createElement('div'); card.className = 'dex-card' + (n ? '' : ' unknown');
+    const ico = document.createElement('div'); ico.className = 'dex-ico'; ico.textContent = kn ? r.icon : '❔';
+    const nm = document.createElement('div'); nm.className = 'dex-name'; nm.textContent = kn ? r.name : '???';
+    const info = document.createElement('div'); info.className = 'dex-info'; info.textContent = n ? `${n}번 만들었어요` : kn ? '아직 안 만들어 봤어요' : '아직 모르는 레시피';
+    const hint = document.createElement('div'); hint.className = 'dex-hint'; hint.textContent = kn ? r.ings.map(ingLabel).join(' + ') : '';
+    card.append(ico, nm, info, hint);
+    grid.appendChild(card);
+  });
+  body.appendChild(grid);
+}
+function renderIngShop(body) {
+  const head = document.createElement('div'); head.className = 'shop-desc'; head.style.cssText = 'font-weight:800;color:#6e5b47;';
+  head.textContent = '🧂 요리 기본 재료';
+  body.appendChild(head);
+  Object.keys(BASE_INGS).forEach((k) => {
+    const I = BASE_INGS[k];
+    const owned = state.inventory.harvest[I.id] ? state.inventory.harvest[I.id].count : 0;
+    const row = document.createElement('div'); row.className = 'shop-row';
+    row.innerHTML = `<div class="shop-info"><div class="shop-icon">${I.icon}</div><div><div class="shop-name">${I.name} <span style="color:#6e5b47;font-size:12px;">(${owned}개)</span></div></div></div>
+      <button class="shop-btn" type="button" ${state.bells < I.price ? 'disabled' : ''}>${I.price}벨</button>`;
+    row.querySelector('button').addEventListener('click', () => shopBuy('ing', k));
+    body.appendChild(row);
+  });
+}
+function shopBuyIng(k) {
+  const I = BASE_INGS[k];
+  if (!I) return;
+  if (state.bells < I.price) { showToast('벨이 부족해요!'); return; }
+  state.bells -= I.price;
+  addHarvestItem(I.id, I.name, I.icon, Math.round(I.price / 2));
+  SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
+}
+function bindCookUI() {
+  document.getElementById('btn-close-cook').addEventListener('click', closeCookModal);
+  // 새 재료를 손에 넣으면 레시피가 떠오름
+  const orig = addHarvestItem;
+  window.addHarvestItem = function (id, name, icon, price) { orig(id, name, icon, price); cookNoticeItem(id); };
+}
+
 // ---- src/systems/events.js ----
 // ============================================================================
 // [행사 달력] 두 층 구조 (B안)
@@ -23399,7 +23781,7 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       if (dx || dz) {
         const len = Math.hypot(dx, dz), mag = Math.min(1, len); // 스틱을 살짝 밀면 천천히
         dx /= len; dz /= len;
-        const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag);
+        const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag) * cookSpeedMul(p); // 먹기 효과 (systems/cooking.js)
         const nx = p.x + dx * sp * dt;
         const nz = p.z + dz * sp * dt;
         if (!moveBlocked(nx, p.z, 0.52, p.x, p.z)) p.x = nx; // 가구도 막음 (systems/furn-collide.js)
@@ -24213,7 +24595,7 @@ function netSections() {
     school: fishNetPayload(),
     dex: state.fishDex,
     bugs: state.bugs || {},
-    cat: { c: state.catalog || {}, s: state.catalogSets || {}, t: state.toys || {} },
+    cat: { c: state.catalog || {}, s: state.catalogSets || {}, t: state.toys || {}, k: state.cook || {} },
     tg: { t: state.together || {}, l: state.islandLog || [], m: state.museumTags || {}, e: state.events || {} },
     bond: state.bond,
     shells: state.shells.map((x) => x.collected ? 1 : 0),
@@ -24279,7 +24661,7 @@ function netApplySnapshot(sn) {
     if (sn.dex) state.fishDex = sn.dex;
     if (sn.bugs) state.bugs = sn.bugs;
     if (sn.tg) { state.events = sn.tg.e || state.events || {}; state.together = sn.tg.t || {}; state.islandLog = sn.tg.l || []; state.museumTags = sn.tg.m || {}; }
-    if (sn.cat) { state.catalog = sn.cat.c || {}; state.catalogSets = sn.cat.s || {}; state.toys = sn.cat.t || {}; }
+    if (sn.cat) { state.catalog = sn.cat.c || {}; state.catalogSets = sn.cat.s || {}; state.toys = sn.cat.t || {}; if (sn.cat.k) state.cook = sn.cat.k; }
     if (sn.focusStats) state.focusStats = sn.focusStats;
     if (sn.yard) state.yard = sn.yard;
     if (sn.goals) { state.stats = sn.goals.s || {}; state.goals = sn.goals.g || {}; renderGoalsUI(); }
@@ -24412,6 +24794,7 @@ function netOnFx(f) {
     else if (f.k === 'xmas') xmasFx(f);
     else if (f.k === 'evpick') eventPickFx(f);
     else if (f.k === 'evfw') { for (let i = 0; i < 4; i++) setTimeout(() => fireworkFx(f.x + (Math.random() - 0.5) * 6, f.z - 3 - Math.random() * 4, FW_COLORS[i % FW_COLORS.length]), i * 350); }
+    else if (f.k === 'cookBuff') { if (f.pid === LOCAL_PID) cookSetBuff(f.pid, f.b); }
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
       else if (f.what === 'museum') NET.orig.openMuseumModal();
@@ -24441,6 +24824,9 @@ function hostRunRpc(m) {
       case 'sell': pocketUI.picked = new Set(a[0]); pocketUI.mode = 'sell'; confirmPocketSell(); pocketUI.picked = new Set(); break;
       case 'gift': { const e = entryByKey(a[0]); if (e) wrapGift(2, e); break; }
       case 'shopBuy': shopBuy(a[0], a[1]); break;
+      case 'cook': cookMake(String(a[0]), String(a[1])); break;
+      case 'eat': cookEat(String(a[0])); break;
+      case 'cookAlt': cookAlt(String(a[0]), +a[1], +a[2]); break;
       case 'buyRing': buyRing(); break;
       case 'proc': if (a[0] === 'in') procInsert(a[1], a[2], a[3]); else procCollect(a[1], a[2]); break;
       case 'mail':
@@ -24507,6 +24893,7 @@ function netInstallGuestHooks() {
     { const yd = yardTarget(p); if (yd && yd.f.type === 'signpost') { openSignModal(yd.key); return; } } // 이정표 글씨는 내 화면에서 입력
     if (holdsNet(p) && !p.sit && !p.fishing) { netRpc('act'); return; } // 잠자리채는 방장이 판정
     if (!p.sit && !p.fishing && bonkTarget(p, 1.6) && (toolOf(p) === 'none' || toolOf(p) === 'water')) { netRpc('act'); return; } // 콕 찌르기·물 뿌리기도 방장이
+    if (!p.fishing && tryCookAction(p)) return; // 요리 창은 내 기기에서 (만들기는 방장에게)
     if (!p.fishing && tryAquaAction(p)) return; // 수족관 톡톡·명판은 내 화면에서
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
@@ -24520,6 +24907,9 @@ function netInstallGuestHooks() {
   fwd('confirmPocketSell', () => { netRpc('sell', [Array.from(pocketUI.picked)]); pocketUI.picked = new Set(); renderBag(); });
   fwd('wrapGift', (from, e) => { if (social.gifts[1]) { showToast('1P가 아직 전에 준 선물을 안 열었어요!'); return false; } netRpc('gift', [e.key]); return true; });
   fwd('shopBuy', (kind, id) => netRpc('shopBuy', [kind, id]));
+  fwd('cookMake', (rid, st) => netRpc('cook', [rid, st]));
+  fwd('cookEat', (id) => netRpc('eat', [id]));
+  fwd('cookAlt', (k, x, z) => netRpc('cookAlt', [k, x, z]));
   fwd('buyRing', () => netRpc('buyRing'));
   fwd('procInsert', (x, z, key) => netRpc('proc', ['in', x, z, key]));
   fwd('procCollect', (x, z) => netRpc('proc', ['out', x, z]));
@@ -24731,6 +25121,7 @@ window.onload = async () => {
     bindSaveUI();
     bindSettingsUI();
     bindGoalsUI();
+    bindCookUI(); // 요리 (systems/cooking.js)
     bindWatchUI();
     bindNightUI();
     updateHUD();
