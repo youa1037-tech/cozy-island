@@ -15,7 +15,7 @@ function getPatternTexture(style, repeatN) {
   ctx.fillStyle = style.accent;
   ctx.strokeStyle = style.accent;
 
-  if (typeof homePatternDraw === 'function' && homePatternDraw(ctx, style)) {
+  if ((typeof homePatternDraw === 'function' && homePatternDraw(ctx, style)) || (typeof libPatternDraw === 'function' && libPatternDraw(ctx, style))) {
     // 새 무늬: 장지문·회벽·마름모·장미 덩굴·주방 타일·세로 판자·레트로·작은 체크 (systems/home-deco.js)
   } else if (style.pattern === 'stripe') {
     for (let x = 0; x < 128; x += 16) ctx.fillRect(x, 0, 7, 128);
