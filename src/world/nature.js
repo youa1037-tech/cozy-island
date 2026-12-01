@@ -76,8 +76,12 @@ function getCrownMats(type) {
 }
 function tintCrownMats(type, s) {
   if (type === 'tuft') { treeCrownMats.tuft.forEach((m) => { m.color.setStyle(s.grassDark); m.color.offsetHSL(0, 0.04, -0.07); }); return; }
-  const base = s.id === 'winter' ? 0x638b78 : s.id === 'autumn' ? (type==='fruit'?0xe4bd77:0xf2a66f) : (type==='fruit'?0xe4eda6:0xc7e1a4);
-  treeCrownMats[type].forEach((m, i) => { if(type==='broad' || type==='fruit')m.map=landscapeTexture(s.id==='winter'?'leaves':'cedar-scales',2,1); m.color.setHex(base); m.color.offsetHSL(0, 0, i * 0.045 - 0.02); });
+  // 칠하는 색이 너무 밝으면 텍스처의 노란 줄무늬가 그대로 튀어 자글자글해 보임 → 진한 초록으로 눌러 줌
+  const base = s.id === 'winter' ? 0x638b78 : s.id === 'autumn' ? (type==='fruit'?0xd9ad6a:0xe0955e)
+    : s.id === 'summer' ? (type==='fruit'?0xa2d679:type==='cedar'?0x86b47a:0x90cc6e)
+    : (type==='fruit'?0xb8e488:type==='cedar'?0x96c281:0xa6dd7e);
+  // 활엽수·과일나무는 사계절 내내 '나뭇잎' 텍스처 (침엽수 비늘 텍스처를 쓰면 생선 비늘처럼 보임)
+  treeCrownMats[type].forEach((m, i) => { if(type==='broad' || type==='fruit')m.map=landscapeTexture('leaves',2,1); m.color.setHex(base); m.color.offsetHSL(0, 0, i * 0.045 - 0.02); });
 }
 
 function placeVillageTree(x,y,z,type){

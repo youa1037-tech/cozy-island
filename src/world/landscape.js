@@ -132,8 +132,8 @@ function sculptTree(type) {
   if(type==='cedar'){
     [[1.7,1.96,1.13],[1.39,1.84,2.09],[1.02,1.7,2.98],[.63,1.25,3.84]].forEach(([r,h,y],i)=>{
       const phase=.37+i*2.35;
-      sceneryMesh(g,tierGeometry(r,h,phase,false),forestSurface('needles',[0x547c68,0x638c70,0x729c7a,0x81a481][i],'cedar-scales',[0xafd2ad,0xb6d9af,0xc3e0aa,0xd1e5a9][i],3),0,y,0);
-      const needles=forestSurface('spruce',i%2?0xa9b99b:0x93ad97,'cedar-fan',i%2?0xfff4ca:0xebf1d0);
+      sceneryMesh(g,tierGeometry(r,h,phase,false),forestSurface('needles',[0x547c68,0x638c70,0x729c7a,0x81a481][i],'cedar-scales',[0x8dbb8e,0x96c290,0xa2ca8d,0xafd28d][i],3),0,y,0);
+      const needles=forestSurface('spruce',i%2?0xa9b99b:0x93ad97,'cedar-fan',i%2?0xc8d99c:0xb4cd98); // 밝은 노랑을 눌러 자글자글함 줄임
       needles.alphaTest=.46; needles.side=THREE.DoubleSide;
       sceneryMesh(g,needleFringe(r,h,phase),needles,0,y-.06,0);
       sceneryMesh(g,tierGeometry(r*1.018,h,phase,true),snowSurface(),0,y+.13,0);
