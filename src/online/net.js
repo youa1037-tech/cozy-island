@@ -446,11 +446,11 @@ function netInstallGuestHooks() {
     if (tryForestGate(p)) return; // 숲길 오가기는 내 기기에서 (위치만 전달)
     if (tryWishAction(p)) return; // 소원은 내 화면의 별똥별로 판단, 횟수는 방장에게
     { const yd = yardTarget(p); if (yd && yd.f.type === 'signpost') { openSignModal(yd.key); return; } } // 이정표 글씨는 내 화면에서 입력
+    if (!p.fishing && tryHeadPicker(p)) return; // 머리에 얹을 것 고르기는 내 기기에서 (콕 찌르기보다 먼저 — 안내 문구 순서와 같게)
     if (holdsNet(p) && !p.sit && !p.fishing) { netRpc('act'); return; } // 잠자리채는 방장이 판정
     if (!p.sit && !p.fishing && bonkTarget(p, 1.6) && (toolOf(p) === 'none' || toolOf(p) === 'water')) { netRpc('act'); return; } // 콕 찌르기·물 뿌리기도 방장이
     if (!p.fishing && tryCookAction(p)) return; // 요리 창은 내 기기에서 (만들기는 방장에게)
     if (!p.fishing && tryTableAction(p)) return; // 상 차리기 창도 내 기기에서
-    if (!p.fishing && tryHeadPicker(p)) return; // 머리에 얹을 것 고르기도 내 기기에서
     if (!p.sit && !p.fishing && withPid(2, () => state.tool) === 'path') { pathPaint(p); return; } // 길은 내 기기에서 골라 방장에게
     if (!p.fishing && tryAquaAction(p)) return; // 수족관 톡톡·명판은 내 화면에서
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)

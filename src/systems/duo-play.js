@@ -189,9 +189,10 @@ function tickDuo(dt) {
     return;
   }
   const a = players[0], b = players[1];
-  if (G.cd <= 0 && pairDist() < 1.0 && Math.abs(groundHeightAt(a.x, a.z) - groundHeightAt(b.x, b.z)) < 0.6) {
+  if (G.wait && pairDist() > 1.6) G.wait = false; // 잡힌 뒤엔 한 번 떨어져야 다시 잡을 수 있음 (바로 되잡기 없음)
+  if (G.cd <= 0 && !G.wait && pairDist() < 1.0 && Math.abs(groundHeightAt(a.x, a.z) - groundHeightAt(b.x, b.z)) < 0.6) {
     const caught = otherPid(G.it);
-    G.it = caught; G.cd = 1.6; G.swaps += 1; G.label = 0;
+    G.it = caught; G.cd = 1.6; G.swaps += 1; G.label = 0; G.wait = true;
     const p = pl(caught);
     spawnBurst(p.x, groundHeightAt(p.x, p.z) + 1.6, p.z, 0xffd84a, 10);
     setBubble(otherPid(caught), '잡았다!', 1);

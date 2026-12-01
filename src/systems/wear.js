@@ -144,10 +144,11 @@ function tickWear(dt, elapsed) {
     // 날개 파닥
     (WEARS.built[p.id] || []).forEach((m) => m.traverse((o) => { if (o.userData.flap) o.rotation.y = o.userData.flap * (-0.4 + Math.sin(elapsed * 4) * 0.15); }));
     // 가만히 있은 시간 (자리 비움)
+    // 가만히 선 자리에서 조금이라도 벗어나면 '움직임' (온라인 상대는 위치가 살짝 떨려서 기준점과 비교)
     const lp = WEARS.lastPos[p.id];
-    const moved = !lp || Math.hypot(lp[0] - p.x, lp[1] - p.z) > 0.01 || lp[2] !== p.rotY;
-    WEARS.lastPos[p.id] = [p.x, p.z, p.rotY];
-    WEARS.idle[p.id] = moved || p.anim || p.swingTimer > 0 ? 0 : (WEARS.idle[p.id] || 0) + dt;
+    const moved = !lp || Math.hypot(lp[0] - p.x, lp[1] - p.z) > 0.18 || Math.abs(Math.atan2(Math.sin(lp[2] - p.rotY), Math.cos(lp[2] - p.rotY))) > 0.35;
+    if (moved) WEARS.lastPos[p.id] = [p.x, p.z, p.rotY];
+    WEARS.idle[p.id] = moved || (p.anim && prankLocal(p.id)) || p.swingTimer > 0 ? 0 : (WEARS.idle[p.id] || 0) + dt;
     // 돌아와서 알아차림 (본인 기기에서)
     if (prankLocal(p.id) && H.length > (WEARS.seen[p.id] || 0) && moved && !headBusy(p)) {
       WEARS.seen[p.id] = H.length;

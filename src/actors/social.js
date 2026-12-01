@@ -847,7 +847,7 @@ function startGame(duo) {
   SFX.harvest();
   setTimeout(() => {
     // 원래 자리로
-    players.forEach((p, i) => { [p.x, p.z, p.rotY] = title.startPos[i]; p.anim = null; });
+    players.forEach((p, i) => { if (title.startPos && title.startPos[i]) [p.x, p.z, p.rotY] = title.startPos[i]; p.anim = null; }); // 타이틀 준비 전에 시작해도 안전하게
     if (duo) {
       state.coop = false; // 버튼 핸들러가 켜면서 2P를 1P 옆에 세워 줌
       document.getElementById('btn-coop').click();
