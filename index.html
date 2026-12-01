@@ -10400,7 +10400,7 @@ function chopTree(p, target) {
   if (rec.base) T.base[rec.idx] = 's'; else rec.p.cut = 1;
   SFX.harvest();
   spawnBurst(rec.x, rec.y + 1.6, rec.z, rec.type === 'cedar' ? 0x2f7d47 : 0x57b958, 16);
-  showToast('🌳 나무가 쓰러졌어요! 그루터기는 도끼로 한 번 더 찍으면 치워져요');
+  showToast('🌳 나무가 쓰러졌어요!');
   treeFieldSync(); saveGame();
 }
 
@@ -10752,7 +10752,7 @@ function performNight(p, t) {
     const s = d.stars.splice(t.i, 1)[0];
     addHarvestItem(RES.star.id, RES.star.name, RES.star.icon, RES.star.price);
     SFX.catchFish(); spawnBurst(s.x, groundHeightAt(s.x, s.z) + 0.4, s.z, 0xffe680, 12);
-    showToast('⭐ 별의 조각을 주웠어요! 상점에 팔거나 별 가구 재료로 써요');
+    showToast('⭐ 별의 조각을 주웠어요!');
   } else if (t.kind === 'glow') {
     const s = d.glow.splice(t.i, 1)[0];
     addHarvestItem(RES.glowshell.id, RES.glowshell.name, RES.glowshell.icon, RES.glowshell.price);
@@ -12075,7 +12075,7 @@ function enterMuseum() {
   document.getElementById('acre-display').textContent = '🏛️ 박물관';
   _lastAcreText = '';
   SFX.ui();
-  showToast('🏛️ 마을 박물관에 오신 걸 환영합니다! 안내 데스크에서 물고기·화석·작물을 기증하세요.');
+  
 }
 
 function exitMuseum() {
@@ -13067,7 +13067,7 @@ function enterHouse(houseKey) {
   document.getElementById('acre-display').textContent = `🏠 ${houseKey} 집`;
   _lastAcreText = '';
   SFX.ui();
-  showToast(`🏠 ${houseKey} 집에 들어왔습니다! 주머니(🎒)에서 가구를 꺼내 꾸며 보세요.`);
+  
 }
 
 function exitHouse() {
@@ -14203,14 +14203,14 @@ function performAction(p) {
     } else if (rm === 'cafe' && dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 2.6, MUSEUM_ORIGIN.z - 1.5) < 2.4) {
       if (state.bells < 200) { showToast('☕ 커피 한 잔은 200벨입니다!'); return; }
       state.bells -= 200; updateHUD(); saveGame(); SFX.coin();
-      showToast('☕ 따뜻한 비둘기 둥지 블렌드 커피를 마셨습니다! 기분이 포근해집니다.');
+      showToast('☕ 커피를 마셨어요');
       return;
     } else if (rm === 'astro' && dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z - 1.2) < 2.5) {
       SFX.harvest();
       showToast('🔭 망원경 너머로 반짝이는 밤하늘의 별자리가 보입니다!');
       return;
     }
-    showToast('안내 데스크에서 기증하거나 상단 바·아치문을 통해 각 전시실로 이동할 수 있어요.');
+    
     return;
   }
   if (dist2D(p.x, p.z, LANDMARKS.shop.doorX, LANDMARKS.shop.doorZ) < 2.8) { enterShop(); return; }
@@ -14222,7 +14222,7 @@ function performAction(p) {
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) { exitHouse(); return; }
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) { showToast('침대에 자리가 없어요'); return; }
     if (state.tool === 'decor' && decorAct(p)) return; // 가구 놓기·옮기기·가방에 (systems/decor-place.js)
-    showToast('실내에서는 주머니에서 가구를 꺼내 배치하거나 침대에서 쉴 수 있어요.');
+    
     return;
   }
 
@@ -14278,7 +14278,7 @@ function performAction(p) {
       addHarvestItem('fossil_' + fs.fossil.id, fs.fossil.name, fs.fossil.icon, fs.fossil.price);
       p.swingTimer = 0.28; SFX.harvest();
       spawnBurst(fs.x, 0.3, fs.z, 0xd4a96a, 10);
-      showToast(`🦴 ${fs.fossil.icon} ${fs.fossil.name}을(를) 발굴했습니다! 박물관에 기증해 보세요.`);
+      showToast(`🦴 ${fs.fossil.icon} ${fs.fossil.name}을(를) 발굴했어요!`);
       saveGame(); return;
     }
   }
@@ -14312,7 +14312,7 @@ function performAction(p) {
   if (state.tool === 'hoe') {
     if (plot) {
       // 아무것도 안 심은 밭은 괭이로 다시 덮어 잔디로 되돌림
-      if (plot.cropId) { showToast('작물이 자라는 밭은 덮을 수 없어요. 먼저 수확하거나 치워 주세요'); return; }
+      if (plot.cropId) { showToast('작물이 자라는 밭은 덮을 수 없어요'); return; }
       removePlot(gx, gz);
       p.swingTimer = 0.28; SFX.till();
       spawnBurst(gx * TILE_SIZE, 0.2, gz * TILE_SIZE, 0x6aa95a, 8);
@@ -14329,9 +14329,9 @@ function performAction(p) {
 
   if (state.tool === 'seed') {
     const seedId = state.selectedSeed;
-    if ((state.inventory.seeds[seedId] || 0) <= 0) { showToast('씨앗이 부족합니다! 상점에서 구매해 주세요.'); return; }
+    if ((state.inventory.seeds[seedId] || 0) <= 0) { showToast('씨앗이 없어요'); return; }
     if (!plot) {
-      if (!canFarmAt(gx, gz)) { showToast('잔디밭에서 시도하거나 괭이(1번)로 먼저 밭을 갈아주세요.'); return; }
+      if (!canFarmAt(gx, gz)) { showToast('여기엔 심을 수 없어요'); return; }
       createOrUpdatePlot(gx, gz, null, 0, false);
     }
     const curPlot = state.plots.get(key);
@@ -14348,8 +14348,8 @@ function performAction(p) {
   if (state.tool === 'water') {
     // 물뿌리개: 30번 쓰면 빔 → 강·연못·바닷가나 우물에서 채움 (systems/yard-deco.js)
     if (waterLeft(p) < WATER_MAX && getWaterZoneNearby(p.x, p.z, fx, fz)) { p.swingTimer = 0.28; refillWater(p); spawnBurst(p.x + fx * 1.2, 0.3, p.z + fz * 1.2, 0x5cc9ff, 8); return; }
-    if (!plot) { showToast('갈아놓은 밭 앞에서 물을 뿌려주세요.'); return; }
-    if (waterLeft(p) <= 0) { showToast('💧 물뿌리개가 비었어요. 우물이나 강·연못 가에서 E로 채워 주세요'); return; }
+    if (!plot) { showToast('💧 물 줄 밭이 없어요'); return; }
+    if (waterLeft(p) <= 0) { showToast('💧 물뿌리개가 비었어요'); return; }
     p.waterLeft = waterLeft(p) - 1;
     if (plot.cropId) markCare(plot, p);
     createOrUpdatePlot(gx, gz, plot.cropId, plot.stage, true);
@@ -14358,11 +14358,11 @@ function performAction(p) {
     return;
   }
 
-  if (state.tool === 'axe') { showToast('🪓 나무나 그루터기를 바라보고 휘둘러 주세요'); return; }
+  if (state.tool === 'axe') { showToast('🪓 나무 앞에서 써요'); return; }
 
   if (state.tool === 'fish') {
     const w = p.castPower ? castTarget(p, p.castPower) : (getWaterZoneNearby(p.x, p.z, fx, fz) || castTarget(p, 0)); // 꾹 누르면 멀리 (systems/fishing.js)
-    if (!w) { showToast('강·연못·바다(또는 부두 끝)를 바라보고 낚싯대를 던져주세요!'); return; }
+    if (!w) { showToast('🎣 물을 바라보고 던져요'); return; }
     castLine(p, w);
     return;
   }
@@ -14384,7 +14384,7 @@ function advanceDay() {
   SFX.harvest();
   const wt = weatherMorningText(state.day);
   showToast(`🌅 ${state.day}일차 아침이 밝았습니다! (자란 작물 ${grownCount}개)${wt ? ' · ' + wt : ''}`);
-  if (farm.withered) setTimeout(() => showToast(`🍂 계절이 바뀌어 작물 ${farm.withered}칸이 시들었어요. 치우고 제철 작물을 심어 봐요`), 1800);
+  if (farm.withered) setTimeout(() => showToast(`🍂 계절이 바뀌어 작물 ${farm.withered}칸이 시들었어요`), 1800);
   if (typeof mailMorningNotice === 'function') mailMorningNotice();
   updateHUD();
   saveGame();
@@ -15230,7 +15230,7 @@ function focusOnPose(fs) {
   const mine = FOCUS.t[LOCAL_PID];
   if (fs.pid && fs.pid !== prevParty && fs.m !== 'off' && mine.party !== fs.pid) {
     FOCUS.invite = fs.pid;
-    showToast(`💞 ${otherPid(LOCAL_PID)}P가 함께 집중하자고 해요! 위의 타이머를 눌러 같이 해요`);
+    showToast(`💞 ${otherPid(LOCAL_PID)}P가 함께 집중하자고 해요!`);
   }
   if (!fs.pid || fs.m === 'off') FOCUS.invite = null;
 }
@@ -16788,7 +16788,7 @@ function updatePocketName(entries) {
     return;
   }
   nameEl.classList.remove('empty');
-  let sub = e.desc;
+  let sub = ''; // 설명 글은 띄우지 않음 (이름·개수만)
   if (pocketUI.mode === 'sell') sub = e.category === 'tool' ? '팔 수 없음' : `${sellPriceOf(e)}벨${e.count > 1 ? ` × ${e.count}` : ''}`;
   nameEl.innerHTML = `${e.name}${e.count > 1 ? ` ×${e.count}` : ''} <span class="pn-sub">${sub}</span>`;
 }
@@ -18339,7 +18339,7 @@ function getShopTarget(p) {
 
 function performShopAction(p) {
   const t = getShopTarget(p);
-  if (!t) { showToast('진열대 앞으로 가서 E를 누르면 바로 살 수 있어요. 계산대에서는 전체 카탈로그를 볼 수 있어요.'); return; }
+  if (!t) {  return; }
   const d = t.d;
   if (d.kind === 'exit') { exitShop(); return; }
   if (d.kind === 'counter') { openShopModal(); return; }
@@ -18368,7 +18368,7 @@ function performShopAction(p) {
   shopGroup.add(newTag); d.tag = newTag;
   SFX.coin(); updateHUD(); renderSubBar(); saveGame(); updateShopChip();
   spawnBurst(SHOP_ORIGIN.x + d.px, 1.4, SHOP_ORIGIN.z + d.pz, 0x8be0ff, 12);
-  showToast(`🛋️ ${FURNITURE_CATALOG[it.id].name}을(를) 샀어요! 주머니(🎒)에 들어갔어요.`);
+  showToast(`🛋️ ${FURNITURE_CATALOG[it.id].name}을(를) 샀어요!`);
 }
 
 function animateShop(dt, elapsed) {
@@ -18395,7 +18395,7 @@ function enterShop() {
   document.getElementById('acre-display').textContent = '상점';
   _lastAcreText = '';
   SFX.ui();
-  showToast('🛍️ 어서 오세요! 진열대 앞에서 E로 바로 구매, 계산대에서 카탈로그·판매를 할 수 있어요.');
+  
 }
 
 function exitShop() {
@@ -18734,7 +18734,7 @@ function performDaily(p, t) {
     rockMeshes[t.i].bounce = 0.25;
     p.swingTimer = 0.3; SFX.rock();
     const spot = findDropSpot(r.x, r.z, rnd, 1.3, 1.9);
-    if (!spot) { showToast('바위 주변이 막혀서 아무것도 안 나왔어요. 주변을 비워 보세요!'); saveGame(); return; }
+    if (!spot) { showToast('바위 주변이 막혀서 아무것도 안 나왔어요'); saveGame(); return; }
     let item;
     if (t.i === d.moneyRock) {
       const amt = [100, 250, 500, 1000][Math.floor(rnd() * 4)];
@@ -18763,7 +18763,7 @@ function performDaily(p, t) {
       }
       st.fruit = 0; st.emptiedDay = state.day;
       rebuildDailyVisuals();
-      showToast(`${item.icon} ${item.name}이(가) 떨어졌어요! ${tr.type === 'palm' ? '' : '2일 뒤 다시 열려요.'}`);
+      showToast(`${item.icon} ${item.name}이(가) 떨어졌어요! `);
     } else if (tr.type !== 'palm' && st.branchDay !== state.day) {
       st.branchDay = state.day;
       if (Math.random() < 0.7) {
@@ -19150,7 +19150,7 @@ function deskPlacePrompt(p) {
 function tryDeskPlaceAction(p) {
   const t = deskPlaceTarget(p);
   if (!t) return false;
-  if (t.k < 0) { showToast('빈 칸이 없어요. 앉아서 🖊️ 책상 꾸미기로 정리해 보세요'); return true; }
+  if (t.k < 0) { showToast('빈 칸이 없어요'); return true; }
   p.swingTimer = 0.25;
   deskOp(p.id, 'put', t.d.key, t.seat, t.k, t.C.id);
   return true;
@@ -19999,7 +19999,7 @@ function tickBugs(dt, elapsed) {
       const d = Math.hypot(p.x - L.x, p.z - L.z);
       const r = L.b.rare;
       const lim = (p.running ? (r ? 4.2 : 3.2) : p.sneak ? (r >= 2 ? 0.7 : 0) : p.wasMoving ? [0, 1.5, 2.3][r] : [0, 0.6, 1.0][r]) * cookBugMul(p); // 먹기 효과 (systems/cooking.js)
-      if (d < lim) { bugSpook(id, `${L.b.icon} 앗, ${p.running ? '발소리에 놀라서' : '너무 가까이 가서'} 날아갔어요…${r && !p.sneak && !p.running ? ' (잠자리채 버튼을 꾹 누르면 살금살금)' : ''}`); break; }
+      if (d < lim) { bugSpook(id, `${L.b.icon} 앗, ${p.running ? '발소리에 놀라서' : '너무 가까이 가서'} 날아갔어요…`); break; }
     }
   });
 }
@@ -25166,7 +25166,7 @@ function acceptRequest() {
     b.rotY = a.rotY;
     setBubble(1, '🤝', 1.5); setBubble(2, '☺️', 1.5);
     addBond('handStart', 2, 6);
-    showToast('🤝 손을 잡았어요! 둘 다 움직일 수 있어요 · 소셜 메뉴에서 손 놓기');
+    showToast('🤝 손을 잡았어요!');
   } else if (r.type === 'hug') {
     faceEachOther();
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
@@ -25182,7 +25182,7 @@ function acceptRequest() {
     if (to.fishing) { to.fishing = null; to.bobber.visible = false; }
     setBubble(from.id, '💪', 1.4); setBubble(to.id, '😆', 1.4);
     addBond('carryStart', 3, 6);
-    showToast(`🧸 ${from.id}P가 ${to.id}P를 업었어요! ${to.id}P는 소셜 키로 내릴 수 있어요`);
+    showToast(`🧸 ${from.id}P가 ${to.id}P를 업었어요!`);
   } else if (r.type === 'ring') {
     acceptRing(from.id, to.id);
   } else if (r.type === 'pose') {
@@ -25239,7 +25239,7 @@ function wrapGift(fromPid, e) {
   playAnim(pl(fromPid), 'heart', 0.8);
   SFX.place();
   renderSubBar(); saveGame();
-  showToast(`🎁 ${to}P에게 선물을 건넸어요! ${to}P가 [${PKEYS[to].act}]로 열어요`);
+  showToast(`🎁 ${to}P에게 선물을 건넸어요!`);
   return true;
 }
 function openGift(pid) {
@@ -25275,7 +25275,7 @@ function acceptRing(fromPid, toPid) {
   attachCoupleRings();
   updateBondHUD(true);
   renderSubBar(); saveGame();
-  showToast('💍 반지를 받았어요! 두 사람은 이제 커플이에요. 커플 포즈와 하트 손잡기가 열렸어요!');
+  showToast('💍 반지를 받았어요! 두 사람은 이제 커플이에요');
 }
 function attachCoupleRings() {
   if (!state.bond.couple) return;
@@ -25536,8 +25536,6 @@ function startGame(duo) {
     updateHUD(); renderSubBar(); updateBondHUD();
     cover.classList.remove('on');
     setTimeout(() => {
-      if (!title.loaded) showToast('🌿 포근한 섬 마을에 오신 걸 환영해요!');
-      if (duo) setTimeout(() => showToast('👥 1P: WASD·E·F(소셜)·B  /  2P: 방향키·Enter·/(소셜)·.(주머니)'), 900);
       const wt = weatherMorningText(state.day);
       if (wt) setTimeout(() => showToast(wt), duo ? 2200 : 1300);
       mailMorningNotice();
@@ -26838,7 +26836,7 @@ function renderPatternEditor() {
     const id = E.id || ('t' + Date.now().toString(36));
     patternSave(id, (E.n || '').trim().slice(0, 10) || '내 도안', E.px.join(''));
     E.id = id;
-    showToast('🎨 도안을 저장했어요 · 길 깔기(R) · 도안 간판 · 옷장 도안 티에 쓸 수 있어요');
+    showToast('🎨 도안을 저장했어요');
     setTimeout(renderPatternEditor, 60);
   };
   row.append(nm, save);
@@ -27883,7 +27881,7 @@ function flowerTry(p) {
     const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
     const gx = Math.round((p.x + fx * 1.65) / TILE_SIZE), gz = Math.round((p.z + fz * 1.65) / TILE_SIZE);
     const has = Object.keys(B).some((kk) => { const [x, z] = kk.split(',').map(Number); return Math.abs(x - gx * TILE_SIZE) <= 1 && Math.abs(z - gz * TILE_SIZE) <= 1; });
-    if (has && !state.plots.get(`${gx},${gz}`)) { showToast('🌸 꽃이 있는 곳은 밭을 갈 수 없어요 (꽃 앞에서 괭이로 파낼 수 있어요)'); return true; }
+    if (has && !state.plots.get(`${gx},${gz}`)) { showToast('🌸 꽃이 있는 곳은 밭을 갈 수 없어요'); return true; }
     return false;
   }
   if (tool === 'flower') {
@@ -28930,7 +28928,7 @@ function netGuestStart(w) {
   _lastPrompt = null;
   camera.position.set(players[1].x, 14, players[1].z + 15);
   updateHUD(); renderSubBar(); updateBondHUD(); updateNetBadge();
-  showToast(`🌐 ${NET.room} 방에 2P로 들어왔어요! 이동 WASD·방향키 · 행동 E · 소셜 F · 주머니 B`);
+  showToast(`🌐 ${NET.room} 방에 들어왔어요!`);
 }
 
 // ---- src/core/bootstrap.js ----
