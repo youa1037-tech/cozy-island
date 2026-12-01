@@ -796,6 +796,7 @@ function copyIslandCode() {
 }
 
 function titleKey(k) {
+  if (document.getElementById('gfx-setup')) return; // 화면 설정 먼저
   if (setupTitle.pending || !titleAll().length) return;
   if (document.getElementById('title-online').classList.contains('show')) { if (k === 'escape') netShowPanel(false); return; }
   if (document.getElementById('title-island').classList.contains('show')) { if (k === 'escape') islandPanel(false); return; }

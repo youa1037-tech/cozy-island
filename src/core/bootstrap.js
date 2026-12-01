@@ -28,7 +28,7 @@ window.onload = async () => {
     await loadLandscapeTextures();
     initThree();
     // 동물의숲 느낌: 둥글고 매끈한 도형 (enableLowPoly()를 켜면 각진 로우폴리)
-    setRenderMode('retro');
+    setRenderMode(savedRenderMode() || 'retro'); // 화면 느낌은 이 기기에 기억 (ui/settings.js)
     initNightPool();
     const preWorld = new Set(scene.children);
     buildWorld();
@@ -83,9 +83,8 @@ window.onload = async () => {
     setupTitle.pending = true;
     const cloud = await cloudInit();
     setupTitle.pending = false;
-    grantWatchTestKit();
-    grantDeskTestKit();
     setupTitle(loaded || !!(cloud && cloud.hadCloud));
+    if (gfxSetupNeeded()) openGfxSetup(); // 처음 켤 때 화면 설정부터 (ui/settings.js)
     document.getElementById('tc-no').addEventListener('click', () => document.getElementById('title-confirm').classList.remove('show'));
     document.getElementById('to-host').addEventListener('click', netHostStart);
     document.getElementById('to-join').addEventListener('click', netJoin);
