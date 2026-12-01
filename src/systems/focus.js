@@ -256,7 +256,7 @@ function focusOnPose(fs) {
   const mine = FOCUS.t[LOCAL_PID];
   if (fs.pid && fs.pid !== prevParty && fs.m !== 'off' && mine.party !== fs.pid) {
     FOCUS.invite = fs.pid;
-    showToast(`💞 ${otherPid(LOCAL_PID)}P가 함께 집중하자고 해요! 위의 타이머를 눌러 같이 해요`);
+    showToast(`💞 ${otherPid(LOCAL_PID)}P가 함께 집중하자고 해요!`);
   }
   if (!fs.pid || fs.m === 'off') FOCUS.invite = null;
 }

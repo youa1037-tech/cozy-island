@@ -491,7 +491,7 @@ function acceptRequest() {
     b.rotY = a.rotY;
     setBubble(1, '🤝', 1.5); setBubble(2, '☺️', 1.5);
     addBond('handStart', 2, 6);
-    showToast('🤝 손을 잡았어요! 둘 다 움직일 수 있어요 · 소셜 메뉴에서 손 놓기');
+    showToast('🤝 손을 잡았어요!');
   } else if (r.type === 'hug') {
     faceEachOther();
     const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
@@ -507,7 +507,7 @@ function acceptRequest() {
     if (to.fishing) { to.fishing = null; to.bobber.visible = false; }
     setBubble(from.id, '💪', 1.4); setBubble(to.id, '😆', 1.4);
     addBond('carryStart', 3, 6);
-    showToast(`🧸 ${from.id}P가 ${to.id}P를 업었어요! ${to.id}P는 소셜 키로 내릴 수 있어요`);
+    showToast(`🧸 ${from.id}P가 ${to.id}P를 업었어요!`);
   } else if (r.type === 'ring') {
     acceptRing(from.id, to.id);
   } else if (r.type === 'pose') {
@@ -564,7 +564,7 @@ function wrapGift(fromPid, e) {
   playAnim(pl(fromPid), 'heart', 0.8);
   SFX.place();
   renderSubBar(); saveGame();
-  showToast(`🎁 ${to}P에게 선물을 건넸어요! ${to}P가 [${PKEYS[to].act}]로 열어요`);
+  showToast(`🎁 ${to}P에게 선물을 건넸어요!`);
   return true;
 }
 function openGift(pid) {
@@ -600,7 +600,7 @@ function acceptRing(fromPid, toPid) {
   attachCoupleRings();
   updateBondHUD(true);
   renderSubBar(); saveGame();
-  showToast('💍 반지를 받았어요! 두 사람은 이제 커플이에요. 커플 포즈와 하트 손잡기가 열렸어요!');
+  showToast('💍 반지를 받았어요! 두 사람은 이제 커플이에요');
 }
 function attachCoupleRings() {
   if (!state.bond.couple) return;
@@ -861,8 +861,6 @@ function startGame(duo) {
     updateHUD(); renderSubBar(); updateBondHUD();
     cover.classList.remove('on');
     setTimeout(() => {
-      if (!title.loaded) showToast('🌿 포근한 섬 마을에 오신 걸 환영해요!');
-      if (duo) setTimeout(() => showToast('👥 1P: WASD·E·F(소셜)·B  /  2P: 방향키·Enter·/(소셜)·.(주머니)'), 900);
       const wt = weatherMorningText(state.day);
       if (wt) setTimeout(() => showToast(wt), duo ? 2200 : 1300);
       mailMorningNotice();

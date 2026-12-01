@@ -84,7 +84,7 @@ function renderPatternEditor() {
     const id = E.id || ('t' + Date.now().toString(36));
     patternSave(id, (E.n || '').trim().slice(0, 10) || '내 도안', E.px.join(''));
     E.id = id;
-    showToast('🎨 도안을 저장했어요 · 길 깔기(R) · 도안 간판 · 옷장 도안 티에 쓸 수 있어요');
+    showToast('🎨 도안을 저장했어요');
     setTimeout(renderPatternEditor, 60);
   };
   row.append(nm, save);

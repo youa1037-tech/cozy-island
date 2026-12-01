@@ -166,7 +166,7 @@ function tickBugs(dt, elapsed) {
       const d = Math.hypot(p.x - L.x, p.z - L.z);
       const r = L.b.rare;
       const lim = (p.running ? (r ? 4.2 : 3.2) : p.sneak ? (r >= 2 ? 0.7 : 0) : p.wasMoving ? [0, 1.5, 2.3][r] : [0, 0.6, 1.0][r]) * cookBugMul(p); // 먹기 효과 (systems/cooking.js)
-      if (d < lim) { bugSpook(id, `${L.b.icon} 앗, ${p.running ? '발소리에 놀라서' : '너무 가까이 가서'} 날아갔어요…${r && !p.sneak && !p.running ? ' (잠자리채 버튼을 꾹 누르면 살금살금)' : ''}`); break; }
+      if (d < lim) { bugSpook(id, `${L.b.icon} 앗, ${p.running ? '발소리에 놀라서' : '너무 가까이 가서'} 날아갔어요…`); break; }
     }
   });
 }

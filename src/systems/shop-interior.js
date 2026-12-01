@@ -232,7 +232,7 @@ function getShopTarget(p) {
 
 function performShopAction(p) {
   const t = getShopTarget(p);
-  if (!t) { showToast('진열대 앞으로 가서 E를 누르면 바로 살 수 있어요. 계산대에서는 전체 카탈로그를 볼 수 있어요.'); return; }
+  if (!t) {  return; }
   const d = t.d;
   if (d.kind === 'exit') { exitShop(); return; }
   if (d.kind === 'counter') { openShopModal(); return; }
@@ -261,7 +261,7 @@ function performShopAction(p) {
   shopGroup.add(newTag); d.tag = newTag;
   SFX.coin(); updateHUD(); renderSubBar(); saveGame(); updateShopChip();
   spawnBurst(SHOP_ORIGIN.x + d.px, 1.4, SHOP_ORIGIN.z + d.pz, 0x8be0ff, 12);
-  showToast(`🛋️ ${FURNITURE_CATALOG[it.id].name}을(를) 샀어요! 주머니(🎒)에 들어갔어요.`);
+  showToast(`🛋️ ${FURNITURE_CATALOG[it.id].name}을(를) 샀어요!`);
 }
 
 function animateShop(dt, elapsed) {
@@ -288,7 +288,7 @@ function enterShop() {
   document.getElementById('acre-display').textContent = '상점';
   _lastAcreText = '';
   SFX.ui();
-  showToast('🛍️ 어서 오세요! 진열대 앞에서 E로 바로 구매, 계산대에서 카탈로그·판매를 할 수 있어요.');
+  
 }
 
 function exitShop() {

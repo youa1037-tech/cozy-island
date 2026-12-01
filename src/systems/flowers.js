@@ -157,7 +157,7 @@ function flowerTry(p) {
     const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
     const gx = Math.round((p.x + fx * 1.65) / TILE_SIZE), gz = Math.round((p.z + fz * 1.65) / TILE_SIZE);
     const has = Object.keys(B).some((kk) => { const [x, z] = kk.split(',').map(Number); return Math.abs(x - gx * TILE_SIZE) <= 1 && Math.abs(z - gz * TILE_SIZE) <= 1; });
-    if (has && !state.plots.get(`${gx},${gz}`)) { showToast('🌸 꽃이 있는 곳은 밭을 갈 수 없어요 (꽃 앞에서 괭이로 파낼 수 있어요)'); return true; }
+    if (has && !state.plots.get(`${gx},${gz}`)) { showToast('🌸 꽃이 있는 곳은 밭을 갈 수 없어요'); return true; }
     return false;
   }
   if (tool === 'flower') {

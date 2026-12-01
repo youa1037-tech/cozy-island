@@ -252,7 +252,7 @@ function enterHouse(houseKey) {
   document.getElementById('acre-display').textContent = `🏠 ${houseKey} 집`;
   _lastAcreText = '';
   SFX.ui();
-  showToast(`🏠 ${houseKey} 집에 들어왔습니다! 주머니(🎒)에서 가구를 꺼내 꾸며 보세요.`);
+  
 }
 
 function exitHouse() {

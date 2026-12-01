@@ -326,7 +326,7 @@ function updatePocketName(entries) {
     return;
   }
   nameEl.classList.remove('empty');
-  let sub = e.desc;
+  let sub = ''; // 설명 글은 띄우지 않음 (이름·개수만)
   if (pocketUI.mode === 'sell') sub = e.category === 'tool' ? '팔 수 없음' : `${sellPriceOf(e)}벨${e.count > 1 ? ` × ${e.count}` : ''}`;
   nameEl.innerHTML = `${e.name}${e.count > 1 ? ` ×${e.count}` : ''} <span class="pn-sub">${sub}</span>`;
 }

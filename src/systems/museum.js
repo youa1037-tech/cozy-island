@@ -273,7 +273,7 @@ function enterMuseum() {
   document.getElementById('acre-display').textContent = '🏛️ 박물관';
   _lastAcreText = '';
   SFX.ui();
-  showToast('🏛️ 마을 박물관에 오신 걸 환영합니다! 안내 데스크에서 물고기·화석·작물을 기증하세요.');
+  
 }
 
 function exitMuseum() {

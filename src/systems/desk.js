@@ -194,7 +194,7 @@ function deskPlacePrompt(p) {
 function tryDeskPlaceAction(p) {
   const t = deskPlaceTarget(p);
   if (!t) return false;
-  if (t.k < 0) { showToast('빈 칸이 없어요. 앉아서 🖊️ 책상 꾸미기로 정리해 보세요'); return true; }
+  if (t.k < 0) { showToast('빈 칸이 없어요'); return true; }
   p.swingTimer = 0.25;
   deskOp(p.id, 'put', t.d.key, t.seat, t.k, t.C.id);
   return true;

@@ -624,5 +624,5 @@ function netGuestStart(w) {
   _lastPrompt = null;
   camera.position.set(players[1].x, 14, players[1].z + 15);
   updateHUD(); renderSubBar(); updateBondHUD(); updateNetBadge();
-  showToast(`🌐 ${NET.room} 방에 2P로 들어왔어요! 이동 WASD·방향키 · 행동 E · 소셜 F · 주머니 B`);
+  showToast(`🌐 ${NET.room} 방에 들어왔어요!`);
 }

@@ -316,7 +316,7 @@ function performDaily(p, t) {
     rockMeshes[t.i].bounce = 0.25;
     p.swingTimer = 0.3; SFX.rock();
     const spot = findDropSpot(r.x, r.z, rnd, 1.3, 1.9);
-    if (!spot) { showToast('바위 주변이 막혀서 아무것도 안 나왔어요. 주변을 비워 보세요!'); saveGame(); return; }
+    if (!spot) { showToast('바위 주변이 막혀서 아무것도 안 나왔어요'); saveGame(); return; }
     let item;
     if (t.i === d.moneyRock) {
       const amt = [100, 250, 500, 1000][Math.floor(rnd() * 4)];
@@ -345,7 +345,7 @@ function performDaily(p, t) {
       }
       st.fruit = 0; st.emptiedDay = state.day;
       rebuildDailyVisuals();
-      showToast(`${item.icon} ${item.name}이(가) 떨어졌어요! ${tr.type === 'palm' ? '' : '2일 뒤 다시 열려요.'}`);
+      showToast(`${item.icon} ${item.name}이(가) 떨어졌어요! `);
     } else if (tr.type !== 'palm' && st.branchDay !== state.day) {
       st.branchDay = state.day;
       if (Math.random() < 0.7) {

@@ -140,14 +140,14 @@ function performAction(p) {
     } else if (rm === 'cafe' && dist2D(p.x, p.z, MUSEUM_ORIGIN.x - 2.6, MUSEUM_ORIGIN.z - 1.5) < 2.4) {
       if (state.bells < 200) { showToast('☕ 커피 한 잔은 200벨입니다!'); return; }
       state.bells -= 200; updateHUD(); saveGame(); SFX.coin();
-      showToast('☕ 따뜻한 비둘기 둥지 블렌드 커피를 마셨습니다! 기분이 포근해집니다.');
+      showToast('☕ 커피를 마셨어요');
       return;
     } else if (rm === 'astro' && dist2D(p.x, p.z, MUSEUM_ORIGIN.x, MUSEUM_ORIGIN.z - 1.2) < 2.5) {
       SFX.harvest();
       showToast('🔭 망원경 너머로 반짝이는 밤하늘의 별자리가 보입니다!');
       return;
     }
-    showToast('안내 데스크에서 기증하거나 상단 바·아치문을 통해 각 전시실로 이동할 수 있어요.');
+    
     return;
   }
   if (dist2D(p.x, p.z, LANDMARKS.shop.doorX, LANDMARKS.shop.doorZ) < 2.8) { enterShop(); return; }
@@ -159,7 +159,7 @@ function performAction(p) {
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) { exitHouse(); return; }
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) { showToast('침대에 자리가 없어요'); return; }
     if (state.tool === 'decor' && decorAct(p)) return; // 가구 놓기·옮기기·가방에 (systems/decor-place.js)
-    showToast('실내에서는 주머니에서 가구를 꺼내 배치하거나 침대에서 쉴 수 있어요.');
+    
     return;
   }
 
@@ -215,7 +215,7 @@ function performAction(p) {
       addHarvestItem('fossil_' + fs.fossil.id, fs.fossil.name, fs.fossil.icon, fs.fossil.price);
       p.swingTimer = 0.28; SFX.harvest();
       spawnBurst(fs.x, 0.3, fs.z, 0xd4a96a, 10);
-      showToast(`🦴 ${fs.fossil.icon} ${fs.fossil.name}을(를) 발굴했습니다! 박물관에 기증해 보세요.`);
+      showToast(`🦴 ${fs.fossil.icon} ${fs.fossil.name}을(를) 발굴했어요!`);
       saveGame(); return;
     }
   }
@@ -249,7 +249,7 @@ function performAction(p) {
   if (state.tool === 'hoe') {
     if (plot) {
       // 아무것도 안 심은 밭은 괭이로 다시 덮어 잔디로 되돌림
-      if (plot.cropId) { showToast('작물이 자라는 밭은 덮을 수 없어요. 먼저 수확하거나 치워 주세요'); return; }
+      if (plot.cropId) { showToast('작물이 자라는 밭은 덮을 수 없어요'); return; }
       removePlot(gx, gz);
       p.swingTimer = 0.28; SFX.till();
       spawnBurst(gx * TILE_SIZE, 0.2, gz * TILE_SIZE, 0x6aa95a, 8);
@@ -266,9 +266,9 @@ function performAction(p) {
 
   if (state.tool === 'seed') {
     const seedId = state.selectedSeed;
-    if ((state.inventory.seeds[seedId] || 0) <= 0) { showToast('씨앗이 부족합니다! 상점에서 구매해 주세요.'); return; }
+    if ((state.inventory.seeds[seedId] || 0) <= 0) { showToast('씨앗이 없어요'); return; }
     if (!plot) {
-      if (!canFarmAt(gx, gz)) { showToast('잔디밭에서 시도하거나 괭이(1번)로 먼저 밭을 갈아주세요.'); return; }
+      if (!canFarmAt(gx, gz)) { showToast('여기엔 심을 수 없어요'); return; }
       createOrUpdatePlot(gx, gz, null, 0, false);
     }
     const curPlot = state.plots.get(key);
@@ -285,8 +285,8 @@ function performAction(p) {
   if (state.tool === 'water') {
     // 물뿌리개: 30번 쓰면 빔 → 강·연못·바닷가나 우물에서 채움 (systems/yard-deco.js)
     if (waterLeft(p) < WATER_MAX && getWaterZoneNearby(p.x, p.z, fx, fz)) { p.swingTimer = 0.28; refillWater(p); spawnBurst(p.x + fx * 1.2, 0.3, p.z + fz * 1.2, 0x5cc9ff, 8); return; }
-    if (!plot) { showToast('갈아놓은 밭 앞에서 물을 뿌려주세요.'); return; }
-    if (waterLeft(p) <= 0) { showToast('💧 물뿌리개가 비었어요. 우물이나 강·연못 가에서 E로 채워 주세요'); return; }
+    if (!plot) { showToast('💧 물 줄 밭이 없어요'); return; }
+    if (waterLeft(p) <= 0) { showToast('💧 물뿌리개가 비었어요'); return; }
     p.waterLeft = waterLeft(p) - 1;
     if (plot.cropId) markCare(plot, p);
     createOrUpdatePlot(gx, gz, plot.cropId, plot.stage, true);
@@ -295,11 +295,11 @@ function performAction(p) {
     return;
   }
 
-  if (state.tool === 'axe') { showToast('🪓 나무나 그루터기를 바라보고 휘둘러 주세요'); return; }
+  if (state.tool === 'axe') { showToast('🪓 나무 앞에서 써요'); return; }
 
   if (state.tool === 'fish') {
     const w = p.castPower ? castTarget(p, p.castPower) : (getWaterZoneNearby(p.x, p.z, fx, fz) || castTarget(p, 0)); // 꾹 누르면 멀리 (systems/fishing.js)
-    if (!w) { showToast('강·연못·바다(또는 부두 끝)를 바라보고 낚싯대를 던져주세요!'); return; }
+    if (!w) { showToast('🎣 물을 바라보고 던져요'); return; }
     castLine(p, w);
     return;
   }
@@ -321,7 +321,7 @@ function advanceDay() {
   SFX.harvest();
   const wt = weatherMorningText(state.day);
   showToast(`🌅 ${state.day}일차 아침이 밝았습니다! (자란 작물 ${grownCount}개)${wt ? ' · ' + wt : ''}`);
-  if (farm.withered) setTimeout(() => showToast(`🍂 계절이 바뀌어 작물 ${farm.withered}칸이 시들었어요. 치우고 제철 작물을 심어 봐요`), 1800);
+  if (farm.withered) setTimeout(() => showToast(`🍂 계절이 바뀌어 작물 ${farm.withered}칸이 시들었어요`), 1800);
   if (typeof mailMorningNotice === 'function') mailMorningNotice();
   updateHUD();
   saveGame();

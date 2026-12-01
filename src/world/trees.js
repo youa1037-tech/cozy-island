@@ -362,7 +362,7 @@ function chopTree(p, target) {
   if (rec.base) T.base[rec.idx] = 's'; else rec.p.cut = 1;
   SFX.harvest();
   spawnBurst(rec.x, rec.y + 1.6, rec.z, rec.type === 'cedar' ? 0x2f7d47 : 0x57b958, 16);
-  showToast('🌳 나무가 쓰러졌어요! 그루터기는 도끼로 한 번 더 찍으면 치워져요');
+  showToast('🌳 나무가 쓰러졌어요!');
   treeFieldSync(); saveGame();
 }
 

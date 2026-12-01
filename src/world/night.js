@@ -305,7 +305,7 @@ function performNight(p, t) {
     const s = d.stars.splice(t.i, 1)[0];
     addHarvestItem(RES.star.id, RES.star.name, RES.star.icon, RES.star.price);
     SFX.catchFish(); spawnBurst(s.x, groundHeightAt(s.x, s.z) + 0.4, s.z, 0xffe680, 12);
-    showToast('⭐ 별의 조각을 주웠어요! 상점에 팔거나 별 가구 재료로 써요');
+    showToast('⭐ 별의 조각을 주웠어요!');
   } else if (t.kind === 'glow') {
     const s = d.glow.splice(t.i, 1)[0];
     addHarvestItem(RES.glowshell.id, RES.glowshell.name, RES.glowshell.icon, RES.glowshell.price);
