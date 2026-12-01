@@ -80,6 +80,8 @@ function tick(now) {
   miniViewCamera(dt); // 미니 뷰: 캐릭터를 가까이 (systems/focus.js)
   skyViewCamera(dt); // 하늘 보기·망원경·돗자리 (world/night.js)
 
+  // 발밑 원: 둘이 같이 놀 때만 (누가 누군지 구분용) — 혼자일 땐 숨김
+  { const two = !!(state.coop || isOnline()); players.forEach((p) => { if (p && p.group.userData.ring) p.group.userData.ring.visible = two; }); }
   // 타일 미리보기 커서 (플레이어마다)
   players.forEach((p, i) => {
     const pm = i === 0 ? previewMesh : previewMesh2;
@@ -92,7 +94,8 @@ function tick(now) {
       const tx = p.x + fx * 1.65, tz = p.z + fz * 1.65;
       const snapX = state.tool === 'decor' ? Math.round(tx) : Math.round(tx / TILE_SIZE) * TILE_SIZE;
       const snapZ = state.tool === 'decor' ? Math.round(tz) : Math.round(tz / TILE_SIZE) * TILE_SIZE;
-      pm.position.set(snapX, groundHeightAt(snapX, snapZ) + 0.08, snapZ);
+      pm.position.set(snapX, groundHeightAt(snapX, snapZ) + 0.06, snapZ);
+      const pulse = 1 + Math.sin(elapsed * 4) * 0.035; pm.scale.set(pulse, 1, pulse);
       pm.rotation.y = state.tool === 'decor' ? state.decorRotation : 0;
     });
   });
@@ -218,7 +221,7 @@ function tick(now) {
 
   perfShadowTick();
   perfTick(dt); // 빛 묶기 · 먼 소품 숨기기 (render/perf.js)
-  renderer.render(scene, camera);
+  if (!outlineRender()) renderer.render(scene, camera); // 레트로 화면은 외곽선 넣어 그림 (render/outline.js)
 
   minimapTimer -= dt;
   if (outdoors && minimapTimer <= 0) { minimapTimer = 0.1; drawMinimap(); }

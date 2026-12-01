@@ -471,13 +471,22 @@ function buildWorld() {
   treeFieldInit(); treeFieldFlush(); // 마을 나무 (world/trees.js)
 
   // 15. Placement Preview Cursor
-  previewMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.7, 0.2, 1.7),
-    new THREE.MeshBasicMaterial({ color: 0x4fa85b, transparent: true, opacity: 0.45 })
-  );
+  // 동물의숲식 타일 커서: 꽉 찬 초록 상자 대신, 모서리가 둥근 하얀 테두리 + 아주 옅은 속
+  const curTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const rr = (p, r) => { x.beginPath(); x.moveTo(p + r, p); x.arcTo(64 - p, p, 64 - p, 64 - p, r); x.arcTo(64 - p, 64 - p, p, 64 - p, r); x.arcTo(p, 64 - p, p, p, r); x.arcTo(p, p, 64 - p, p, r); x.closePath(); };
+    rr(4, 12); x.fillStyle = 'rgba(255,255,255,0.16)'; x.fill();
+    x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,0.95)'; x.stroke();
+    const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter;
+    return t;
+  })();
+  const curGeo = new THREE.PlaneGeometry(1.6, 1.6); curGeo.rotateX(-Math.PI / 2);
+  const curMat = (col) => applyCurveShader(new THREE.MeshBasicMaterial({ map: curTex, color: col, transparent: true, opacity: 0.85, depthWrite: false }));
+  previewMesh = new THREE.Mesh(curGeo, curMat(0xfff6dc));
   previewMesh.visible = false;
   scene.add(previewMesh);
-  previewMesh2 = new THREE.Mesh(previewMesh.geometry, new THREE.MeshBasicMaterial({ color: 0x3bc9db, transparent: true, opacity: 0.45 }));
+  previewMesh2 = new THREE.Mesh(curGeo, curMat(0x9feaf5));
   previewMesh2.visible = false;
   scene.add(previewMesh2);
 }

@@ -9,6 +9,7 @@
   "world/water-edge.js",
   "world/landscape.js",
   "render/renderer.js",
+  "render/outline.js",
   "world/build-world.js",
   "world/buildings.js",
   "world/plaza.js",

@@ -7,9 +7,10 @@ function createPlayer(id, x, z, ringColor, instantiateChar) {
   container.add(char.root);
 
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.42, 0.56, 20),
-    new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.38 })
+    new THREE.RingGeometry(0.46, 0.53, 24),
+    new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.3, depthWrite: false })
   );
+  container.userData.ring = ring;
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.05;
   container.add(ring);
