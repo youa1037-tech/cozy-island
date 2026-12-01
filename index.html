@@ -13181,6 +13181,7 @@ function applySaveData(data) {
         inv2.seeds = Object.assign(inv2.seeds, data.p2.inventory.seeds || {});
         inv2.furniture = Object.assign(inv2.furniture, data.p2.inventory.furniture || {});
         inv2.harvest = data.p2.inventory.harvest || {};
+        inv2.tools = data.p2.inventory.tools && typeof data.p2.inventory.tools === 'object' ? data.p2.inventory.tools : undefined; // 없으면 예전 섬: 도구 다 있음
         { const c = data.p2.inventory.carry; if (c && FURNITURE_CATALOG[c.type]) inv2.furniture[c.type] = (inv2.furniture[c.type] || 0) + 1; inv2.carry = null; } // 들고 있던 가구는 가방으로
       }
     }
@@ -13195,6 +13196,7 @@ function applySaveData(data) {
       inv1.seeds = Object.assign(inv1.seeds, data.inventory.seeds || {});
       inv1.furniture = Object.assign(inv1.furniture, data.inventory.furniture || {});
       inv1.harvest = data.inventory.harvest || {};
+      inv1.tools = data.inventory.tools && typeof data.inventory.tools === 'object' ? data.inventory.tools : undefined; // 없으면 예전 섬: 도구 다 있음
       { const c = data.inventory.carry; if (c && FURNITURE_CATALOG[c.type]) inv1.furniture[c.type] = (inv1.furniture[c.type] || 0) + 1; inv1.carry = null; } // 들고 있던 가구는 가방으로
     }
     if (Array.isArray(data.plots)) {
@@ -13491,6 +13493,7 @@ function bindSaveUI() {
 //  창: 메뉴 '📒 섬 수첩' 또는 N
 // ============================================================================
 const GOAL_CHAPTERS = [
+  { id: 0, name: '섬에서의 첫날', icon: '🏝️' }, // 새 섬에서만 (systems/tutorial.js)
   { id: 1, name: '섬 정착', icon: '🌱' },
   { id: 2, name: '섬 가꾸기', icon: '🌿' },
   { id: 3, name: '사랑받는 섬', icon: '🌸' },
@@ -13498,6 +13501,12 @@ const GOAL_CHAPTERS = [
 ];
 // m: 진행 값 함수, n: 목표, r: 보상 { b: 두 사람 각자 벨, f: 두 사람 각자 가구 }
 const GOALS = [
+  { id: 'u_shake', ch: 0, icon: '🍎', t: '나무를 흔들어 과일 떨어뜨리기', m: () => gstat('shake'), n: 1, r: { b: 100 } },
+  { id: 'u_shell', ch: 0, icon: '🐚', t: '해변에서 조개 3개 줍기', m: () => gstat('shells'), n: 3, r: { b: 100 } },
+  { id: 'u_sell', ch: 0, icon: '💰', t: '상점에서 물건 팔기', m: () => Math.min(1, gstat('sold')), n: 1, r: { b: 100 } },
+  { id: 'u_tool', ch: 0, icon: '🧰', t: '상점에서 첫 도구 사기', m: () => toolsOwnedBest(), n: 1, r: { b: 150 } },
+  { id: 'u_tools', ch: 0, icon: '🧰', t: '도구 다섯 가지 모두 갖추기', m: () => toolsOwnedBest(), n: 5, r: { b: 500 } },
+
   { id: 'h5', ch: 1, icon: '🧺', t: '작물 5번 수확하기', m: () => gstat('harvest'), n: 5, r: { b: 200 } },
   { id: 'f3', ch: 1, icon: '🎣', t: '물고기 3마리 낚기', m: () => gstat('fish'), n: 3, r: { b: 200 } },
   { id: 'd5', ch: 1, icon: '🪑', t: '가구 5개 놓기 (마을·집)', m: () => furnCount(), n: 5, r: { b: 200 } },
@@ -13548,7 +13557,8 @@ function goalsObj() { if (!state.goals || typeof state.goals !== 'object') state
 // 지금 장: 앞 장을 다 채워야 다음 장
 function goalChapter() {
   const done = goalsObj().done;
-  for (const C of GOAL_CHAPTERS) if (GOALS.some((g) => g.ch === C.id && !done[g.id])) return C.id;
+  const tut = !!goalsObj().tut;
+  for (const C of GOAL_CHAPTERS) if ((C.id || tut) && GOALS.some((g) => g.ch === C.id && !done[g.id])) return C.id;
   return GOAL_CHAPTERS.length + 1; // 다 채움
 }
 
@@ -13615,7 +13625,7 @@ function tickGoals(dt) {
     showToast(`📒 섬 수첩이 생겼어요! 이미 해낸 목표 ${newly.filter((x) => x.id).length}개 보상: ${got}`);
   } else {
     newly.forEach((g, i) => setTimeout(() => {
-      if (g.chapter) { const C = GOAL_CHAPTERS[g.chapter - 1]; showToast(`📒 새 장이 열렸어요: ${C.icon} ${C.name}`); return; }
+      if (g.chapter) { const C = GOAL_CHAPTERS.find((c) => c.id === g.chapter); showToast(`📒 새 장이 열렸어요: ${C.icon} ${C.name}`); return; }
       const got = giveBoth(g.r);
       SFX.harvest();
       players.forEach((p) => { if (p.visible) spawnHeartBurst(p, 6); });
@@ -13654,10 +13664,11 @@ function renderGoalsUI() {
     <div class="gl-score">섬 점수 ${sc.total} / 120${sc.next !== Infinity ? ` · 다음 별까지 ${sc.next - sc.total}점` : ' · 최고 별점!'}</div>
     <div class="gl-parts">${sc.parts.map((p) => `<div class="gl-part"><span>${p.icon} ${p.k}</span><i><b style="width:${(p.v / 20) * 100}%"></b></i><em>${Math.floor(p.v)}</em></div>`).join('')}</div></div>`;
   GOAL_CHAPTERS.forEach((C) => {
+    if (C.id === 0 && !G.tut) return; // 첫날 장은 새 섬에서만
     const list = GOALS.filter((g) => g.ch === C.id);
     const doneN = list.filter((g) => G.done[g.id]).length;
     const open = C.id <= ch;
-    h += `<div class="gl-ch${C.id === ch ? ' now' : ''}${open ? '' : ' locked'}"><div class="gl-ch-h">${C.icon} ${C.id}장 · ${esc(C.name)} <span>${doneN}/${list.length}</span></div>`;
+    h += `<div class="gl-ch${C.id === ch ? ' now' : ''}${open ? '' : ' locked'}"><div class="gl-ch-h">${C.icon} ${C.id ? C.id + '장 · ' : ''}${esc(C.name)} <span>${doneN}/${list.length}</span></div>`;
     if (!open) { h += '<div class="gl-lock">🔒 앞 장을 다 채우면 열려요</div></div>'; return; }
     if (C.id < ch) { h += `<div class="gl-lock">✅ 모두 해냈어요</div></div>`; return; }
     list.forEach((g) => {
@@ -16483,7 +16494,7 @@ function sellPriceOf(e) {
 
 function getBagEntries() {
   const list = [];
-  TOOL_ITEMS.forEach((t) => (t.id !== 'bubble' || hasBubbleWand()) && list.push({ key: 'tool:' + t.id, category: 'tool', itemId: t.id, name: t.name, icon: t.icon, count: 1, desc: t.desc }));
+  TOOL_ITEMS.forEach((t) => (t.id !== 'bubble' || hasBubbleWand()) && toolOwned(ACTIVE_PID, t.id) && list.push({ key: 'tool:' + t.id, category: 'tool', itemId: t.id, name: t.name, icon: t.icon, count: 1, desc: t.desc }));
   Object.values(CROPS).forEach((c) => {
     const cnt = state.inventory.seeds[c.id] || 0;
     if (cnt > 0) list.push({ key: 'seed:' + c.id, category: 'seed', itemId: c.id, name: c.name + ' 씨앗', icon: c.icon, count: cnt, desc: seedDesc(c), badge: '🌱' });
@@ -16897,6 +16908,7 @@ function shopBuy(kind, id) {
     showToast('🫧 비눗방울 막대가 생겼어요! 가방 도구 칸에서 들어요');
     return;
   }
+  if (kind === 'tool') { shopBuyTool(id); return; } // 도구 (systems/tutorial.js)
   if (kind === 'fseed') { shopBuyFlowerSeed(id); return; } // 꽃씨 (systems/flowers.js)
   if (kind === 'pitseed') { // 함정 씨앗 (systems/pranks.js)
     if (state.bells < PIT_SEED.price) { showToast('벨이 부족해요!'); return; }
@@ -16959,6 +16971,7 @@ function renderShop() {
   });
 
   if (state.shopTab === 'seeds') {
+    renderToolShop(body); // 아직 없는 도구 (systems/tutorial.js)
     const S = seasonOf(state.day);
     const head = document.createElement('div');
     head.className = 'shop-desc'; head.style.cssText = 'font-weight:800;color:#6e5b47;';
@@ -17965,7 +17978,7 @@ function tick(now) {
   tickTouchUI();
   tickWaterEdge(dt, elapsed); // 물거품 일렁임 (world/water-edge.js) // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickCooking(dt); // 먹기 효과 칩 (systems/cooking.js)
-  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); tickDuoFurniture(dt, elapsed); tickDecor(); tickAmbience(dt); tickFlowers(dt, elapsed); tickEcoRespawn(dt); // 물고기 빈자리 채우기·조개 (systems/eco-respawn.js) // 섬 소리 (core/ambience.js) // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
+  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); tickDuoFurniture(dt, elapsed); tickDecor(); tickAmbience(dt); tickFlowers(dt, elapsed); tickEcoRespawn(dt); tickTutorial(); // 물고기 빈자리 채우기·조개 (systems/eco-respawn.js) // 섬 소리 (core/ambience.js) // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
   tickCastCharge(); // 낚싯대 힘 모으기 게이지 (systems/fishing.js)
   tickBaitHomes(); // 떡밥 효과 끝나면 물고기가 원래 자리로 (systems/fishing.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
@@ -18732,6 +18745,7 @@ function performDaily(p, t) {
     return;
   }
   if (t.kind === 'tree') {
+    statInc('shake'); // 첫날 목표 (systems/tutorial.js)
     const tr = t.t, st = treeDailyState(tr);
     p.swingTimer = 0.3; SFX.shake();
     spawnBurst(tr.x, tr.y + 2.6, tr.z, tr.type === 'cedar' ? 0x2f7d47 : 0x57b958, 10);
@@ -28313,6 +28327,78 @@ function bindEcoRespawn() {
 }
 bindEcoRespawn();
 
+// ---- src/systems/tutorial.js ----
+// ============================================================================
+// [첫날 튜토리얼] 새 섬은 빈손 · 0벨로 시작
+//  - 도구(낚싯대·잠자리채·괭이·물뿌리개·도끼)는 상점 '🌱 씨앗' 탭 맨 위에서 하나씩 삼 (1P·2P 각자)
+//  - 돈 벌기: 나무 흔들어 과일 줍기 · 해변 조개 줍기 → 상점에 팔기
+//  - 할 일은 섬 수첩 '🏝️ 첫날' 장에 체크리스트로만 (화면 안내 글 없음)
+//  - 예전에 만든 섬(도구 기록이 없는 저장)은 도구를 다 가진 것으로 봄
+//  - 저장·온라인: inventory.tools = { 도구: 1 } (주머니와 같이 감)
+// ============================================================================
+const SHOP_TOOLS = [
+  { id: 'fish', name: '낚싯대', icon: '🎣', price: 200 },
+  { id: 'net', name: '잠자리채', icon: '🥍', price: 200 },
+  { id: 'hoe', name: '괭이', icon: '⛏️', price: 300 },
+  { id: 'water', name: '물뿌리개', icon: '💧', price: 300 },
+  { id: 'axe', name: '도끼', icon: '🪓', price: 500 },
+];
+const BUY_TOOLS = new Set(SHOP_TOOLS.map((t) => t.id));
+function toolOwned(pid, id) {
+  if (!BUY_TOOLS.has(id)) return true;
+  const d = state.pdata[pid], T = d && d.inventory && d.inventory.tools;
+  return !T || !!T[id];
+}
+function toolsOwnedCount(pid) { return SHOP_TOOLS.filter((t) => toolOwned(pid, t.id)).length; }
+function toolsOwnedBest() { return Math.max(toolsOwnedCount(1), toolsOwnedCount(2)); }
+
+// 새 섬: 빈손 · 0벨 · 첫날 장 열기
+function tutorialNewIsland() {
+  [1, 2].forEach((pid) => { const d = state.pdata[pid]; d.inventory.tools = {}; d.tool = 'none'; d.bells = 0; });
+  goalsObj().tut = 1;
+}
+
+// 상점: 아직 없는 도구
+function renderToolShop(body) {
+  const pid = ACTIVE_PID;
+  const left = SHOP_TOOLS.filter((t) => !toolOwned(pid, t.id));
+  if (!left.length) return;
+  const head = document.createElement('div'); head.className = 'shop-desc'; head.style.cssText = 'font-weight:800;color:#6e5b47;';
+  head.textContent = '🧰 도구';
+  body.appendChild(head);
+  left.forEach((t) => {
+    const row = document.createElement('div'); row.className = 'shop-row';
+    row.innerHTML = `<div class="shop-info"><div class="shop-icon">${t.icon}</div><div><div class="shop-name">${t.name}</div></div></div>
+      <button class="shop-btn" type="button" ${state.bells < t.price ? 'disabled' : ''}>${t.price}벨</button>`;
+    row.querySelector('button').addEventListener('click', () => shopBuy('tool', t.id));
+    body.appendChild(row);
+  });
+}
+function shopBuyTool(id) {
+  const t = SHOP_TOOLS.find((x) => x.id === id), pid = ACTIVE_PID;
+  if (!t || toolOwned(pid, id)) return;
+  if (state.bells < t.price) { showToast('벨이 부족해요!'); return; }
+  state.bells -= t.price;
+  const inv = state.inventory;
+  if (!inv.tools || typeof inv.tools !== 'object') inv.tools = {};
+  inv.tools[id] = 1;
+  SFX.coin(); updateHUD(); renderShop(); renderSubBar(); saveGame();
+  if (typeof netToastFor === 'function') netToastFor(pid, `${t.icon} ${t.name}을(를) 샀어요!`); else showToast(`${t.icon} ${t.name}을(를) 샀어요!`);
+}
+
+// 매 프레임: 없는 도구를 들고 있으면 빈손으로 (옛 저장·도구 기록 바뀜)
+function tickTutorial() {
+  [1, 2].forEach((pid) => { const d = state.pdata[pid]; if (d && BUY_TOOLS.has(d.tool) && !toolOwned(pid, d.tool)) d.tool = 'none'; });
+}
+function bindTutorial() {
+  const st = selectTool;
+  window.selectTool = function (tool) {
+    if (BUY_TOOLS.has(tool) && !toolOwned(ACTIVE_PID, tool)) { const t = SHOP_TOOLS.find((x) => x.id === tool); showToast(`${t.icon} ${t.name}은(는) 상점에서 사요`); return; }
+    return st.apply(this, arguments);
+  };
+}
+bindTutorial();
+
 // ---- src/online/net.js ----
 // ============================================================================
 // [온라인] 각자 자기 기기로 함께 플레이 (방장 = 1P, 손님 = 2P)
@@ -28981,6 +29067,7 @@ window.onload = async () => {
     optimizeStaticWorld(preWorld);
     buildInteriorRoom();
     const loaded = loadGameSafe(); // 망가졌으면 하루 전 백업으로 (systems/save-version.js)
+    if (!loaded) tutorialNewIsland(); // 새 섬: 빈손 · 0벨로 시작 (systems/tutorial.js)
     seedBeachFurniture(); // 새 게임: 해변 소품을 가구로 깔기 (systems/beach-deco.js)
     seedWildFlowers(); // 새 게임: 들꽃을 뽑고 심을 수 있는 꽃으로 (systems/flowers.js)
     initDailyResources();
