@@ -4616,6 +4616,21 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
 #cast-gauge.full .cg-track i { animation: cgFull 0.3s ease-in-out infinite alternate; }
 @keyframes cgFull { from { filter: brightness(1); } to { filter: brightness(1.35); } }
 
+/* [둘이서 놀기] 사진 · 앨범 */
+.photo-flash { position: absolute; inset: 0; background: #fff; z-index: 80; pointer-events: none; animation: phFlash 0.55s ease-out forwards; }
+@keyframes phFlash { from { opacity: 0.95; } to { opacity: 0; } }
+.album-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.album-ph { position: relative; display: block; border-radius: 12px; overflow: hidden; background: #fff; padding: 6px 6px 18px; box-shadow: 0 3px 10px rgba(0,0,0,0.15); transform: rotate(-1deg); }
+.album-ph:nth-child(2n) { transform: rotate(1.2deg); }
+.album-ph img { width: 100%; display: block; border-radius: 6px; image-rendering: pixelated; }
+.album-del { position: absolute; top: 8px; right: 8px; width: 24px; height: 24px; border-radius: 50%; border: none; background: rgba(0,0,0,0.45); color: #fff; font-size: 12px; cursor: pointer; }
+
+/* 소셜 메뉴: 항목이 많으면 두 줄로 · 화면 안에서 스크롤 */
+.pmenu { max-height: calc(100vh - 90px); overflow-y: auto; }
+.sm-grid.two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 2px; }
+.sm-grid.two .sm-item { padding: 7px 8px; font-size: 12.5px; }
+@media (max-width: 420px) { .pmenu { max-width: calc(100vw - 16px); } .sm-grid.two .sm-item { white-space: normal; } }
+
 </style>
 </head>
 <body>
@@ -4661,6 +4676,7 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
       <button class="pill-btn" id="btn-leaf-mode" type="button">🍃 가구: 나뭇잎</button>
       <button class="pill-btn" id="btn-help" type="button">❔ 조작법</button>
       <button class="pill-btn" id="btn-goals" type="button">📒 섬 수첩</button>
+      <button class="pill-btn" id="btn-album" type="button">📷 앨범</button>
       <button class="pill-btn" id="btn-settings" type="button">⚙️ 설정</button>
       <button class="pill-btn" id="btn-save-backup" type="button">💾 저장 백업</button>
       <button class="pill-btn" id="btn-reset-save" type="button" style="color:#c24130;">🗑️ 저장 초기화</button>
@@ -4877,6 +4893,15 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
         <button class="close-btn" id="btn-close-cook" type="button">✕</button>
       </div>
       <div class="modal-body" id="cook-body"></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="album-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📷 우리 앨범</h2>
+        <button class="close-btn" id="btn-close-album" type="button">✕</button>
+      </div>
+      <div class="modal-body" id="album-body"></div>
     </div>
   </div>
   <div class="modal-backdrop" id="goals-modal">
@@ -11276,6 +11301,12 @@ function animatePlayer(p, moving, dt, elapsed) {
     else if (F.state === 'nibble') T.armR.x -= Math.sin(elapsed * 20) * 0.05;
   }
 
+  // 어깨에 기대기: 상대 쪽으로 고개를 기울임 (systems/duo-play.js)
+  if (p.sit && p.lean && mate && mate.sit) {
+    const side = rigLocalSide(p, mate) > 0 ? 1 : -1;
+    T.head.y = 0.5 * side; T.head.x = 0.26 + Math.sin(elapsed * 0.9) * 0.03; T.tail.y = Math.sin(elapsed * 1.2) * 0.12; // 상대 쪽으로 고개를 돌리고 꾸벅 (졸린 듯)
+  }
+
   // 집중 모드: 앉아서 타이핑·필기·독서, 쉬는 시간엔 기지개·차 (systems/focus.js)
   if (p.sit && !p.sit.lie && p.focusPose) applyFocusPose(T, p, elapsed);
 
@@ -11338,6 +11369,14 @@ function animatePlayer(p, moving, dt, elapsed) {
     if (an.type === 'heart') { const s = env(0.15, 0.15); fw('armL', 1.75 * s); fw('armR', 1.75 * s); spread(-0.75 * s); /* 가슴 앞에서 두 손으로 하트 */ bob = Math.abs(Math.sin(an.t * 6)) * 0.04; T.head.z = Math.sin(an.t * 4) * 0.08; }
     if (an.type === 'highfive') { const slap = k > 0.45 && k < 0.6; fw('armR', slap ? 1.75 : 1.55); outR(slap ? 0.45 : 0.95); T.head.x = -0.1; bob = slap ? 0.06 : 0; }
     if (an.type === 'hug') { fw('armL', 1.35); fw('armR', 1.35); spread(-0.3); T.head.z = Math.sin(an.t * 3) * 0.12; T.head.x = 0.1; T.tail.y = Math.sin(an.t * 10) * 0.5; }
+    // [둘이서 놀기] systems/duo-play.js
+    if (an.type === 'dance') { const s = Math.sin(an.t * 8 + (an.ph || 0) * Math.PI), e = env(0.08, 0.1); fw('armL', (2.3 + 0.35 * s) * e); fw('armR', (2.3 - 0.35 * s) * e); spread((0.45 + 0.25 * s) * e); fw('legL', Math.max(0, s) * 0.55 * e); fw('legR', Math.max(0, -s) * 0.55 * e); bob = Math.abs(Math.sin(an.t * 8)) * 0.13 * e; T.head.z = s * 0.16 * e; T.tail.y = s * 0.9; }
+    if (an.type === 'peace') { const e = env(0.15, 0.15); if ((an.side || 1) > 0) { fw('armR', 2.25 * e); outR(0.35 * e); outL(0.12); } else { fw('armL', 2.25 * e); outL(0.35 * e); outR(0.12); } T.head.z = 0.14 * e * (an.side || 1); bob = Math.abs(Math.sin(an.t * 5)) * 0.03; }
+    if (an.type === 'pat') { const e = env(0.15, 0.15); fw('armR', (2.0 + Math.sin(an.t * 13) * 0.14) * e); outR(-0.2 * e); T.head.x = -0.04; T.head.z = Math.sin(an.t * 4) * 0.06; }
+    if (an.type === 'patted') { const e = env(0.15, 0.2); T.head.x = 0.28 * e; T.head.z = Math.sin(an.t * 3) * 0.12 * e; spread(0.12); T.tail.y = Math.sin(an.t * 14) * 0.9; bob = Math.abs(Math.sin(an.t * 6)) * 0.03 * e; }
+    if (an.type === 'clap') { const e = env(0.1, 0.15); fw('armL', 1.25 * e); fw('armR', 1.25 * e); spread((-0.42 + Math.abs(Math.sin(an.t * 14)) * 0.38) * e); bob = Math.abs(Math.sin(an.t * 7)) * 0.04; }
+    if (an.type === 'bow') { const e = env(0.25, 0.3); T.head.x = 0.55 * e; fw('armL', -0.1 * e); fw('armR', -0.1 * e); bob = -0.06 * e; T.tail.x = 0.4 * e; }
+    if (an.type === 'rps') { const pump = k < 0.45 ? Math.abs(Math.sin(an.t * 11)) * 0.45 : 0; fw('armR', 1.35 + pump); outR(-0.15); T.head.x = 0.08; }
     if (an.type === 'pose') { // 커플 포즈: 상대 쪽 팔은 높이, 바깥 팔은 허리
       const toR = an.side > 0;
       if (toR) { fw('armR', 2.7); outR(-0.3); fw('armL', 0.2); outL(0.45); } else { fw('armL', 2.7); outL(-0.3); fw('armR', 0.2); outR(0.45); }
@@ -17184,7 +17223,7 @@ function bindControls() {
     }
     if (document.querySelector('.modal-backdrop.show')) {
       if (e.key === 'Escape' || k === 'b' || k === 'i') {
-        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal(); closeCookModal();
+        closeShopModal(); closeBagModal(); closeMuseumModal(); closeMailModal(); closeBoardModal(); closeProcModal(); closeDexModal(); closeFocusModal(); closeWatchModal(); closeDeskModal(); closeSignModal(); closeSaveModal(); closeSettingsModal(); closeGoalsModal(); closeCookModal(); closeAlbumModal();
         document.getElementById('help-modal').classList.remove('show');
       }
       return;
@@ -17605,6 +17644,7 @@ function tick(now) {
   tickTouchUI();
   tickWaterEdge(dt, elapsed); // 물거품 일렁임 (world/water-edge.js) // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickCooking(dt); // 먹기 효과 칩 (systems/cooking.js)
+  tickDuo(dt); tickLean(); // 술래잡기 · 기대기 (systems/duo-play.js)
   tickCastCharge(); // 낚싯대 힘 모으기 게이지 (systems/fishing.js)
   tickBaitHomes(); // 떡밥 효과 끝나면 물고기가 원래 자리로 (systems/fishing.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
@@ -24558,8 +24598,12 @@ function updateSocialLayer(dt, modalOpen) {
     // 소셜 메뉴
     if (social.menu[pid] && vis) {
       menu.style.display = 'block';
-      const left = pid === 1 ? sx - 18 : sx + 18;
-      menu.style.transform = `translate(${left}px, ${sy - 10}px) translate(${pid === 1 ? '-100%' : '0'}, -50%)`;
+      // 캐릭터 옆에 띄우되 화면 밖으로 안 나가게
+      const mw = menu.offsetWidth, mh = menu.offsetHeight, W = window.innerWidth, H = window.innerHeight;
+      let left = pid === 1 ? sx - 18 - mw : sx + 18, top = sy - 10 - mh / 2;
+      if (left < 8 || left + mw > W - 8) left = Math.max(8, Math.min(W - mw - 8, sx - mw / 2));
+      top = Math.max(60, Math.min(H - mh - 12, top));
+      menu.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
     } else menu.style.display = 'none';
   });
   // 요청 시간 초과
@@ -24596,7 +24640,7 @@ function renderSocialMenu(pid) {
   m.idx = Math.max(0, Math.min(items.length - 1, m.idx));
   const K = isOnline() ? { act: 'E', social: 'F' } : PKEYS[pid];
   el.innerHTML = `<div class="sm-head">${pid}P · ${BOND_LEVELS[bondLevel()].name}</div>` +
-    items.map((it, i) => `<div class="sm-item${i === m.idx ? ' on' : ''}${it.ok ? '' : ' locked'}" data-i="${i}">${it.label}</div>`).join('') +
+    `<div class="sm-grid${items.length > 8 ? ' two' : ''}">` + items.map((it, i) => `<div class="sm-item${i === m.idx ? ' on' : ''}${it.ok ? '' : ' locked'}" data-i="${i}">${it.label}</div>`).join('') + '</div>' +
     `<div class="sm-foot">${isOnline() ? '↑/↓' : pid === 1 ? 'W/S' : '↑/↓'} 고르기 · ${K.act} 하기 · ${K.social} 닫기</div>`;
   el.querySelectorAll('.sm-item').forEach((n) => n.addEventListener('click', (ev) => { ev.stopPropagation(); m.idx = +n.dataset.i; runSocial(pid); }));
 }
@@ -25126,6 +25170,239 @@ function updateTitleScene(dt, elapsed) {
 }
 
 
+// ---- src/systems/duo-play.js ----
+// ============================================================================
+// [둘이서 놀기] 소셜 메뉴에 새 상호작용
+//
+//  👏 박수 · 🙇 꾸벅 인사 (감정표현)
+//  💃 같이 춤추기 — 4초 동안 나란히 춤 · 음표 · 박자 소리
+//  ✊ 가위바위보 — "가위·바위·보!" 비기면 다시 (최대 3번) · 전적이 남음
+//  📸 같이 사진 찍기 — 둘이 브이 · 찰칵! 화면을 사진으로 저장 → 메뉴의 📷 앨범 (이 기기에만, 12장)
+//  🏃 술래잡기 — 60초 · 술래가 닿으면 술래가 바뀜 · 끝날 때 술래가 아닌 사람이 승리
+//  🫳 머리 쓰다듬기 — 상대 머리를 토닥토닥
+//  😴 어깨에 기대기 — 같은 의자에 나란히 앉았을 때 · 일어나면 끝
+//
+//  - 모두 social.js의 '요청 → 수락' 흐름을 탐 (acceptRequest를 감싸서 새 종류를 처리)
+//  - 온라인: 방장이 처리, 포즈·말풍선은 기존 fx로 손님에게 · 사진은 각 기기에서 찍음(fx 'duo')
+//  - 저장: state.together.rps = {1: 승, 2: 승}
+// ============================================================================
+SOCIAL_ACTIONS.splice(SOCIAL_ACTIONS.findIndex((a) => a.id === 'gift'), 0,
+  { id: 'clap', icon: '👏', name: '박수', lv: 0, kind: 'emote' },
+  { id: 'bow', icon: '🙇', name: '꾸벅 인사', lv: 0, kind: 'emote' });
+SOCIAL_ACTIONS.splice(SOCIAL_ACTIONS.findIndex((a) => a.id === 'highfive') + 1, 0,
+  { id: 'rps', icon: '✊', name: '가위바위보', lv: 0, kind: 'req' },
+  { id: 'dance', icon: '💃', name: '같이 춤추기', lv: 1, kind: 'req' },
+  { id: 'photo', icon: '📸', name: '같이 사진 찍기', lv: 1, kind: 'req' },
+  { id: 'tag', icon: '🏃', name: '술래잡기', lv: 1, kind: 'req' });
+SOCIAL_ACTIONS.splice(SOCIAL_ACTIONS.findIndex((a) => a.id === 'hug'), 0,
+  { id: 'pat', icon: '🫳', name: '머리 쓰다듬기', lv: 2, kind: 'req' },
+  { id: 'lean', icon: '😴', name: '어깨에 기대기', lv: 2, kind: 'req' });
+const DUO_TYPES = new Set(['rps', 'dance', 'photo', 'tag', 'pat', 'lean']);
+const DUO = { tag: null, rpsT: [] };
+
+function duoToastAll(msg) { showToast(msg); if (isHost()) netToastFor(2, msg); }
+function duoObj() { const T = tgObj(); if (!T.rps) T.rps = { 1: 0, 2: 0 }; return T; }
+
+// ---------------------------------------------------------------- 수락 처리
+function duoAccept(r) {
+  const from = pl(r.from), to = pl(r.to), a = players[0], b = players[1];
+  if (r.type === 'dance') {
+    faceEachOther();
+    a.rotY = b.rotY = 0; // 화면 쪽을 보고
+    playAnim(a, 'dance', 4.2, { lock: true }); playAnim(b, 'dance', 4.2, { lock: true, ph: 1 });
+    duoJingle();
+    for (let i = 0; i < 6; i++) setTimeout(() => { players.forEach((q) => setBubble(q.id, ['🎵', '🎶', '✨'][(i + q.id) % 3], 0.7)); }, i * 650);
+    setTimeout(() => { players.forEach((q) => spawnHeartBurst(q, 6)); }, 3900);
+    addBond('dance', 3, 9);
+    statInc('dance');
+  } else if (r.type === 'rps') {
+    faceEachOther();
+    duoRps(1);
+  } else if (r.type === 'photo') {
+    a.rotY = b.rotY = 0;
+    playAnim(a, 'peace', 2.6, { lock: true }); playAnim(b, 'peace', 2.6, { lock: true, side: -1 });
+    setBubble(1, '📸', 1); setBubble(2, '✌️', 1);
+    setTimeout(() => {
+      duoPhotoSnap();
+      if (isHost()) netFx({ k: 'duo', op: 'photo' });
+    }, 1300);
+    addBond('photo', 2, 6);
+    statInc('photo');
+  } else if (r.type === 'tag') {
+    duoTagStart(r.to);
+  } else if (r.type === 'pat') {
+    from.rotY = Math.atan2(to.x - from.x, to.z - from.z);
+    to.rotY = Math.atan2(from.x - to.x, from.z - to.z);
+    const ux = (to.x - from.x) / (pairDist() || 1), uz = (to.z - from.z) / (pairDist() || 1);
+    playAnim(from, 'pat', 2.2, { lock: true, moveTo: [to.x - ux * 0.62, to.z - uz * 0.62] });
+    playAnim(to, 'patted', 2.2, { lock: true });
+    setBubble(from.id, '🫳', 1.2);
+    setTimeout(() => { setBubble(to.id, ['☺️', '😳', '💕', '😌'][Math.floor(Math.random() * 4)], 1.6); spawnHeartBurst(to, 5); SFX.pluck(); }, 700);
+    addBond('pat', 3, 9);
+  } else if (r.type === 'lean') {
+    if (!(a.sit && b.sit && a.sit.furn && a.sit.furn === b.sit.furn && !a.sit.lie)) { duoToastAll('😴 같은 의자에 나란히 앉아서 해 봐요'); return; }
+    to.lean = from.id; from.leanBy = to.id;
+    if (isHost()) netFx({ k: 'duo', op: 'lean', pid: to.id, on: 1 });
+    setBubble(to.id, '😴', 2); setBubble(from.id, '☺️', 2);
+    addBond('lean', 3, 6);
+  }
+}
+
+// ---------------------------------------------------------------- 춤 박자 소리
+function duoJingle() {
+  const notes = [72, 76, 79, 76, 74, 77, 81, 77, 72, 76, 79, 84];
+  notes.forEach((n, i) => setTimeout(() => { try { duoTone(n, 0.16); } catch (e) {} }, i * 330));
+}
+function duoTone(midi, dur) {
+  const ctx = SFX.audioCtx && SFX.audioCtx();
+  if (!ctx || SFX.isMuted()) return;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+  g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+  o.connect(g); g.connect(SFX.musicOut ? SFX.musicOut() : ctx.destination); o.start(); o.stop(ctx.currentTime + dur + 0.05);
+}
+
+// ---------------------------------------------------------------- 가위바위보
+const RPS = ['✌️', '✊', '🖐️'];
+function duoRps(round) {
+  const a = players[0], b = players[1];
+  ['가위…', '바위…', '보!'].forEach((t, i) => setTimeout(() => { setBubble(1, t, 0.55); setBubble(2, t, 0.55); if (i === 2) { playAnim(a, 'rps', 1.2); playAnim(b, 'rps', 1.2); } SFX.ui(); }, i * 520));
+  setTimeout(() => {
+    const ha = Math.floor(Math.random() * 3), hb = Math.floor(Math.random() * 3);
+    setBubble(1, RPS[ha], 1.6); setBubble(2, RPS[hb], 1.6);
+    const d = (ha - hb + 3) % 3; // 0 비김 · 1 1P 승 (가위<바위<보<가위) · 2 2P 승
+    setTimeout(() => {
+      if (d === 0) {
+        if (round < 3) { setBubble(1, '앗!', 0.6); setBubble(2, '비겼다!', 0.6); setTimeout(() => duoRps(round + 1), 700); return; }
+        duoToastAll('✊ 세 번 다 비겼어요! 마음이 통했나 봐요');
+        players.forEach((q) => spawnHeartBurst(q, 4)); addBond('sync', 2, 9);
+        return;
+      }
+      const win = d === 1 ? a : b, lose = d === 1 ? b : a;
+      playAnim(win, 'smile', 1.4); playAnim(lose, 'flinch', 1.0);
+      setBubble(win.id, '🎉', 1.6); setBubble(lose.id, '😵', 1.6);
+      SFX.coin();
+      const T = duoObj(); T.rps[win.id] = (T.rps[win.id] || 0) + 1;
+      duoToastAll(`✊ ${win.id}P 승리! · 전적 1P ${T.rps[1]} : ${T.rps[2]} 2P`);
+      addBond('rps', 1, 5);
+      saveGame();
+    }, 500);
+  }, 1600);
+}
+
+// ---------------------------------------------------------------- 사진 · 앨범 (이 기기에만)
+const ALBUM_KEY = 'cozy-album', ALBUM_MAX = 12;
+function albumLoad() { try { return JSON.parse(localStorage.getItem(ALBUM_KEY)) || []; } catch (e) { return []; } }
+function duoPhotoSnap() {
+  // 찰칵: 화면을 한 번 그린 직후 캔버스를 그대로 저장
+  const fl = document.createElement('div'); fl.className = 'photo-flash'; document.getElementById('game-wrap').appendChild(fl);
+  setTimeout(() => fl.remove(), 600);
+  try { SFX.coin(); } catch (e) {}
+  try {
+    if (!outlineRender()) renderer.render(scene, camera);
+    const src = renderer.domElement;
+    const W = 360, H = Math.round(W * src.height / src.width);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.drawImage(src, 0, 0, W, H);
+    // 아래쪽에 날짜 도장
+    x.fillStyle = 'rgba(255,250,238,0.85)'; x.fillRect(0, H - 22, W, 22);
+    x.fillStyle = '#6e5b47'; x.font = 'bold 12px sans-serif';
+    x.fillText(`📸 ${SEASONS[seasonOf(state.day)].icon} ${seasonDay(state.day)}일 · 포근한 섬 마을`, 8, H - 7);
+    const url = c.toDataURL('image/jpeg', 0.72);
+    const al = albumLoad();
+    al.push({ u: url, d: state.day, at: Date.now() });
+    while (al.length > ALBUM_MAX) al.shift();
+    try { localStorage.setItem(ALBUM_KEY, JSON.stringify(al)); } catch (e) { al.shift(); try { localStorage.setItem(ALBUM_KEY, JSON.stringify(al)); } catch (e2) {} }
+    showToast('📸 찰칵! 메뉴 → 📷 앨범에 저장했어요');
+  } catch (e) { showToast('📸 찰칵! (사진 저장은 이 브라우저에서 안 돼요)'); }
+}
+function openAlbumModal() {
+  const body = document.getElementById('album-body');
+  const al = albumLoad().slice().reverse();
+  body.innerHTML = al.length ? '' : '<div class="cook-more">아직 사진이 없어요. 소셜 메뉴 → 📸 같이 사진 찍기</div>';
+  const grid = document.createElement('div'); grid.className = 'album-grid';
+  al.forEach((ph, i) => {
+    const a = document.createElement('a'); a.className = 'album-ph'; a.href = ph.u; a.download = `cozy-island-${ph.at}.jpg`;
+    const img = document.createElement('img'); img.src = ph.u; img.alt = '사진';
+    a.appendChild(img);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'album-del'; del.textContent = '✕';
+    del.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); const all = albumLoad(); const idx = all.length - 1 - i; all.splice(idx, 1); try { localStorage.setItem(ALBUM_KEY, JSON.stringify(all)); } catch (e) {} openAlbumModal(); };
+    a.appendChild(del);
+    grid.appendChild(a);
+  });
+  body.appendChild(grid);
+  if (al.length) { const h = document.createElement('div'); h.className = 'cook-more'; h.textContent = `사진을 누르면 저장돼요 · 이 기기에만 ${ALBUM_MAX}장까지`; body.appendChild(h); }
+  document.getElementById('album-modal').classList.add('show');
+}
+function closeAlbumModal() { document.getElementById('album-modal').classList.remove('show'); }
+
+// ---------------------------------------------------------------- 술래잡기 (방장·한 화면에서 계산)
+function duoTagStart(itPid) {
+  DUO.tag = { it: itPid, until: performance.now() + 60000, cd: 1.5, swaps: 0, label: 0 };
+  duoToastAll(`🏃 술래잡기 시작! ${itPid}P가 술래 👹 · 60초`);
+  setBubble(itPid, '👹 술래!', 1.6); setBubble(otherPid(itPid), '🏃💨', 1.6);
+  SFX.coin();
+}
+function tickDuo(dt) {
+  const G = DUO.tag;
+  if (!G) return;
+  if (isGuest() || !bothActive()) { if (!bothActive()) DUO.tag = null; return; }
+  const left = Math.ceil((G.until - performance.now()) / 1000);
+  G.cd -= dt; G.label -= dt;
+  if (G.label <= 0) { G.label = 1; setBubble(G.it, `👹 ${Math.max(0, left)}`, 1.1); }
+  if (left <= 0) {
+    const win = otherPid(G.it);
+    DUO.tag = null;
+    duoToastAll(`⏱️ 끝! ${win}P 승리 🎉 (술래가 ${G.swaps}번 바뀌었어요)`);
+    setBubble(win, '🎉', 2); setBubble(G.it, '😵‍💫', 2);
+    playAnim(pl(win), 'smile', 1.4);
+    addBond('tag', 3, 6);
+    SFX.catchFish();
+    return;
+  }
+  const a = players[0], b = players[1];
+  if (G.cd <= 0 && pairDist() < 1.0 && Math.abs(groundHeightAt(a.x, a.z) - groundHeightAt(b.x, b.z)) < 0.6) {
+    const caught = otherPid(G.it);
+    G.it = caught; G.cd = 1.6; G.swaps += 1; G.label = 0;
+    const p = pl(caught);
+    spawnBurst(p.x, groundHeightAt(p.x, p.z) + 1.6, p.z, 0xffd84a, 10);
+    setBubble(otherPid(caught), '잡았다!', 1);
+    playAnim(p, 'flinch', 0.6);
+    SFX.pickup();
+  }
+}
+
+// ---------------------------------------------------------------- 기대기: 일어나면 끝
+function tickLean() {
+  players.forEach((p) => {
+    if (!p || !p.lean) return;
+    const m = pl(p.lean);
+    if (!p.sit || !m || !m.sit || p.sit.furn !== m.sit.furn) { p.lean = 0; if (m) m.leanBy = 0; if (isHost()) netFx({ k: 'duo', op: 'lean', pid: p.id, on: 0 }); }
+  });
+}
+// 온라인 손님: 방장이 보낸 연출
+function duoFx(f) {
+  if (f.op === 'photo') duoPhotoSnap();
+  else if (f.op === 'lean') { const p = pl(f.pid); if (p) p.lean = f.on ? otherPid(f.pid) : 0; }
+}
+
+function bindDuoUI() {
+  const orig = acceptRequest;
+  window.acceptRequest = function () {
+    const r = social.req;
+    if (r && DUO_TYPES.has(r.type)) {
+      social.req = null;
+      if (pairDist() > 3.2) { showToast('너무 멀어졌어요!'); return; }
+      duoAccept(r);
+      return;
+    }
+    return orig.apply(this, arguments);
+  };
+  document.getElementById('btn-album').addEventListener('click', () => { document.getElementById('hud-menu').classList.remove('open'); openAlbumModal(); });
+  document.getElementById('btn-close-album').addEventListener('click', closeAlbumModal);
+}
+
 // ---- src/online/net.js ----
 // ============================================================================
 // [온라인] 각자 자기 기기로 함께 플레이 (방장 = 1P, 손님 = 2P)
@@ -25466,6 +25743,7 @@ function netOnFx(f) {
     else if (f.k === 'xmas') xmasFx(f);
     else if (f.k === 'evpick') eventPickFx(f);
     else if (f.k === 'evfw') { for (let i = 0; i < 4; i++) setTimeout(() => fireworkFx(f.x + (Math.random() - 0.5) * 6, f.z - 3 - Math.random() * 4, FW_COLORS[i % FW_COLORS.length]), i * 350); }
+    else if (f.k === 'duo') duoFx(f);
     else if (f.k === 'vib') { try { if (navigator.vibrate) navigator.vibrate(f.pat); } catch (e) {} }
     else if (f.k === 'cookBuff') { if (f.pid === LOCAL_PID) cookSetBuff(f.pid, f.b); }
     else if (f.k === 'open') {
@@ -25802,6 +26080,7 @@ window.onload = async () => {
     bindSettingsUI();
     bindGoalsUI();
     bindCookUI(); // 요리 (systems/cooking.js)
+    bindDuoUI(); // 둘이서 놀기 (systems/duo-play.js)
     bindWatchUI();
     bindNightUI();
     updateHUD();
