@@ -453,6 +453,7 @@ function netInstallGuestHooks() {
     if (!p.fishing && tryTableAction(p)) return; // 상 차리기 창도 내 기기에서
     if (!p.sit && !p.fishing && withPid(2, () => state.tool) === 'path') { pathPaint(p); return; } // 길은 내 기기에서 골라 방장에게
     if (!p.fishing && tryAquaAction(p)) return; // 수족관 톡톡·명판은 내 화면에서
+    if (p.castPower >= 1 && toolOf(p) === 'none' && beachGrabTarget(p)) { netRpc('act', [1]); return; } // 꾹: 해변 가구 줍기는 방장이
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
     if (!p.fishing && tryWatchAction(p)) return; // 리모컨 창도 내 기기에서 (명령은 방장에게)

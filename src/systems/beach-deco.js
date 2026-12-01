@@ -74,3 +74,58 @@ function seedBeachFurniture() {
     state.placedFurniture.push({ id: Date.now() + Math.random(), type: s.type, x: s.x, z: s.z, rot: s.rot, mesh });
   });
 }
+
+// ---------------------------------------------------------------- 맨손으로 줍기
+// 해변(모래사장)에 놓인 가구는 빈손으로 E → 가방에 (앉기·눕기가 되는 가구는 꾹 누르면 줍기)
+function beachZone(x, z) { return z > 23.4 && !state.insideHouse && !state.insideShop && !state.insideMuseum; }
+function beachGrabTarget(p) {
+  if (!p || p.sit || p.fishing || p.link) return null;
+  if (state.insideHouse || state.insideShop || state.insideMuseum) return null;
+  const ax = p.x + Math.sin(p.rotY) * 1.25, az = p.z + Math.cos(p.rotY) * 1.25;
+  let best = null, bd = 99;
+  state.placedFurniture.forEach((f) => {
+    if (!beachZone(f.x, f.z)) return;
+    const d = dist2D(ax, az, f.x, f.z);
+    const hit = furnFoot(f.type) ? furnHit(f, f.x, f.z, ax, az, 0.35) || d < 1.1 : d < 1.1;
+    if (hit && d < bd) { bd = d; best = f; }
+  });
+  return best;
+}
+function beachGrab(p, f) {
+  const nm = FURNITURE_CATALOG[f.type] ? FURNITURE_CATALOG[f.type].name : '가구';
+  if (f.proc) { showToast('안에 든 게 완성될 때까지 주울 수 없어요'); return true; }
+  if (deskBlockRemove(f, 'o') || yardBlockRemove(f, 'o')) return true;
+  decorUnspawn('o', f);
+  state.inventory.furniture[f.type] = (state.inventory.furniture[f.type] || 0) + 1;
+  p.swingTimer = 0.24; SFX.pickup();
+  spawnBurst(f.x, groundHeightAt(f.x, f.z) + 0.4, f.z, 0xf3dca0, 8);
+  showToast(`🎒 ${nm}을(를) 주웠어요`);
+  decorAfter('o');
+  return true;
+}
+// interaction.js 도구 처리 직전에서 부름 (톡: 앉기·조개 줍기 등이 없을 때)
+function beachGrabTry(p) {
+  if (state.tool !== 'none') return false;
+  const f = beachGrabTarget(p);
+  return f ? beachGrab(p, f) : false;
+}
+function bindBeachGrab() {
+  const gcp = getContextPrompt;
+  window.getContextPrompt = function (p) {
+    const t = gcp.apply(this, arguments);
+    if (state.tool !== 'none' || !p) return t;
+    const f = beachGrabTarget(p);
+    if (!f) return t;
+    const nm = FURNITURE_CATALOG[f.type] ? FURNITURE_CATALOG[f.type].name : '가구';
+    return t ? `${t} · 꾹 누르면 ${nm} 줍기` : `✋ ${nm} 줍기`;
+  };
+  const pa = performAction;
+  window.performAction = function (p) {
+    if (p && p.castPower >= 1) { // 꾹: 다른 할 일(눕기 등)보다 줍기가 먼저
+      ACTIVE_PID = p.id;
+      if (withPid(p.id, () => state.tool) === 'none') { const f = beachGrabTarget(p); if (f) return void beachGrab(p, f); }
+    }
+    return pa.apply(this, arguments);
+  };
+}
+bindBeachGrab();

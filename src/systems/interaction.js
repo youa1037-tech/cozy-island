@@ -241,6 +241,8 @@ function performAction(p) {
   }
   if (state.tool === 'fert') { applyFertilizer(p, plot); return; }
 
+  if (beachGrabTry(p)) return; // 해변 가구 맨손으로 줍기 (systems/beach-deco.js)
+
   // 7. Tools
   if (state.tool === 'hoe') {
     if (plot) {

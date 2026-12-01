@@ -533,10 +533,11 @@ function castCanCharge(p) {
   const tool = withPid(p.id, () => state.tool);
   if (typeof headTarget === 'function' && headTarget(p) && typeof togetherPrompt === 'function' && togetherPrompt(p)) return true; // 꾹: 친구 머리에 몰래 얹기 (systems/wear.js)
   if (tool === 'fish') return !!castTarget(p, 1) || (typeof friendHookTarget === 'function' && !!friendHookTarget(p, 1)); // 친구 낚기 (systems/pranks.js)
+  if (tool === 'none' && typeof beachGrabTarget === 'function' && beachGrabTarget(p)) return true; // 꾹: 해변 가구 줍기 (systems/beach-deco.js)
   if (tool === 'decor') return decorCanHold(p); // 꾹: 놓인 가구를 가방에 (systems/decor-place.js)
   return false;
 }
-function castFull() { return CAST.kind === 'decor' ? 0.5 : CAST.kind === 'hoe' ? 0.7 : CAST.kind === 'head' ? 0.55 : CAST_FULL; }
+function castFull() { return CAST.kind === 'decor' || CAST.kind === 'none' ? 0.5 : CAST.kind === 'hoe' ? 0.7 : CAST.kind === 'head' ? 0.55 : CAST_FULL; }
 function castHoldStart(p) {
   if (CAST.on || !castCanCharge(p)) return false;
   CAST.on = p; CAST.t0 = performance.now(); CAST.power = 0;
@@ -549,7 +550,7 @@ function castHoldEnd() {
   const held = (performance.now() - CAST.t0) / 1000;
   CAST.on = null;
   castGaugeShow(false);
-  p.castPower = CAST.kind === 'hoe' || CAST.kind === 'head' || CAST.kind === 'decor' ? (held >= castFull() ? 1 : 0) : held < 0.18 ? 0 : Math.min(1, held / CAST_FULL);
+  p.castPower = CAST.kind === 'hoe' || CAST.kind === 'head' || CAST.kind === 'decor' || CAST.kind === 'none' ? (held >= castFull() ? 1 : 0) : held < 0.18 ? 0 : Math.min(1, held / CAST_FULL);
   performAction(p);
   p.castPower = 0;
   return true;
@@ -567,5 +568,5 @@ function castGaugeShow(on, v) {
   let el = document.getElementById('cast-gauge');
   if (!el) { el = document.createElement('div'); el.id = 'cast-gauge'; el.innerHTML = '<span class="cg-l">🎣</span><div class="cg-track"><i></i></div>'; document.getElementById('game-wrap').appendChild(el); }
   el.classList.toggle('show', !!on);
-  if (on) { el.querySelector('i').style.width = Math.round(v * 100) + '%'; el.classList.toggle('full', v >= 1); el.querySelector('.cg-l').textContent = CAST.kind === 'decor' ? '🎒' : CAST.kind === 'hoe' ? '⛏️' : CAST.kind === 'head' ? '🤫' : '🎣'; }
+  if (on) { el.querySelector('i').style.width = Math.round(v * 100) + '%'; el.classList.toggle('full', v >= 1); el.querySelector('.cg-l').textContent = CAST.kind === 'decor' ? '🎒' : CAST.kind === 'none' ? '✋' : CAST.kind === 'hoe' ? '⛏️' : CAST.kind === 'head' ? '🤫' : '🎣'; }
 }
