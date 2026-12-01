@@ -39,6 +39,7 @@ window.onload = async () => {
     seedBeachFurniture(); // 새 게임: 해변 소품을 가구로 깔기 (systems/beach-deco.js)
     seedWildFlowers(); // 새 게임: 들꽃을 뽑고 심을 수 있는 꽃으로 (systems/flowers.js)
     bedMigrate('1P'); bedMigrate('2P'); // 기본 침대를 가구로 (systems/beds.js)
+    seedTownDecor(); // 마을 고정 장식을 가구로 (systems/town-deco.js)
     initDailyResources();
     initWeatherFx();
     buildMailboxes();

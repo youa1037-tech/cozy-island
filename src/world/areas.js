@@ -16,14 +16,7 @@ const LOOKOUT = { x: -31.8, z: -33.3 };
 const FOREST_TREES = []; // 숲 나무 위치 (비 갠 날 버섯 자리 고를 때 씀)
 
 const FIXED_SEATS = [
-  // 광장: 분수를 사이에 두고 마주 봄
-  { type: 'bench', name: '광장 벤치', x: -1.4, z: -6.2, rot: Math.PI / 2 },
-  { type: 'bench', name: '광장 벤치', x: 7.4, z: -6.2, rot: -Math.PI / 2 },
-  // 숲 전망대: 마을 쪽(남쪽)을 내려다봄
-  { type: 'log', name: '전망대 통나무 의자', x: LOOKOUT.x, z: LOOKOUT.z, rot: 0 },
-  // 해변: 바다 쪽을 봄
-  { type: 'log', name: '바닷가 통나무 의자', x: -27, z: 26.0, rot: 0 },
-  { type: 'log', name: '바닷가 통나무 의자', x: 28.8, z: 26.0, rot: 0 }
+  // 마을 벤치·통나무 의자는 가구로 바뀜 → 옮기거나 치울 수 있음 (systems/town-deco.js)
 ].map((s) => Object.assign({ fixed: true }, s));
 
 function distToSeg(px, pz, ax, az, bx, bz) {
@@ -141,7 +134,7 @@ function buildForest() {
     FOREST_TREES.push({ x, z });
   }
   // 숲속 공터: 낮은 덤불 (캐릭터를 가리지 않음)
-  [[-23.2, -29.2, 0xffe066], [-20.2, -28.4, 0], [-23.4, -25.4, 0xff9ec4], [-19.9, -26.6, 0]].forEach(([x, z, c]) => buildBush(x, z, c || null));
+  // 숲속 공터 덤불은 가구로 (systems/town-deco.js)
   // 3) 고사리 · 풀
   let ferns = 0, tries = 0;
   while (ferns < 22 && tries < 400) {
@@ -166,8 +159,7 @@ function buildForest() {
   });
   [[-34, -32.6], [-33.6, -33.8], [-29.6, -32.8], [-30, -33.9], [-35.2, -31]].forEach(([fx, fz], i) => buildFlower(fx, fz, [0xfff1a8, 0xff9ec4, 0xffffff, 0xb9d8ff, 0xffb27a][i]));
   // 5) 숲 입구 표지판
-  buildSignpost(-22.3, -16.4, 0x7a5130);
-  buildSignpost(-32.0, -16.4, 0x7a5130);
+  // 숲 입구 표지판은 가구 '원목 이정표'로 (systems/town-deco.js)
 }
 
 function buildLogSeatMesh() {
@@ -197,32 +189,34 @@ function buildFixedSeats() {
 }
 
 function buildPlazaExtras() {
-  const px = LANDMARKS.plaza.x, pz = LANDMARKS.plaza.z;
-  // 남쪽 연석 앞 꽃밭 (흙 띠 + 꽃)
+  // 광장 꽃 화단은 가구로 (systems/town-deco.js)
+}
+// 광장 꽃 화단 모양 (가구 · 가운데 기준)
+function plazaPlanterMesh() {
+  const root = new THREE.Group();
   const bed = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.1, 0.9), makeMat(0x8a6040));
-  bed.position.set(px, 0.05, pz + 6.3);
-  scene.add(bed);
+  bed.position.set(0, 0.05, 0);
+  root.add(bed);
   const cols = [0xff7eb3, 0xffe066, 0xffffff, 0xff9f68];
   for (let i = 0; i < 9; i++) {
-    const x = px - 4.3 + i * 1.07;
     const g = new THREE.Group();
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 4), makeMat(0x3d9946));
     stem.position.y = 0.25;
     g.add(stem);
     for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI / 2;
+      const a2 = k * Math.PI / 2;
       const pt = new THREE.Mesh(new THREE.SphereGeometry(0.11, 5, 3), makeMat(cols[i % 4]));
       pt.scale.set(1, 0.55, 1);
-      pt.position.set(Math.cos(a) * 0.13, 0.42, Math.sin(a) * 0.13);
+      pt.position.set(Math.cos(a2) * 0.13, 0.42, Math.sin(a2) * 0.13);
       g.add(pt);
     }
     const c = new THREE.Mesh(new THREE.SphereGeometry(0.09, 5, 3), makeMat(0xffe14d));
     c.position.y = 0.43;
     g.add(c);
-    g.position.set(x, 0, pz + 6.3);
-    scene.add(g);
+    g.position.set(-4.3 + i * 1.07, 0, 0);
+    root.add(g);
   }
-  boxColliders.push({ x: px, z: pz + 6.3, hw: 4.8, hd: 0.45 });
+  return root;
 }
 
 function buildBeachExtras() {

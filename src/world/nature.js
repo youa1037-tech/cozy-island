@@ -13,6 +13,13 @@ function buildSignpost(x, z, color) {
 // 바위는 world/cliffs.js
 
 function buildBush(x, z, bloomColor) {
+  const g = bushMeshGroup(bloomColor);
+  g.position.set(x, groundHeightAt(x, z), z);
+  scene.add(g);
+  circleColliders.push({ x, z, r: 0.5 });
+}
+// 덤불 모양만 (가구 덤불도 이걸 씀 · systems/town-deco.js)
+function bushMeshGroup(bloomColor) {
   const g = new THREE.Group();
   const b1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 1), surface('leaves',0x88a78a));
   b1.scale.set(1.2, 0.85, 1.1); b1.position.y = 0.42; b1.castShadow = true;
@@ -29,9 +36,7 @@ function buildBush(x, z, bloomColor) {
       g.add(fl);
     });
   }
-  g.position.set(x, groundHeightAt(x, z), z);
-  scene.add(g);
-  circleColliders.push({ x, z, r: 0.5 });
+  return g;
 }
 
 function buildReeds(x, z) {
@@ -134,13 +139,7 @@ function populateNature() {
   // Evergreen framing for the two cottages. Added after all original resource trees are indexed below.
   // Flowering Hedges & Bushes near buildings, gate, museum & plaza
   [
-    [-5.5, -35.2, 0xff9ec4], [5.5, -35.2, 0x8ec5ff],
-    [-29.2, -12.5, 0xffe066], [-18.6, -14.7, 0xff9ec4],
-    [20.5, 5.2, 0x8ec5ff], [30.5, 6.2, 0xffe066],
-    [-29.2, 13.5, 0xff9ec4], [-18.8, 12.5, 0xffe066],
-    [16.8, -20.5, 0x8ec5ff], [28.2, -20.5, 0xff9ec4],
-    [10.2, -11.8, 0x8ec5ff], [10.2, -4.2, 0xff9ec4]
-  ].forEach(([bx, bz, col]) => buildBush(bx, bz, col));
+  ].forEach(([bx, bz, col]) => buildBush(bx, bz, col)); // 마을 덤불은 가구로 (systems/town-deco.js)
 
   // Coconut palms on expanded southern beach
   [-32, -21, -11, 16, 24.5, 33].forEach((px) => buildTree(px, 26.8, 'palm'));
@@ -150,9 +149,7 @@ function populateNature() {
   makeGarlands();
 
   // Scenic Village Rocks
-  buildRock(-25, -12, 0.72);
-  buildRock(12, -17, 0.65);
-  buildRock(-10, 11, 0.58);
+  // 마을 바위는 가구 '큰 바위'로 (systems/town-deco.js)
 
   // Flower Beds
   const flowerColors = [0xff7eb3, 0xffe066, 0xffffff, 0x8ec5ff, 0xff9f68];

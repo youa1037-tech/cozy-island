@@ -193,10 +193,17 @@ function rockGeometry(scale, seed) {
 }
 let ROCK_MAT = null;
 function buildRock(x, z, scale) {
+  const g = rockMeshGroup(scale, Math.abs(x * 13.1 + z * 7.7) % 97);
+  g.position.set(x, groundHeightAt(x, z), z);
+  scene.add(g);
+  CLIFF_KEEP.push(g);
+  circleColliders.push({ x, z, r: (scale || 0.6) * 0.95 });
+}
+// 바위 모양만 (가구 '큰 바위'도 이걸 씀 · systems/town-deco.js)
+function rockMeshGroup(scale, seed) {
   scale = scale || 0.6;
   if (!ROCK_MAT) ROCK_MAT = applyCurveShader(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   const g = new THREE.Group();
-  const seed = Math.abs(x * 13.1 + z * 7.7) % 97;
   const main = new THREE.Mesh(rockGeometry(scale, seed), ROCK_MAT);
   main.position.y = scale * 0.3;
   main.rotation.y = seed;
@@ -222,8 +229,5 @@ function buildRock(x, z, scale) {
     b.rotation.z = Math.cos(a) * 0.3;
     g.add(b);
   }
-  g.position.set(x, groundHeightAt(x, z), z);
-  scene.add(g);
-  CLIFF_KEEP.push(g);
-  circleColliders.push({ x, z, r: scale * 0.95 });
+  return g;
 }

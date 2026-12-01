@@ -355,8 +355,7 @@ function buildWorld() {
   pondRim.scale.set(POND.rx + 0.12, POND.rz + 0.12, 1);
   pondRim.position.set(POND.x, 0.04, POND.z);
   void pondRim; // 둥근 테두리 대신 물가 벽
-  buildRock(POND.x - 4.3, POND.z - 2.0, 0.72);
-  buildRock(POND.x + 4.3, POND.z + 1.8, 0.58);
+  // 연못가 바위는 가구 '큰 바위'로 (systems/town-deco.js)
   buildReeds(POND.x - 3.8, POND.z + 2.2);
   buildReeds(POND.x + 3.9, POND.z - 2.1);
   buildLilyPad(POND.x - 1.4, POND.z + 0.8, 0.55);
@@ -388,15 +387,12 @@ function buildWorld() {
   scene.add(curbN, curbS, curbW, curbE);
 
   // 4 Corner Plaza Park Lamps
-  [[-5.6, -5.0], [5.6, -5.0], [-5.6, 5.0], [5.6, 5.0]].forEach(([ox, oz]) => {
-    buildPlazaLamp(px + ox, pz + oz);
-  });
+  // 광장 가로등 4개는 가구로 (systems/town-deco.js)
 
   buildFountain(px, pz);
   circleColliders.push({ x: px, z: pz, r: 2.05 }); // 둥근 수반
 
   buildBulletinBoard(px + 4.4, pz - 4.3);
-  buildPlazaExtras();
   boxColliders.push({ x: px + 4.4, z: pz - 4.3, hw: 0.95, hd: 0.45 });
 
   // Cleanly Connected Dirt Paths (Never crossing open water!)
@@ -447,7 +443,7 @@ function buildWorld() {
   boxColliders.push({ x: LANDMARKS.museum.x, z: LANDMARKS.museum.z, hw: 4.6, hd: 3.5 });
 
   // 12. Starter Farm Plot (sunny yard south of 1P House)
-  buildSignpost(-20.2, -3.8, 0x8d5b32);
+  // 텃밭 표지판은 가구 '원목 이정표'로 (systems/town-deco.js)
   [[-20, -2], [-18, -2], [-16, -2], [-20, 0], [-18, 0], [-16, 0]].forEach(([wx, wz], idx) => {
     const gx = Math.round(wx / TILE_SIZE);
     const gz = Math.round(wz / TILE_SIZE);

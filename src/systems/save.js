@@ -185,6 +185,7 @@ function applySaveData(data) {
     if (typeof seedBeachFurniture === 'function') seedBeachFurniture(); // 옛 저장: 해변 소품을 가구로 (systems/beach-deco.js)
     if (typeof seedWildFlowers === 'function') seedWildFlowers(); // 옛 저장: 들꽃을 꽃 시스템으로 (systems/flowers.js)
     if (typeof bedMigrate === 'function') { bedMigrate('1P'); bedMigrate('2P'); } // 옛 저장: 붙박이 침대 → 침대 가구 (systems/beds.js)
+    if (typeof seedTownDecor === 'function') seedTownDecor(); // 옛 저장: 마을 고정 장식 → 가구 (systems/town-deco.js)
     return true;
   } catch (e) {
     return false;
