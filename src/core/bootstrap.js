@@ -61,6 +61,7 @@ window.onload = async () => {
     bindGoalsUI();
     bindCookUI(); // 요리 (systems/cooking.js)
     bindDuoUI(); // 둘이서 놀기 (systems/duo-play.js)
+    bindWear(); // 옷장 · 머리 위 잡동사니 (systems/wear.js)
     bindPranks(); // 장난: 친구 낚기·함정·눈싸움·비눗방울 (systems/pranks.js)
     bindWatchUI();
     bindNightUI();

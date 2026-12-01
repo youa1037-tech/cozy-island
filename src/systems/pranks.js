@@ -15,7 +15,7 @@
 const PRANK = { sink: {}, pull: {}, snowy: {}, ball: {}, hook: null, shots: [], bubs: [], marks: [], marksSig: '', scoreSnow: { d: 0, 1: 0, 2: 0 }, cdBub: {}, holeMesh: {}, capMesh: {}, ballMesh: {} };
 const BUBBLE_WAND = { id: 'toy_bubble', name: '비눗방울 막대', icon: '🫧', price: 500, desc: '한 번 사면 도구가 돼요 · E로 후~ 불어요' };
 TOOL_ITEMS.push({ id: 'bubble', name: '비눗방울 막대', icon: '🫧', desc: 'E로 후~ 비눗방울 · 친구 얼굴에 닿으면 톡' });
-const SNOW_MAKE_TXT = '❄️ 눈 뭉치기';
+const SNOW_MAKE_TXT = '❄️ 눈 뭉치기', HEAD_CLEAR_TXT = '🙄 머리 위 물건 내려놓기';
 
 function prankLocal(pid) { return !isOnline() || pid === LOCAL_PID; }
 function prankJudge() { return !(typeof isGuest === 'function' && isGuest()); }
@@ -326,18 +326,22 @@ function tryPrankAction(p) {
   const tool = toolOf(p);
   if (tool === 'bubble') { if (!hasBubbleWand(p.id)) { netToastFor(p.id, '🫧 상점에서 비눗방울 막대를 사 와요'); return true; } blowBubbles(p); return true; }
   if (tool === 'fish' && !p.fishing) { const q = friendHookTarget(p, p.castPower || 0); if (q) { hookFriend(p, q); return true; } }
+  if (!(typeof NET !== 'undefined' && NET.remote) && tryHeadPicker(p)) return true; // 머리에 몰래 얹기 (systems/wear.js)
   if (tool === 'hoe' && p.castPower >= 1) { digPit(p); return true; }
   if (tool === 'none' && snowOK(p) && withPid(p.id, () => getContextPrompt(p)) === SNOW_MAKE_TXT) { snowMake(p); return true; }
+  if ((wearObj().head[p.id] || []).length && withPid(p.id, () => getContextPrompt(p)) === HEAD_CLEAR_TXT) { headClear(p.id); return true; }
   return false;
 }
 function bindPranks() {
   const gcp = getContextPrompt;
   window.getContextPrompt = function (p) {
     const pp = prankPrompt(p); if (pp) return pp;
+    { const hp = headPrompt(p); if (hp) return hp; } // 머리 위 잡동사니 (systems/wear.js)
     const t = gcp(p);
     if (t) return state.tool === 'hoe' && t === '밭 갈기' && pitSpotAhead(p) ? '밭 갈기 · 꾹: 함정' : t;
     if (state.tool === 'hoe' && pitSpotAhead(p)) return '⛏️ 꾹 눌러서 함정 파기';
     if (state.tool === 'none' && snowOK(p) && !isWater(p.x + Math.sin(p.rotY) * 0.8, p.z + Math.cos(p.rotY) * 0.8)) return SNOW_MAKE_TXT;
+    if ((wearObj().head[p.id] || []).length && !p.sit) return HEAD_CLEAR_TXT;
     return '';
   };
   const pa = performAction;

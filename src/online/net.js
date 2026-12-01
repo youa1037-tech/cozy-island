@@ -373,6 +373,8 @@ function hostRunRpc(m) {
       case 'cook': cookMake(String(a[0]), String(a[1]), a[2] | 0, +a[3], +a[4]); break;
       case 'share': cookShare(String(a[0])); break;
       case 'bait': useBait(); break;
+      case 'head': headPlace(a[0] | 0, String(a[1])); break;
+      case 'wear': wearOp(2, String(a[0]), String(a[1]), String(a[2] || '')); break;
       case 'table': cookTableOp(String(a[0]), String(a[1]), a[2] | 0, String(a[3] || '')); break;
       case 'eat': cookEat(String(a[0])); break;
       case 'cookAlt': cookAlt(String(a[0]), +a[1], +a[2]); break;
@@ -444,6 +446,7 @@ function netInstallGuestHooks() {
     if (!p.sit && !p.fishing && bonkTarget(p, 1.6) && (toolOf(p) === 'none' || toolOf(p) === 'water')) { netRpc('act'); return; } // 콕 찌르기·물 뿌리기도 방장이
     if (!p.fishing && tryCookAction(p)) return; // 요리 창은 내 기기에서 (만들기는 방장에게)
     if (!p.fishing && tryTableAction(p)) return; // 상 차리기 창도 내 기기에서
+    if (!p.fishing && tryHeadPicker(p)) return; // 머리에 얹을 것 고르기도 내 기기에서
     if (!p.fishing && tryAquaAction(p)) return; // 수족관 톡톡·명판은 내 화면에서
     if (!p.fishing && trySitAction(p)) return; // 앉기는 내 기기에서 바로 (위치 정보로 방장에게 전달됨)
     if (!p.fishing && tryMailboxAction(p)) return; // 우편함 창도 내 기기에서
@@ -460,6 +463,8 @@ function netInstallGuestHooks() {
   fwd('cookMake', (rid, st, s, x, z) => netRpc('cook', [rid, st, s, x, z]));
   fwd('cookShare', (id) => netRpc('share', [id]));
   fwd('useBait', () => netRpc('bait'));
+  fwd('headPlace', (qid, k) => netRpc('head', [qid, k]));
+  fwd('wearOp', (pid, op, slot, id) => netRpc('wear', [op, slot, id]));
   fwd('cookTableOp', (op, key, slot, id) => netRpc('table', [op, key, slot, id]));
   fwd('cookEat', (id) => netRpc('eat', [id]));
   fwd('cookAlt', (k, x, z) => netRpc('cookAlt', [k, x, z]));

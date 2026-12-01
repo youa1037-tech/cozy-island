@@ -69,6 +69,7 @@
   "actors/social.js",
   "systems/duo-play.js",
   "systems/pranks.js",
+  "systems/wear.js",
   "online/net.js",
   "core/bootstrap.js"
 ]
