@@ -4543,6 +4543,16 @@
     text-shadow: 0 1px 3px rgba(0,0,0,.7); white-space: nowrap; }
   body.mini-view #sky-panel { display: none !important; }
 
+/* [UI 정리] 터치 기기: 키보드 안내 숨김 */
+body.touch .kbd, body.touch .ta-key { display: none !important; }
+body.touch #action-prompt { padding-left: 16px; }
+body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 못 하니 숨김 (온라인으로) */
+.set-test { margin-top: 12px; border-top: 1px dashed #e3d6bf; padding-top: 6px; }
+.set-test > summary { cursor: pointer; font-weight: 800; color: #9a8a74; font-size: 12px; list-style: none; padding: 4px 0; }
+.set-test > summary::-webkit-details-marker { display: none; }
+.set-test > summary::after { content: ' ▾'; }
+.set-test[open] > summary::after { content: ' ▴'; }
+
 </style>
 </head>
 <body>
@@ -4572,7 +4582,7 @@
     </div>
     <div class="hud-menu" id="hud-menu">
       <button class="pill-btn" id="btn-island" type="button" style="display:none">🏝️ 섬 코드</button>
-      <button class="pill-btn" id="btn-coop" type="button">👥 1인용 모드</button>
+      <button class="pill-btn" id="btn-coop" type="button">👥 둘이 하기 (한 키보드)</button>
       <button class="pill-btn" id="btn-time" type="button">☀️ 시간대</button>
       <button class="pill-btn" id="btn-nextday" type="button">🌙 다음 날</button>
       <button class="pill-btn" id="btn-curve" type="button">🌍 곡면 지평선 ON</button>
@@ -4583,12 +4593,12 @@
       <button class="pill-btn" id="btn-sound" type="button">🔊 소리</button>
       <button class="pill-btn" id="btn-touch" type="button">🎮 패드</button>
       <button class="pill-btn" id="btn-map-toggle" type="button">🗺️ 미니맵 숨기기</button>
-      <button class="pill-btn" id="btn-bag" type="button">🎒 가방 (B)</button>
-      <button class="pill-btn" id="btn-dex" type="button">📖 물고기 도감 (K)</button>
+      <button class="pill-btn" id="btn-bag" type="button">🎒 가방</button>
+      <button class="pill-btn" id="btn-dex" type="button">📖 도감</button>
       <button class="pill-btn" id="btn-leaf-mode" type="button">🍃 가구: 나뭇잎</button>
-      <button class="pill-btn" id="btn-help" type="button">? 조작법</button>
-      <button class="pill-btn" id="btn-goals" type="button">📒 섬 수첩 (N)</button>
-      <button class="pill-btn" id="btn-settings" type="button">⚙️ 설정 (소리·화면)</button>
+      <button class="pill-btn" id="btn-help" type="button">❔ 조작법</button>
+      <button class="pill-btn" id="btn-goals" type="button">📒 섬 수첩</button>
+      <button class="pill-btn" id="btn-settings" type="button">⚙️ 설정</button>
       <button class="pill-btn" id="btn-save-backup" type="button">💾 저장 백업</button>
       <button class="pill-btn" id="btn-reset-save" type="button" style="color:#c24130;">🗑️ 저장 초기화</button>
     </div>
@@ -11317,8 +11327,10 @@ function showToast(msg) {
   const wrap = document.getElementById('toast-wrap');
   const el = document.createElement('div');
   el.className = 'toast';
+  if (document.body.classList.contains('touch')) msg = String(msg).replace(/\s*\((?:[A-Z]|Enter|Space|Esc)\)/g, '').replace(/E로\s*/g, ''); // 폰엔 키보드가 없음
   el.textContent = msg;
   wrap.appendChild(el);
+  while (wrap.children.length > 2) wrap.firstChild.remove(); // 한꺼번에 쌓이지 않게
   setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; }, 2100);
   setTimeout(() => el.remove(), 2400);
 }
@@ -11597,7 +11609,7 @@ function enterMuseum() {
   document.getElementById('minimap-card').classList.add('collapsed');
   const cnt = Object.keys(state.museumDonations).length;
   document.getElementById('museum-progress-chip').textContent = `🏛️ 기증 ${cnt}/${MUSEUM_CATALOG.length}`;
-  document.getElementById('acre-display').textContent = '마을 박물관';
+  document.getElementById('acre-display').textContent = '🏛️ 박물관';
   _lastAcreText = '';
   SFX.ui();
   showToast('🏛️ 마을 박물관에 오신 걸 환영합니다! 안내 데스크에서 물고기·화석·작물을 기증하세요.');
@@ -12554,7 +12566,7 @@ function renderHouseInteriorFurniture(houseKey) {
     expBtn.disabled = true;
   }
   document.getElementById('hra-score').textContent = `⭐ ${computeInteriorScore(h)}점`;
-  document.getElementById('acre-display').textContent = `${houseKey} 집 (${HOUSE_LEVELS[curLvl - 1].name})`;
+  document.getElementById('acre-display').textContent = `🏠 ${houseKey} 집`;
 
   h.furniture.forEach((item) => {
     const mesh = buildFurnitureMesh(item.type);
@@ -12589,7 +12601,7 @@ function enterHouse(houseKey) {
   }
   document.getElementById('indoor-bar').classList.add('show');
   document.getElementById('minimap-card').classList.add('collapsed');
-  document.getElementById('acre-display').textContent = `${houseKey} 집 실내`;
+  document.getElementById('acre-display').textContent = `🏠 ${houseKey} 집`;
   _lastAcreText = '';
   SFX.ui();
   showToast(`🏠 ${houseKey} 집에 들어왔습니다! 주머니(🎒)에서 가구를 꺼내 꾸며 보세요.`);
@@ -13205,7 +13217,7 @@ function renderGoalsUI() {
       const v = Math.min(g.n, g.m()), done = !!G.done[g.id];
       const rw = g.r.f ? `${FURNITURE_CATALOG[g.r.f].icon} ${FURNITURE_CATALOG[g.r.f].name}` : `💰${g.r.b.toLocaleString()}벨`;
       const prog = g.n >= 1000 ? `${Math.floor(v).toLocaleString()}/${g.n.toLocaleString()}` : `${Math.floor(v)}/${g.n}`;
-      h += `<div class="gl-goal${done ? ' done' : ''}"><span class="gl-ic">${done ? '✅' : g.icon}</span><span class="gl-t">${esc(g.t)}<small>보상 ${rw} (둘 다)</small></span><span class="gl-p">${done ? `${G.done[g.id]}일차` : prog}<i><b style="width:${(v / g.n) * 100}%"></b></i></span></div>`;
+      h += `<div class="gl-goal${done ? ' done' : ''}"><span class="gl-ic">${done ? '✅' : g.icon}</span><span class="gl-t">${esc(g.t)}<small>${rw}</small></span><span class="gl-p">${done ? `${G.done[g.id]}일차` : prog}<i><b style="width:${(v / g.n) * 100}%"></b></i></span></div>`;
     });
     h += '</div>';
   });
@@ -13665,7 +13677,7 @@ function getContextPrompt(p) {
 
   if (isRipe(plot)) return `${CROPS[plot.cropId].name} 수확하기`;
   if (plot && plot.dead) return '시든 작물 치우기';
-  if (state.tool === 'hoe') return plot && !plot.cropId ? '밭 덮기 (되돌리기)' : plot ? '작물이 있는 밭이에요' : '밭 갈기';
+  if (state.tool === 'hoe') return plot && !plot.cropId ? '밭 덮기 (되돌리기)' : plot ? '' : '밭 갈기';
   if (state.tool === 'seed') return inSeason(state.selectedSeed, state.day) ? `${CROPS[state.selectedSeed].name} 씨앗 심기` : `${CROPS[state.selectedSeed].name}: ${seasonsText(CROPS[state.selectedSeed])}에 심어요`;
   if (state.tool === 'fert' && FERTILIZERS[state.selectedFert]) return `${FERTILIZERS[state.selectedFert].name} 뿌리기`;
   if (state.tool === 'water') {
@@ -14886,7 +14898,7 @@ function todoListEl(limit, withDelete) {
   const list = limit ? FOCUS.todos.filter((t) => !t.done).slice(0, limit) : FOCUS.todos;
   if (!list.length) {
     const li = document.createElement('li'); li.className = 'empty';
-    li.textContent = limit ? '남은 할 일이 없어요 ✨' : '할 일을 적어 두면 미니 뷰에도 보여요';
+    li.textContent = limit ? '남은 할 일이 없어요 ✨' : '할 일이 없어요';
     ul.appendChild(li);
   }
   list.forEach((t) => {
@@ -14957,7 +14969,7 @@ function renderFocusUI() {
       how.appendChild(lab);
     }
     const hint = document.createElement('div'); hint.className = 'focus-hint';
-    hint.textContent = `집중 1분마다 ${FOCUS_BELLS_PER_MIN}벨 · 한 번 끝낼 때마다 희귀 씨앗이나 한정 가구가 나올 수 있어요 (4번째마다 한정 가구)`;
+    hint.textContent = `1분에 ${FOCUS_BELLS_PER_MIN}벨 · 끝내면 깜짝 선물`;
     how.appendChild(hint);
   }
   // 할 일
@@ -14978,14 +14990,13 @@ function renderFocusUI() {
   r3.appendChild(focusBtn('🪟 미니 뷰로 보기', 'primary', () => { closeFocusModal(); setMiniView(true); }));
   deco.appendChild(r3);
   const hint2 = document.createElement('div'); hint2.className = 'focus-hint';
-  hint2.textContent = '그림(GIF도 움직여요)은 집 안 액자와 작업할 때 노트북 화면에 나와요. 할 일과 그림은 이 기기에만 저장돼요.';
-  deco.appendChild(hint2);
+  void hint2; // 설명은 뺌 (버튼만으로 충분)
   // 기록
   const st = (state.focusStats || {})[pid];
   if (st) {
     const rec = sec('기록');
     const d = document.createElement('div'); d.className = 'focus-hint';
-    d.textContent = `오늘 ${st.day === state.day ? st.today : 0}번 · 모두 ${st.sessions}번 · 총 ${st.minutes.toLocaleString()}분 집중했어요`;
+    d.textContent = `오늘 ${st.day === state.day ? st.today : 0}번 · 총 ${st.minutes.toLocaleString()}분`;
     rec.appendChild(d);
   }
 }
@@ -16601,7 +16612,7 @@ function renderStylePicker() {
 //  - 볼륨은 이 기기에 저장 (cozy-settings)
 // ============================================================================
 const SETTINGS_KEY = 'cozy-settings';
-const MOVED_MENU_BTNS = ['btn-time', 'btn-nextday', 'btn-curve', 'btn-season', 'btn-scenery', 'btn-grass', 'btn-retro', 'btn-sound', 'btn-touch', 'btn-map-toggle', 'btn-leaf-mode'];
+const MOVED_MENU_BTNS = ['btn-save-backup', 'btn-reset-save', 'btn-time', 'btn-nextday', 'btn-curve', 'btn-season', 'btn-scenery', 'btn-grass', 'btn-retro', 'btn-sound', 'btn-touch', 'btn-map-toggle', 'btn-leaf-mode'];
 
 function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (e) { return {}; } }
 function saveSettings(s) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {} }
@@ -16622,8 +16633,9 @@ function renderSettings() {
   const body = document.getElementById('settings-body');
   if (!body) return;
   body.innerHTML = '';
-  const sec = (title) => { const h = document.createElement('div'); h.className = 'set-sec'; h.textContent = title; body.appendChild(h); };
-  const row = (label, ctl) => { const r = document.createElement('div'); r.className = 'set-row'; const l = document.createElement('span'); l.textContent = label; r.append(l, ctl); body.appendChild(r); };
+  let host = body; // 시험용 묶음 안에 넣을 땐 host를 바꿈
+  const sec = (title) => { const h = document.createElement('div'); h.className = 'set-sec'; h.textContent = title; host.appendChild(h); };
+  const row = (label, ctl) => { const r = document.createElement('div'); r.className = 'set-row'; const l = document.createElement('span'); l.textContent = label; r.append(l, ctl); host.appendChild(r); };
   const btn = (text, fn, on) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'focus-btn' + (on ? ' on' : ''); b.textContent = text; b.addEventListener('click', fn); return b; };
   const slider = (kind) => {
     const wrap = document.createElement('span'); wrap.className = 'set-slider';
@@ -16637,15 +16649,15 @@ function renderSettings() {
 
   sec('🔊 소리');
   row('효과음', slider('sfx'));
-  row('음악 (턴테이블)', slider('music'));
+  row('음악', slider('music'));
   row('전체 소리', btn(SFX.isMuted() ? '🔇 꺼짐' : '🔊 켜짐', () => pressMoved('btn-sound'), !SFX.isMuted()));
 
   sec('🖼️ 화면');
   row('화면 느낌', seg([['hd', '포근'], ['retro', '레트로'], ['ds', 'DS']], state.renderMode, (m) => { setRenderMode(m); SFX.ui(); }));
-  row('외곽선 (레트로)', btn(OUTLINE.on ? '✏️ 켜짐' : '꺼짐', () => { setOutline(!OUTLINE.on); SFX.ui(); setTimeout(renderSettings, 30); }, OUTLINE.on));
+  row('외곽선', btn(OUTLINE.on ? '✏️ 켜짐' : '꺼짐', () => { setOutline(!OUTLINE.on); SFX.ui(); setTimeout(renderSettings, 30); }, OUTLINE.on));
   row('지평선', btn(state.curveWorld ? '🌍 둥글게' : '평평하게', () => pressMoved('btn-curve'), state.curveWorld));
   const mapHidden = document.getElementById('minimap-card').classList.contains('collapsed');
-  row('절전 모드 (30프레임)', btn(PERF_FPS.saver ? '🔋 켜짐' : '꺼짐', () => { setSaver(!PERF_FPS.saver); SFX.ui(); setTimeout(renderSettings, 30); }, PERF_FPS.saver));
+  row('절전 모드', btn(PERF_FPS.saver ? '🔋 켜짐' : '꺼짐', () => { setSaver(!PERF_FPS.saver); SFX.ui(); setTimeout(renderSettings, 30); }, PERF_FPS.saver));
   row('실내 조명', seg([['bright', '밝게'], ['normal', '보통'], ['mood', '무드']], INDOOR.mode, (v) => { setIndoorMode(v); SFX.ui(); }));
   row('미니맵', btn(mapHidden ? '숨김' : '🗺️ 보임', () => pressMoved('btn-map-toggle'), !mapHidden));
   row('책상에 앉으면', btn(DESK.cam ? '🎥 책상 시점' : '그대로', () => { toggleDeskCam(); setTimeout(renderSettings, 30); }, DESK.cam));
@@ -16660,14 +16672,21 @@ function renderSettings() {
   row('잔디 무늬', btn(movedLabel('btn-grass') || '바꾸기', () => pressMoved('btn-grass'), false));
 
   const T = TIME_MODES[state.timeIndex];
-  sec('📅 날짜 (시험용 · 현실 기념일 행사)');
+  sec('🕰️ 섬 시간');
+  row(`낮→노을→밤 자동${DAYCLK.speed !== 'off' ? ' · ' + dayClockLeftText() : ''}`, seg([['off', '끔'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], DAYCLK.speed, (v) => { setDaySpeed(v); SFX.ui(); }));
+
+  sec('💾 저장');
+  row('저장', (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('백업', () => pressMoved('btn-save-backup')), btn('🗑️ 초기화', () => pressMoved('btn-reset-save'))); return w; })());
+
+  // 시험용은 접어 둠
+  const det = document.createElement('details'); det.className = 'set-test'; det.open = !!SET_TEST.open;
+  det.addEventListener('toggle', () => { SET_TEST.open = det.open; });
+  const sm = document.createElement('summary'); sm.textContent = '🧪 시험용'; det.appendChild(sm);
+  body.appendChild(det); host = det;
   eventsSettingsRow(row, btn);
-  sec('🕰️ 섬 시간 흐름');
-  row(`켜 두면 낮 → 노을 → 밤 · ${dayClockLeftText()}`, seg([['off', '끔'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], DAYCLK.speed, (v) => { setDaySpeed(v); SFX.ui(); }));
-  row('', (() => { const s = document.createElement('span'); s.className = 'set-note'; s.textContent = '느리게: 낮 60분·노을 20분 / 보통: 30분·10분 / 빠르게: 10분·4분 · 밤은 자면 끝나요'; return s; })());
-  sec('⏰ 섬 시간 (시험용)');
-  row(`지금: ${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대 바꾸기', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
+  row(`${T.icon} ${T.name} · ${state.day}일차`, (() => { const w = document.createElement('span'); w.className = 'set-seg'; w.append(btn('시간대', () => pressMoved('btn-time')), btn('🌙 다음 날', () => pressMoved('btn-nextday'))); return w; })());
 }
+const SET_TEST = { open: false };
 
 function bindSettingsUI() {
   buildTopStack();
@@ -16823,7 +16842,7 @@ function drawMinimapDynamic(ctx, W, H, toM) {
     const col = ['A', 'B', 'C', 'D', 'E'][Math.min(4, Math.max(0, Math.floor((p1.x + 40) / 16)))];
     const row = Math.min(5, Math.max(1, Math.floor((p1.z + 40) / 16) + 1));
     const zone = isOnPier(p1.x, p1.z) ? '부두' : p1.z > 24.5 ? '해변' : (Math.abs(p1.x - 3) < 7 && Math.abs(p1.z + 8) < 6) ? '중앙 광장' : (p1.x > 14 && p1.z < -12) ? '박물관' : (p1.x < -15 && p1.z > 6) ? '상점가' : '마을';
-    const acreText = inForest(p1.x, p1.z) ? '🌲 숲길 산책로' : `${col}${row} ${zone}`;
+    const acreText = inForest(p1.x, p1.z) ? '🌲 숲길' : zone; void col; void row; // 칸 번호(B3)는 빼고 장소 이름만
     if (acreText !== _lastAcreText) {
       _lastAcreText = acreText;
       document.getElementById('acre-display').textContent = acreText;
@@ -17045,7 +17064,7 @@ function bindControls() {
     }
     updateHUD(); renderSubBar(); updateBondHUD();
     e.currentTarget.classList.toggle('active', state.coop);
-    e.currentTarget.textContent = state.coop ? '👥 2인용 협동 ON' : '👥 1인용 모드';
+    e.currentTarget.textContent = state.coop ? '👤 혼자 하기' : '👥 둘이 하기 (한 키보드)';
     SFX.ui();
     showToast(state.coop ? '2P 합류! 1P: WASD·E·F(소셜)·B / 2P: 방향키·Enter·/(소셜)·.(주머니)' : '1인용 모드로 전환했습니다.');
   });
@@ -17144,6 +17163,7 @@ function bindControls() {
   setupTouchJoy(); // 모바일 스틱 (ui/touch-joy.js)
   if ('ontouchstart' in window && window.innerWidth <= 820) {
     document.getElementById('touch-controls').classList.add('show');
+    document.body.classList.add('touch'); // 키 안내(E·B·N…) 숨김
     document.getElementById('btn-touch').classList.add('active');
   }
 }
@@ -21435,7 +21455,7 @@ const EVENTS = [
   {
     id: 'xmas_season', kind: 'real', icon: '🎄', title: '크리스마스 시즌',
     when: (c) => c.m === 12 && c.d <= 26, announce: 0,
-    note: '광장에 큰 트리가 섰어요 · E로 꼭대기 별 켜기',
+    note: '광장에 큰 트리가 섰어요',
     props: ['plaza_tree'],
   },
   {
@@ -23527,7 +23547,7 @@ function renderSocialMenu(pid) {
   el.querySelectorAll('.sm-item').forEach((n) => n.addEventListener('click', (ev) => { ev.stopPropagation(); m.idx = +n.dataset.i; runSocial(pid); }));
 }
 function openSocialMenu(pid) {
-  if (!bothActive()) { showToast('👥 2인용 모드에서 쓸 수 있어요 (메뉴 → 1인용 모드 버튼)'); return; }
+  if (!bothActive()) { showToast('👥 둘이 있을 때 쓸 수 있어요'); return; }
   if (social.req && social.req.to === pid) { declineRequest(); return; }
   if (social.menu[pid]) { social.menu[pid] = null; renderSocialMenu(pid); return; }
   const p = pl(pid);
@@ -24007,7 +24027,7 @@ function startGame(duo) {
     updateHUD(); renderSubBar(); updateBondHUD();
     cover.classList.remove('on');
     setTimeout(() => {
-      showToast(title.loaded ? '💾 다시 오신 걸 환영해요!' : '🌿 포근한 섬 마을에 오신 걸 환영해요!');
+      if (!title.loaded) showToast('🌿 포근한 섬 마을에 오신 걸 환영해요!');
       if (duo) setTimeout(() => showToast('👥 1P: WASD·E·F(소셜)·B  /  2P: 방향키·Enter·/(소셜)·.(주머니)'), 900);
       const wt = weatherMorningText(state.day);
       if (wt) setTimeout(() => showToast(wt), duo ? 2200 : 1300);
