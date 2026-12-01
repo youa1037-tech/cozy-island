@@ -69,12 +69,13 @@ function bindControls() {
       SFX.ui();
       showToast('🔄 가구 방향을 90° 회전했습니다.');
     }
-    if ((k === 'e' || k === ' ' || (k === 'enter' && isOnline())) && players[LP - 1]) performAction(players[LP - 1]);
-    if (k === 'enter' && state.coop && players[1] && !isOnline()) performAction(players[1]);
+    if ((k === 'e' || k === ' ' || (k === 'enter' && isOnline())) && players[LP - 1]) { if (e.repeat) return; if (castHoldStart(players[LP - 1])) return; performAction(players[LP - 1]); } // 낚싯대: 꾹 눌러 멀리 (systems/fishing.js)
+    if (k === 'enter' && state.coop && players[1] && !isOnline()) { if (e.repeat) return; if (castHoldStart(players[1])) return; performAction(players[1]); }
   });
 
   window.addEventListener('keyup', (e) => {
     keys[e.key.toLowerCase()] = false;
+    if (['e', ' ', 'enter'].includes(e.key.toLowerCase())) castHoldEnd(); // 떼면 던짐
     if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys[e.code.toLowerCase()] = false;
   });
   // 창을 벗어나면 눌린 키를 모두 뗀 것으로 (Shift가 눌린 채로 남아 계속 달리는 것 방지)
@@ -282,7 +283,7 @@ function bindControls() {
 
   document.getElementById('action-prompt').addEventListener('click', () => { const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
   document.getElementById('fish-alert').addEventListener('click', () => {
-    const fp = players.find((p) => p.fishing && (p.fishing.state === 'bite' || p.fishing.state === 'fight')); // 줄다리기 중에도 눌러서 당김
+    const fp = players.find((p) => p.fishing && p.fishing.state === 'bite');
     if (fp) performAction(fp);
   });
 
@@ -298,7 +299,13 @@ function bindControls() {
     e.currentTarget.classList.toggle('active', touchRun);
     e.currentTarget.textContent = '🏃';
   });
-  document.getElementById('touch-act').addEventListener('click', () => { const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
+  { // 실행 버튼: 낚싯대를 들고 꾹 누르면 힘 모아 멀리 던지기 (systems/fishing.js)
+    const act = document.getElementById('touch-act');
+    act.addEventListener('pointerdown', () => { const LP = isOnline() ? LOCAL_PID : 1; CAST.usedTouch = castHoldStart(players[LP - 1]); });
+    const up = () => { if (CAST.usedTouch) { CAST.usedTouch = 'done'; castHoldEnd(); } };
+    act.addEventListener('pointerup', up); act.addEventListener('pointercancel', up); act.addEventListener('pointerleave', up);
+    act.addEventListener('click', () => { if (CAST.usedTouch === 'done') { CAST.usedTouch = false; return; } const LP = isOnline() ? LOCAL_PID : 1; if (players[LP - 1]) performAction(players[LP - 1]); });
+  }
   document.getElementById('touch-social').addEventListener('click', () => openSocialMenu(isOnline() ? LOCAL_PID : 1));
   document.getElementById('touch-rot').addEventListener('click', () => {
     ACTIVE_PID = isOnline() ? LOCAL_PID : 1;

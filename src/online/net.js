@@ -337,6 +337,7 @@ function netOnFx(f) {
     else if (f.k === 'xmas') xmasFx(f);
     else if (f.k === 'evpick') eventPickFx(f);
     else if (f.k === 'evfw') { for (let i = 0; i < 4; i++) setTimeout(() => fireworkFx(f.x + (Math.random() - 0.5) * 6, f.z - 3 - Math.random() * 4, FW_COLORS[i % FW_COLORS.length]), i * 350); }
+    else if (f.k === 'vib') { try { if (navigator.vibrate) navigator.vibrate(f.pat); } catch (e) {} }
     else if (f.k === 'cookBuff') { if (f.pid === LOCAL_PID) cookSetBuff(f.pid, f.b); }
     else if (f.k === 'open') {
       if (f.what === 'shop') NET.orig.openShopModal();
@@ -362,7 +363,7 @@ function hostRunRpc(m) {
     const a = m.args;
     const entryByKey = (key) => getBagEntries().find((e) => e.key === key);
     switch (m.fn) {
-      case 'act': performAction(p2); break;
+      case 'act': p2.castPower = +a[0] || 0; performAction(p2); p2.castPower = 0; break;
       case 'drop': { const e = entryByKey(a[0]); if (e) dropPocketItem(e); break; }
       case 'sell': pocketUI.picked = new Set(a[0]); pocketUI.mode = 'sell'; confirmPocketSell(); pocketUI.picked = new Set(); break;
       case 'gift': { const e = entryByKey(a[0]); if (e) wrapGift(2, e); break; }
@@ -448,7 +449,7 @@ function netInstallGuestHooks() {
     if (!p.fishing && tryTelescopeAction(p)) return; // 망원경 보기는 내 화면에서만
     if (!p.fishing && tryBoardAction(p)) return;
     if (!p.fishing && tryMachineAction(p)) return; // 기계: 고르는 창은 내 기기, 넣기·꺼내기는 방장에게
-    netRpc('act');
+    netRpc('act', [p.castPower || 0]); // 꾹 눌러 던진 힘
   });
   fwd('dropPocketItem', (sel) => { netRpc('drop', [sel.key]); pocketUI.menuOpen = false; closeBagModal(); });
   fwd('confirmPocketSell', () => { netRpc('sell', [Array.from(pocketUI.picked)]); pocketUI.picked = new Set(); renderBag(); });

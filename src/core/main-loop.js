@@ -34,6 +34,8 @@ function tick(now) {
   // Camera
   const p1 = isOnline() ? players[LOCAL_PID - 1] : players[0], p2 = players[1];
   let cx = p1.x, cz = p1.z, extraZoom = 0;
+  // 낚시 중엔 찌도 보이게 카메라를 찌 쪽으로 살짝 (멀리 던졌을 때 화면 밖으로 안 나가게)
+  if (p1.fishing && p1.bobber && p1.bobber.visible) { cx += (p1.bobber.position.x - p1.x) * 0.45; cz += (p1.bobber.position.z - p1.z) * 0.8; }
   if (state.coop && p2 && p2.visible && !isOnline()) {
     cx = (p1.x + p2.x) * 0.5;
     cz = (p1.z + p2.z) * 0.5;
@@ -126,6 +128,7 @@ function tick(now) {
   tickTouchUI();
   tickWaterEdge(dt, elapsed); // 물거품 일렁임 (world/water-edge.js) // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickCooking(dt); // 먹기 효과 칩 (systems/cooking.js)
+  tickCastCharge(); // 낚싯대 힘 모으기 게이지 (systems/fishing.js)
   tickBaitHomes(); // 떡밥 효과 끝나면 물고기가 원래 자리로 (systems/fishing.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
   tickBugNet(dt); // 잠자리채: 손에 든 모양 · 맞고 밀려나기

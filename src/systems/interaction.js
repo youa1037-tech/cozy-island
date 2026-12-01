@@ -11,7 +11,7 @@ function getContextPrompt(p) {
   { const sp0 = streetPrompt(p); if (sp0) return sp0; } // 자판기·축구공·수돗가 (systems/street-deco.js)
   { const tp0 = toyPrompt(p); if (tp0) return tp0; } // 민들레 · 불 쬐기 (systems/toys.js)
   { const np = netPrompt(p); if (np) return np; }
-  if (p.fishing) return p.fishing.state === 'fight' ? (p.fishing.phase === 'tired' ? '💪 지금 당기기!' : '💨 기다려요…') : p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
+  if (p.fishing) return p.fishing.state === 'fly' ? '🎣 휙~' : p.fishing.state === 'bite' ? '지금 낚아채기!' : p.fishing.state === 'nibble' ? '톡… 아직 기다려요' : p.fishing.state === 'approach' ? '물고기가 다가와요…' : '낚싯대 거두기';
   if (state.insideShop) { const t = getShopTarget(p); return t ? t.label : ''; }
   { const dp = deskPlacePrompt(p); if (dp) return dp; } // 소품을 들고 책상 앞 (systems/desk.js)
   { const sp = seatPrompt(p); if (sp) return sp; }
@@ -90,7 +90,7 @@ function getContextPrompt(p) {
     if (waterLeft(p) < WATER_MAX && getWaterZoneNearby(p.x, p.z, fx, fz)) return `💧 물뿌리개 채우기 (${waterLeft(p)}/${WATER_MAX})`;
     return waterLeft(p) > 0 ? `작물에 물 주기 (💧${waterLeft(p)}/${WATER_MAX})` : '💧 물뿌리개가 비었어요 (우물·물가에서 채우기)';
   }
-  if (state.tool === 'fish') return getWaterZoneNearby(p.x, p.z, fx, fz) ? '낚시 찌 던지기' : '물가로 다가가세요';
+  if (state.tool === 'fish') return getWaterZoneNearby(p.x, p.z, fx, fz) ? '🎣 던지기 · 꾹 누르면 멀리' : castTarget(p, 1) ? '🎣 꾹 눌러서 멀리 던지기' : '물가로 다가가세요';
   if (state.tool === 'decor') {
     const nearF = state.placedFurniture.find((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
     if (nearF) return `${FURNITURE_CATALOG[nearF.type].name} 가방에 회수`;
@@ -346,7 +346,7 @@ function performAction(p) {
   if (state.tool === 'axe') { showToast('🪓 나무나 그루터기를 바라보고 휘둘러 주세요'); return; }
 
   if (state.tool === 'fish') {
-    const w = getWaterZoneNearby(p.x, p.z, fx, fz);
+    const w = p.castPower ? castTarget(p, p.castPower) : (getWaterZoneNearby(p.x, p.z, fx, fz) || castTarget(p, 0)); // 꾹 누르면 멀리 (systems/fishing.js)
     if (!w) { showToast('강·연못·바다(또는 부두 끝)를 바라보고 낚싯대를 던져주세요!'); return; }
     castLine(p, w);
     return;

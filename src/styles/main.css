@@ -957,7 +957,12 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
 .tb-chip { border: none; border-radius: 999px; background: #fff4dc; box-shadow: inset 0 0 0 1.5px #f1d08a; padding: 5px 10px; font-size: 12px; font-weight: 700; color: #4d3d2c; cursor: pointer; }
 .tb-chip span { margin-right: 3px; }
 
-/* 낚시 줄다리기 */
-.fish-bang.pull { background: #5b7a9a; font-size: 20px; }
-.fish-bang.tired { background: #f4a42a; font-size: 22px; animation: fbPulse 0.5s ease-in-out infinite alternate; }
-@keyframes fbPulse { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+/* 낚싯대 힘 게이지 */
+#cast-gauge { position: absolute; left: 50%; bottom: 232px; transform: translateX(-50%); z-index: 35; display: none; align-items: center; gap: 8px; background: rgba(45,36,28,0.82); padding: 7px 12px; border-radius: 999px; pointer-events: none; }
+#cast-gauge.show { display: flex; }
+#cast-gauge .cg-l { font-size: 18px; }
+#cast-gauge .cg-track { width: 150px; height: 12px; border-radius: 999px; background: rgba(255,255,255,0.18); overflow: hidden; }
+#cast-gauge .cg-track i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #8fe0ff, #4fb6ff 60%, #ffd84a); }
+#cast-gauge.full .cg-track i { animation: cgFull 0.3s ease-in-out infinite alternate; }
+@keyframes cgFull { from { filter: brightness(1); } to { filter: brightness(1.35); } }
