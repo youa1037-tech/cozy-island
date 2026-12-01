@@ -71,6 +71,7 @@ function renderSettings() {
 
   sec('🏞️ 섬 풍경');
   row('계절', seg([[-1, '자동'], [0, '봄'], [1, '여름'], [2, '가을'], [3, '겨울']], sceneryOverride, (v) => setSceneryTo(v)));
+  row('마을 꾸미기', btn('✨ 추천 꾸미기', () => { autoDecorTown(); }, false)); // 집 앞 꽃길·광장 카페·바닷가 쉼터 (systems/auto-decor.js)
   row('시간대', seg([[0, '☀️ 낮'], [1, '🌇 노을'], [2, '🌙 밤']], state.timeIndex, (v) => setTimeTo(v)));
   row(`시간 흐름${DAYCLK.speed !== 'off' ? ' · ' + dayClockLeftText() : ''}`, seg([['off', '멈춤'], ['slow', '느리게'], ['normal', '보통'], ['fast', '빠르게']], DAYCLK.speed, (v) => { setDaySpeed(v); SFX.ui(); }));
 

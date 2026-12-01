@@ -63,6 +63,7 @@
   "systems/beds.js",
   "systems/town-deco.js",
   "systems/library-deco.js",
+  "systems/auto-decor.js",
   "systems/street-deco.js",
   "systems/xmas-deco.js",
   "systems/wa-deco.js",
