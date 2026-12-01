@@ -127,8 +127,21 @@ function buildInteriorRoom(size) {
   leftWall.position.set(-half, 2.25, 0);
   const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.5, S + 0.2, 1, 9, Math.round(S * 1.5)), wallMat);
   rightWall.position.set(half, 2.25, 0);
-  interiorWallMeshes = [backWall, leftWall, rightWall];
-  interiorGroup.add(backWall, leftWall, rightWall);
+  // 문쪽(앞) 벽: 가운데 문 자리를 비우고 양옆 + 문 위 · 평소 시점에선 카메라 쪽이라 숨겨짐 (render/view-cam.js)
+  const DOOR_W = 1.8, DOOR_H = 2.5, FW = S + 0.4;
+  const uvScale = (geo, sx, sy) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * sx, uv.getY(i) * sy); uv.needsUpdate = true; return geo; };
+  const segW = (FW - DOOR_W) / 2;
+  const frontParts = [];
+  [-1, 1].forEach((sd) => {
+    const m = new THREE.Mesh(uvScale(new THREE.BoxGeometry(segW, 4.5, 0.35, Math.max(1, Math.round(segW * 1.5)), 9, 1), segW / FW, 1), wallMat);
+    m.position.set(sd * (DOOR_W / 2 + segW / 2), 2.25, half);
+    frontParts.push(m);
+  });
+  const lintel = new THREE.Mesh(uvScale(new THREE.BoxGeometry(DOOR_W, 4.5 - DOOR_H, 0.35, 3, 4, 1), DOOR_W / FW, (4.5 - DOOR_H) / 4.5), wallMat);
+  lintel.position.set(0, DOOR_H + (4.5 - DOOR_H) / 2, half);
+  frontParts.push(lintel);
+  interiorWallMeshes = [backWall, leftWall, rightWall, ...frontParts];
+  interiorGroup.add(backWall, leftWall, rightWall, ...frontParts);
 
   const trimMat = new THREE.MeshLambertMaterial({ color: 0x8d5b32 });
   const trimB = new THREE.Mesh(new THREE.BoxGeometry(S + 0.1, 0.28, 0.42), trimMat);
@@ -138,6 +151,23 @@ function buildInteriorRoom(size) {
   const trimR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, S), trimMat);
   trimR.position.set(half - 0.04, 0.14, 0);
   interiorGroup.add(trimB, trimL, trimR);
+  // 앞쪽 걸레받이 · 문틀 · 나무 문 두 짝
+  [-1, 1].forEach((sd) => {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(segW - 0.2, 0.28, 0.42), trimMat);
+    t.position.set(sd * (DOOR_W / 2 + segW / 2), 0.14, half - 0.04);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, DOOR_H, 0.48), trimMat);
+    post.position.set(sd * (DOOR_W / 2 + 0.02), DOOR_H / 2, half - 0.02);
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W / 2 - 0.06, DOOR_H - 0.08, 0.08), new THREE.MeshLambertMaterial({ color: 0xa86a3c }));
+    leaf.position.set(sd * (DOOR_W / 4), (DOOR_H - 0.08) / 2, half - 0.12);
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W / 2 - 0.34, DOOR_H * 0.55, 0.03), new THREE.MeshLambertMaterial({ color: 0x8d5530 }));
+    panel.position.set(sd * (DOOR_W / 4), DOOR_H * 0.52, half - 0.17);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshLambertMaterial({ color: 0xe0b040 }));
+    knob.position.set(sd * 0.14, 1.1, half - 0.19);
+    interiorGroup.add(t, post, leaf, panel, knob);
+  });
+  const head = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W + 0.2, 0.16, 0.48), trimMat);
+  head.position.set(0, DOOR_H + 0.08, half - 0.02);
+  interiorGroup.add(head);
 
   const winFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.5, 0.12), trimMat);
   winFrame.position.set(1.3, 2.55, -half + 0.2);

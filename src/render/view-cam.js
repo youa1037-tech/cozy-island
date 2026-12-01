@@ -39,19 +39,20 @@ function viewCamWalls() {
   if (!state.insideHouse || typeof interiorGroup === 'undefined' || !interiorGroup) return;
   const half = getHouseRoomSize(state.houses[state.insideHouse]) / 2;
   if (!VIEWCAM.sides || VIEWCAM.sides.g !== interiorGroup || VIEWCAM.sides.n !== interiorGroup.children.length) {
-    const S = { g: interiorGroup, n: interiorGroup.children.length, back: [], left: [], right: [] };
+    const S = { g: interiorGroup, n: interiorGroup.children.length, back: [], left: [], right: [], front: [] };
     interiorGroup.children.forEach((o) => {
       if (!o.isMesh) return;
       const p = o.position;
       if (Math.abs(p.z + half) < 0.6 && p.y > 0.05) S.back.push(o);
       else if (Math.abs(p.x + half) < 0.6 && p.y > 0.05) S.left.push(o);
       else if (Math.abs(p.x - half) < 0.6 && p.y > 0.05) S.right.push(o);
+      else if (Math.abs(p.z - half) < 0.6 && p.y > 0.05) S.front.push(o); // 문쪽 벽·문
     });
     VIEWCAM.sides = S;
   }
   const c = camera.position, O = INTERIOR_ORIGIN, S = VIEWCAM.sides;
-  const hide = { back: c.z < O.z - half + 0.2, left: c.x < O.x - half + 0.2, right: c.x > O.x + half - 0.2 };
-  ['back', 'left', 'right'].forEach((k) => S[k].forEach((o) => { o.visible = !hide[k]; }));
+  const hide = { back: c.z < O.z - half + 0.2, left: c.x < O.x - half + 0.2, right: c.x > O.x + half - 0.2, front: c.z > O.z + half - 0.2 };
+  ['back', 'left', 'right', 'front'].forEach((k) => S[k].forEach((o) => { o.visible = !hide[k]; }));
 }
 
 function bindViewCam() {
