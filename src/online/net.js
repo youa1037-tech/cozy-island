@@ -166,8 +166,22 @@ function netSendSnapshot(full) {
 }
 
 // ---------------------------------------------------------------- 손님: 상태 적용
+// 손님: 방장이 몇 초마다 보내는 전체 상태 중, 지난번과 똑같은 부분은 다시 그리지 않음 (가구·집·나무를 통째로 다시 만들면 화면이 깜빡임)
+const NET_HEAVY = ['plots', 'furn', 'houses', 'daily', 'trees'];
+function netSkipSame(sn) {
+  if (!NET.applied) NET.applied = {};
+  let out = sn;
+  NET_HEAVY.forEach((k) => {
+    if (sn[k] === undefined) return;
+    const s = JSON.stringify(sn[k]);
+    if (NET.applied[k] === s) { if (out === sn) out = Object.assign({}, sn); delete out[k]; }
+    else NET.applied[k] = s;
+  });
+  return out;
+}
 function netApplySnapshot(sn) {
   NET.applying = true;
+  sn = netSkipSame(sn);
   try {
     if (sn.core) {
       const c = sn.core;
@@ -619,6 +633,7 @@ function netGuestStart(w) {
     players[0].x = me.x; players[0].z = me.z; players[0].rotY = me.r; players[0].netTarget = me;
     if (p2) { players[1].x = p2.x; players[1].z = p2.z; players[1].rotY = p2.r; }
   }
+  NET.applied = {};
   if (NET.pendingSnap) { netApplySnapshot(NET.pendingSnap); NET.pendingSnap = null; }
   ACTIVE_PID = 2;
   _lastPrompt = null;

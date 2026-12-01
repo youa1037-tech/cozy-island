@@ -90,7 +90,7 @@ function buildFurnitureMesh(type) {
     const cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.3, 6), iron);
     cap.position.y = 3.12;
     const pt = new THREE.PointLight(0xffd275, state.timeIndex === 2 ? 1.15 : 0, 9);
-    pt.position.y = 2.8;
+    pt.position.y = 2.8; pt.visible = false; // 밤 조명은 정해진 개수의 공용 조명이 대신 비춤 (render/renderer.js) — 켜진 채 생기면 조명 수가 바뀌어 화면이 깜빡임
     state.nightLights.push(pt);
     g.add(post, bulb, cap, pt);
   } else if (type === 'table') {
@@ -307,7 +307,7 @@ function buildFurnitureMesh(type) {
       const f = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9 }));
       f.position.set(x, y, 0); fire.add(f);
     });
-    const pt = new THREE.PointLight(0xff9a3c, 0, 10); pt.position.y = 0.9; state.nightLights.push(pt); fire.add(pt);
+    const pt = new THREE.PointLight(0xff9a3c, 0, 10); pt.position.y = 0.9; pt.visible = false; state.nightLights.push(pt); fire.add(pt);
     g.add(fire);
   } else if (type === 'star_lantern') {
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 1.5, 6), makeMat(0x3d3a36));
@@ -318,7 +318,7 @@ function buildFurnitureMesh(type) {
     cage.position.set(0.24, 1.26, 0);
     const flame = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd36b }));
     flame.position.set(0.24, 1.24, 0); flame.userData.flame = true;
-    const pt = new THREE.PointLight(0xffd275, 0, 8); pt.position.set(0.24, 1.25, 0); state.nightLights.push(pt);
+    const pt = new THREE.PointLight(0xffd275, 0, 8); pt.position.set(0.24, 1.25, 0); pt.visible = false; state.nightLights.push(pt);
     g.add(pole, hook, cage, flame, pt);
   } else if (type === 'picnic_mat') {
     const c = document.createElement('canvas'); c.width = c.height = 64;

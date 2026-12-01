@@ -34,8 +34,8 @@ function townBuildMesh(type) {
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), intGlowMat(0xfff1a8, 0.25)); bulb.position.y = 2.82;
   const cap = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.25, 6), iron); cap.position.y = 3.1;
   g.add(base, post, bulb, cap);
-  const pt = new THREE.PointLight(0xffd275, 0, 9); pt.position.y = 2.8; g.add(pt);
-  INTD.anim.push({ obj: pt, fn: (o) => { o.intensity = state.timeIndex === 2 ? 0.9 : state.timeIndex === 1 ? 0.35 : 0; } });
+  const pt = new THREE.PointLight(0xffd275, 0, 9); pt.position.y = 2.8; pt.visible = false; g.add(pt);
+  state.nightLights.push(pt); // 밤엔 공용 조명이 대신 비춤 — 가로등을 놓거나 다시 그려도 조명 수가 안 바뀌어 깜빡이지 않음
   return g;
 }
 
