@@ -387,9 +387,7 @@ function buildForestZone() {
   [[-5, 16], [6, 6], [-9, -2.5], [11, -10], [-4, -22], [15, 12], [-15, 21], [2, -9]].forEach(([lx, lz], i) => FOREST_SPOTS.push({ id: 'g' + i, kind: 'ground', lx, lz, y: 0.05 }));
   // 마을 쪽 관문 앞 안내 (관문 문틈으로 숲이 보이는 느낌의 빛)
   {
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.2), applyCurveShader(new THREE.MeshBasicMaterial({ color: 0xd8f5c8, transparent: true, opacity: 0.0 })));
-    glow.position.set(LANDMARKS.gate.x, 2.2, LANDMARKS.gate.z - 0.2);
-    scene.add(glow);
+    // (예전 '빛' 판은 투명도 0인데도 깊이를 써서 문 안쪽이 하늘색으로 뚫려 보였음 → 없앰)
     const ts = buildFurnitureMesh('signpost');
     ts.position.set(LANDMARKS.gate.x + 3.4, groundHeightAt(LANDMARKS.gate.x + 3.4, FOREST_GATE_SPOT.z + 1.2), FOREST_GATE_SPOT.z + 1.2);
     ts.rotation.y = -0.25; scene.add(ts); FOREST_KEEP.push(ts);

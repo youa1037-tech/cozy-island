@@ -11,7 +11,7 @@ function buildCarvedPlane(x0, x1, z0, z1, y, stepZ, holeAt, uvAt) {
   for (let i = 0; i < rows; i++) {
     const za = z0 + i * stepZ, zb = Math.min(z1, za + stepZ);
     // 구멍 여러 개(강 + 연못) — 한쪽 줄에만 있는 구멍은 다른 줄에서 한 점으로 모음
-    const norm = (h) => (!h ? [] : Array.isArray(h[0]) ? h : [h]);
+    const norm = (h) => (!h || !h.length ? [] : Array.isArray(h[0]) ? h : [h]); // 빈 목록([])을 구멍 하나로 잘못 읽으면 NaN 삼각형 → 관문 뒤 땅이 뚫려 보였음
     let A = norm(holeAt(za)), B = norm(holeAt(zb));
     if (A.length !== B.length) {
       const key = (h) => (h[0] + h[1]) / 2;
