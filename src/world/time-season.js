@@ -11,6 +11,7 @@ function applySeasonAndGrass() {
   const gb = document.getElementById('btn-grass');
   if (gb) gb.textContent = `${pat.icon} 잔디: ${pat.name}`;
   applyLandscapeDetails();
+  if (typeof waterEdgeSeason === 'function') waterEdgeSeason(); // 물가 잔디 술 색 (world/water-edge.js)
   minimapBase = null;
   if (!state.insideHouse && !state.insideMuseum && !state.insideShop) applyTimeMode();
 }

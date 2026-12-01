@@ -51,8 +51,8 @@ float retroBayer4(vec2 p) {
 const RETRO_FRAG = `
 { vec3 c0 = clamp(gl_FragColor.rgb, 0.0, 1.0);
   float lum = dot(c0, vec3(0.299, 0.587, 0.114));
-  c0 = mix(vec3(lum), c0, 0.86);                 // 채도 살짝 낮춤 (쨍한 원색 → 파스텔)
-  c0 = c0 * vec3(1.0, 0.985, 0.94) * 0.95 + vec3(0.045, 0.04, 0.03); // 따뜻한 톤 + 어두운 곳을 살짝 들어 올림
+  c0 = mix(vec3(lum), c0, 1.03);                 // 채도는 그대로(살짝만 또렷하게)
+  c0 = c0 * vec3(1.04, 1.03, 1.0) + vec3(0.012, 0.01, 0.0); // 살짝 밝고 따뜻하게 (칙칙하지 않게)
   gl_FragColor.rgb = c0; }
 gl_FragColor.rgb = floor(clamp(gl_FragColor.rgb, 0.0, 1.0) * 31.0 + retroBayer4(gl_FragCoord.xy)) / 31.0;`;
 THREE.Material.prototype.customProgramCacheKey = function () { return (this.userData.program || this.onBeforeCompile.toString()) + (state.dsRetro ? ':retro' : ':hd'); };

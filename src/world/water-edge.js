@@ -6,7 +6,9 @@
 //  - 강(양쪽 둑)과 연못(땅을 파낸 타원)에 씀
 // ============================================================================
 const POND_Y = -0.42, POND_BED_Y = -0.85;
-const EDGE = { foam: [], t: 0 };
+const EDGE = { foam: [], fringe: [], t: 0 };
+// 잔디 술 색: 봄·여름·가을·겨울 (땅 잔디 텍스처와 맞춤) [밝은 쪽, 어두운 쪽, 발광]
+const FRINGE_SEASON = [[0x76bd52, 0x5fa847, 0x1f3a12], [0x5fae4a, 0x4b9a3f, 0x1a3410], [0xd4aa4c, 0xb98f40, 0x3a2a10], [0xf4f7fc, 0xdde5f0, 0x3a3f4a]];
 const EDGE_BANDS = [0xfbe9c8, 0xeccb9c, 0xdcb083, 0xc79a6e, 0xb2875f];
 function edgeHash(i) { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); }
 // path: [[x,z],...] 물가 선, inward: 각 점에서 물 쪽 방향 [nx,nz], topY: 땅 높이, waterY, bedY
@@ -57,12 +59,27 @@ function buildWaterEdge(path, inward, topY, waterY, bedY) {
   const fringe = new THREE.Mesh(mk(FP, FC, FI), applyCurveShader(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x1f3a12 })));
   { const nr = fringe.geometry.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, 0, 1, 0); } // 잔디 술은 위를 보는 빛으로 (어둡게 안 보이게)
   fringe.castShadow = true; scene.add(fringe);
+  EDGE.fringe.push(fringe); waterEdgeSeason(fringe);
   const foamMat = applyCurveShader(new THREE.MeshBasicMaterial({ color: 0xf4fbff, transparent: true, opacity: 0.75, depthWrite: false }));
   const foam = new THREE.Mesh(mk(QP, null, QI), foamMat);
   foam.material.side = THREE.DoubleSide; foam.renderOrder = 2;
   scene.add(foam);
   EDGE.foam.push({ m: foam, ph: EDGE.foam.length * 1.3 });
   [wall, fringe, foam].forEach((o) => { o.userData.noCull = true; if (typeof CLIFF_KEEP !== 'undefined') CLIFF_KEEP.push(o); });
+}
+// 계절이 바뀌면 잔디 술 색도 (world/time-season.js applySeasonAndGrass에서 부름)
+function waterEdgeSeason(only) {
+  const S = FRINGE_SEASON[typeof landscapeSeason === 'function' ? landscapeSeason() : 0] || FRINGE_SEASON[0];
+  const a = new THREE.Color(S[0]), b = new THREE.Color(S[1]);
+  (only ? [only] : EDGE.fringe).forEach((m) => {
+    const c = m.geometry.attributes.color;
+    for (let t = 0; t < c.count / 3; t++) {
+      const g = t % 2 ? b : a;
+      for (let v = 0; v < 3; v++) { const k = v === 2 ? 0.92 : 1; c.setXYZ(t * 3 + v, g.r * k, g.g * k, g.b * k); }
+    }
+    c.needsUpdate = true;
+    m.material.emissive.setHex(S[2]);
+  });
 }
 function tickWaterEdge(dt, elapsed) {
   EDGE.foam.forEach((F) => { F.m.material.opacity = 0.62 + 0.2 * Math.sin(elapsed * 1.6 + F.ph); F.m.position.y = Math.sin(elapsed * 1.2 + F.ph) * 0.012; });
