@@ -46,13 +46,13 @@ function fishInZone(f, zone) {
   return f.zone === zone;
 }
 function fishY(f, x, z) {
-  if (f.zone === 'pond') return 0.075;
+  if (f.zone === 'pond') return POND_Y + 0.05;
   if (f.zone === 'ocean' || (f.zone === 'mouth' && z > 29)) return -0.27;
   return riverSurfaceY(z) + 0.03;
 }
 function bobberY(p, elapsed) {
   const F = p.fishing;
-  const base = F.zone === 'ocean' ? -0.33 : F.zone === 'river' ? riverSurfaceY(p.bobber.position.z) + 0.05 : 0.09;
+  const base = F.zone === 'ocean' ? -0.33 : F.zone === 'river' ? riverSurfaceY(p.bobber.position.z) + 0.05 : POND_Y + 0.07;
   const dip = F.state === 'bite' ? 0.2 : (F.dip || 0);
   return base - dip + Math.sin(elapsed * 6) * 0.03;
 }

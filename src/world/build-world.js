@@ -10,13 +10,19 @@ function buildCarvedPlane(x0, x1, z0, z1, y, stepZ, holeAt, uvAt) {
   };
   for (let i = 0; i < rows; i++) {
     const za = z0 + i * stepZ, zb = Math.min(z1, za + stepZ);
-    const ha = holeAt(za), hb = holeAt(zb);
-    if (ha && hb) {
-      quad(x0, ha[0], za, x0, hb[0], zb);
-      quad(ha[1], x1, za, hb[1], x1, zb);
-    } else {
-      quad(x0, x1, za, x0, x1, zb);
+    // 구멍 여러 개(강 + 연못) — 한쪽 줄에만 있는 구멍은 다른 줄에서 한 점으로 모음
+    const norm = (h) => (!h ? [] : Array.isArray(h[0]) ? h : [h]);
+    let A = norm(holeAt(za)), B = norm(holeAt(zb));
+    if (A.length !== B.length) {
+      const key = (h) => (h[0] + h[1]) / 2;
+      const all = A.length > B.length ? A : B, few = A.length > B.length ? B : A;
+      const fill = all.map((h) => few.find((q) => Math.abs(key(q) - key(h)) < 6) || [key(h), key(h)]);
+      if (A.length > B.length) B = fill; else A = fill;
     }
+    if (!A.length) { quad(x0, x1, za, x0, x1, zb); continue; }
+    let pa = x0, pb = x0;
+    A.forEach((ha, i) => { const hb = B[i]; quad(pa, ha[0], za, pb, hb[0], zb); pa = ha[1]; pb = hb[1]; });
+    quad(pa, x1, za, pb, x1, zb);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -31,6 +37,15 @@ function riverHoleAt(z) {
   if (z < -37.5 || z > 30.2) return null;
   const cx = riverCenterX(z), hw = riverHalfWidth(z);
   return [cx - hw, cx + hw];
+}
+// 땅 구멍: 강 + 연못 (world/water-edge.js)
+function townHoleAt(z) {
+  const out = [];
+  const r = riverHoleAt(z); if (r) out.push(r);
+  const ph = typeof pondHalfAt === 'function' ? pondHalfAt(z) : 0;
+  if (ph > 0.02) out.push([POND.x - ph, POND.x + ph]);
+  out.sort((a, b) => a[0] - b[0]);
+  return out;
 }
 
 // [하구] 해변을 지나는 강: 세로 흙벽 대신 양쪽이 완만하게 물속으로 내려가는 모래 둑.
@@ -80,7 +95,7 @@ function buildWorld() {
 
   // 1. Expanded 5x5 Acre Grassy Village Ground (78x64 bounded by N/W/E cliffs & S beach)
   // [지형] 강 자리를 뚫은 땅 (강은 RIVER_Y 높이로 낮게 흐름)
-  const groundGeo = buildCarvedPlane(-39, 39, -39.5, 24.5, 0, 1.0, riverHoleAt, (x, z) => [(x + 39) / 78, (24.5 - z) / 64]);
+  const groundGeo = buildCarvedPlane(-39, 39, -39.5, 24.5, 0, 0.25, townHoleAt, (x, z) => [(x + 39) / 78, (24.5 - z) / 64]);
   grassMatRef = applyCurveShader(new THREE.MeshLambertMaterial({ map: grassTex }));
   const ground = new THREE.Mesh(groundGeo, grassMatRef);
   ground.receiveShadow = true;
@@ -259,7 +274,8 @@ function buildWorld() {
     const riverWallMat = forestSurface('bluff',0xd8c4a8,'river-turf',0xfff1dd);riverWallMat.side=THREE.DoubleSide;
     const walls = new THREE.Mesh(g2, riverWallMat);
     walls.receiveShadow = true;
-    scene.add(walls);
+    // 예전 흙벽은 world/water-edge.js의 층진 물가 벽으로 바뀜
+    void walls;
     // 물가 흙 띠: 벽 위쪽 가장자리를 따라 얇은 흙색 테두리
     const lipPos = [];
     for (let i = 0; i < riverSegs; i++) {
@@ -278,7 +294,7 @@ function buildWorld() {
     const trim=forestSurface('powder',0xd7def3,'meadow',0x9acb65);trim.side=THREE.DoubleSide;
     const lip = new THREE.Mesh(lipGeo, trim);
     lip.receiveShadow = true;
-    scene.add(lip);
+    void lip;
   }
 
   const riverGeo = new THREE.BufferGeometry();
@@ -286,6 +302,7 @@ function buildWorld() {
   riverGeo.setIndex(rIdx);
   riverGeo.computeVertexNormals();
   scene.add(new THREE.Mesh(riverGeo, waterMat));
+  buildRiverEdges(); // 층진 흙벽 · 잔디 술 · 물거품 (world/water-edge.js)
 
   // Waterfall at north river mouth + frothy splash rocks
   // [맵 다듬기] 폭포: 흐르는 텍스처 + 절벽 위 물길 + 바닥 물보라
@@ -331,13 +348,14 @@ function buildWorld() {
   // 8. Holding Pond + Lily Pads, Stepping Stones & Reeds
   const pond = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 24), waterMat);
   pond.scale.set(POND.rx, 1, POND.rz);
-  pond.position.set(POND.x, 0.024, POND.z);
+  pond.position.set(POND.x, POND_Y, POND.z);
   scene.add(pond);
+  buildPondEdge(); // 땅을 파낸 연못 가장자리 (world/water-edge.js)
   const pondRim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 26), bankMat);
   pondRim.rotation.x = Math.PI / 2;
   pondRim.scale.set(POND.rx + 0.12, POND.rz + 0.12, 1);
   pondRim.position.set(POND.x, 0.04, POND.z);
-  scene.add(pondRim);
+  void pondRim; // 둥근 테두리 대신 물가 벽
   buildRock(POND.x - 4.3, POND.z - 2.0, 0.72);
   buildRock(POND.x + 4.3, POND.z + 1.8, 0.58);
   buildReeds(POND.x - 3.8, POND.z + 2.2);

@@ -53,10 +53,11 @@ function buildReeds(x, z) {
 }
 
 function buildLilyPad(x, z, r) {
+  const wy = typeof POND_Y !== 'undefined' && Math.hypot((x - POND.x) / POND.rx, (z - POND.z) / POND.rz) < 1 ? POND_Y + 0.03 - 0.07 : 0; // 낮아진 연못 수면에 맞춤
   const pad = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.04, 10), makeMat(0x4ea848));
-  pad.position.set(x, 0.07, z);
+  pad.position.set(x, 0.07 + wy, z);
   const flower = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), makeMat(0xffa6c9));
-  flower.position.set(x + 0.08, 0.13, z);
+  flower.position.set(x + 0.08, 0.13 + wy, z);
   scene.add(pad, flower);
 }
 

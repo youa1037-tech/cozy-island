@@ -6,6 +6,7 @@
   "world/map-layout.js",
   "world/textures.js",
   "world/cliffs.js",
+  "world/water-edge.js",
   "world/landscape.js",
   "render/renderer.js",
   "world/build-world.js",
