@@ -17527,8 +17527,8 @@ const RUN_SPEED = 1.75; // 달리기 속도 배수 (Shift)
 let touchRun = false;   // 터치 패드 '달리기' 버튼 (누를 때마다 켜고 끔)
 // 달리는 중인가: 혼자/온라인은 아무 Shift, 한 화면 2인은 1P = 왼쪽 Shift · 2P = 오른쪽 Shift
 function wantsRun(p) {
-  if (isOnline()) return p.id === LOCAL_PID && (keys['shiftleft'] || keys['shiftright'] || touchRun || (typeof joyRun === 'function' && joyRun()));
-  if (p.id === 1) return (state.coop ? keys['shiftleft'] : (keys['shiftleft'] || keys['shiftright'])) || touchRun || (typeof joyRun === 'function' && joyRun());
+  if (isOnline()) return p.id === LOCAL_PID && (keys['shiftleft'] || keys['shiftright'] || touchRun); // 스틱을 끝까지 밀어도 뛰지 않음 — 뛰기는 🏃 버튼으로만
+  if (p.id === 1) return (state.coop ? keys['shiftleft'] : (keys['shiftleft'] || keys['shiftright'])) || touchRun;
   return state.coop && !!keys['shiftright'];
 }
 
