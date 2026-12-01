@@ -38,6 +38,7 @@
   "world/weather.js",
   "ui/pocket-shop-ui.js",
   "ui/touch-joy.js",
+  "ui/style-picker.js",
   "ui/settings.js",
   "ui/minimap.js",
   "core/input.js",

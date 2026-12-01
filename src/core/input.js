@@ -139,17 +139,11 @@ function bindControls() {
   document.getElementById('mail-modal').addEventListener('click', (e) => { if (e.target.id === 'mail-modal') closeMailModal(); });
   document.getElementById('btn-wall-style').addEventListener('click', () => {
     if (!state.insideHouse) return;
-    const h = state.houses[state.insideHouse];
-    h.wallIdx = (h.wallIdx + 1) % WALL_STYLES.length;
-    renderHouseInteriorFurniture(state.insideHouse);
-    SFX.ui(); saveGame();
+    openStylePicker('wall'); // 목록에서 고르기 (ui/style-picker.js)
   });
   document.getElementById('btn-floor-style').addEventListener('click', () => {
     if (!state.insideHouse) return;
-    const h = state.houses[state.insideHouse];
-    h.floorIdx = (h.floorIdx + 1) % FLOOR_STYLES.length;
-    renderHouseInteriorFurniture(state.insideHouse);
-    SFX.ui(); saveGame();
+    openStylePicker('floor'); // 목록에서 고르기 (ui/style-picker.js)
   });
   document.getElementById('btn-roof-style').addEventListener('click', () => {
     if (!state.insideHouse) return;

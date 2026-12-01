@@ -52,15 +52,17 @@ function perfTick(dt) {
     cand.sort((a, b) => a.d - b.d);
     PERF.pick = cand.slice(0, PERF.pool.length);
   }
-  if (state.insideHouse) { if (PERF.cullT <= 0) { PERF.cullT = 0.5; perfCull(me); } return; } // 집 안에선 실내 조명이 씀
+  if (state.insideHouse) { if (PERF.cullT <= 0) { PERF.cullT = 0.5; perfCull(perfFocus(me)); } return; } // 집 안에선 실내 조명이 씀
   PERF.pool.forEach((P, i) => {
     const c = PERF.pick && PERF.pick[i];
     if (!c) { P.intensity = 0; return; }
     const L = c.v.L;
     P.position.set(c.x, c.y, c.z); P.color.copy(L.color); P.intensity = L.intensity; P.distance = L.distance; P.decay = L.decay;
   });
-  if (PERF.cullT <= 0) { PERF.cullT = 0.5; perfCull(me); }
+  if (PERF.cullT <= 0) { PERF.cullT = 0.5; perfCull(perfFocus(me)); }
 }
+// 숨기기 기준점: 카메라가 보는 곳 (집 안·박물관에선 그 방, 아니면 플레이어)
+function perfFocus(me) { const v = camTargetUniform.value; return isFinite(v.x) && (v.x || v.z) ? { x: v.x, z: v.z } : me; }
 function perfCull(me) {
   const lim = PERF.CULL * PERF.CULL;
   const list = scene.children.slice();
