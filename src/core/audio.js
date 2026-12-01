@@ -7,7 +7,7 @@ const SFX = (() => {
   let ctx = null;
   let muted = false;
   // 볼륨: 효과음·음악(턴테이블)을 따로 (ui/settings.js에서 조절)
-  let master = null, musicBus = null, sfxVol = 1, musicVol = 1;
+  let master = null, musicBus = null, ambBus = null, sfxVol = 1, musicVol = 1, ambVol = 0.8;
   function sfxOut(c) { if (!master) { master = c.createGain(); master.gain.value = sfxVol; master.connect(c.destination); } return master; }
   function ensure() {
     if (muted) return null;
@@ -36,8 +36,9 @@ const SFX = (() => {
     isMuted() { return muted; },
     audioCtx() { return ensure(); },
     musicOut() { const c = ensure(); if (!c) return null; if (!musicBus) { musicBus = c.createGain(); musicBus.gain.value = musicVol; musicBus.connect(c.destination); } return musicBus; },
-    setVolume(kind, v) { v = Math.max(0, Math.min(1, +v || 0)); if (kind === 'music') { musicVol = v; if (musicBus) musicBus.gain.value = v; } else { sfxVol = v; if (master) master.gain.value = v; } },
-    getVolume(kind) { return kind === 'music' ? musicVol : sfxVol; }, // 턴테이블 음악용 (systems/yard-deco.js)
+    ambOut() { const c = ensure(); if (!c) return null; if (!ambBus) { ambBus = c.createGain(); ambBus.gain.value = ambVol; ambBus.connect(c.destination); } return ambBus; }, // 섬 소리 (core/ambience.js)
+    setVolume(kind, v) { v = Math.max(0, Math.min(1, +v || 0)); if (kind === 'amb') { ambVol = v; if (ambBus) ambBus.gain.value = v; return; } if (kind === 'music') { musicVol = v; if (musicBus) musicBus.gain.value = v; } else { sfxVol = v; if (master) master.gain.value = v; } },
+    getVolume(kind) { return kind === 'music' ? musicVol : kind === 'amb' ? ambVol : sfxVol; }, // 턴테이블 음악용 (systems/yard-deco.js)
     step() { tone(160 + Math.random() * 35, 0.045, 'triangle', 0.04, 95); },
     till() { tone(180, 0.09, 'square', 0.07, 85); },
     plant() { tone(440, 0.08, 'sine', 0.1, 660); },

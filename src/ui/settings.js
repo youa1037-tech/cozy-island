@@ -46,6 +46,7 @@ function renderSettings() {
   sec('🔊 소리');
   row('효과음', slider('sfx'));
   row('음악', slider('music'));
+  row('자연 소리', slider('amb')); // 물·장작·새·풀벌레 (core/ambience.js)
   row('전체 소리', btn(SFX.isMuted() ? '🔇 꺼짐' : '🔊 켜짐', () => pressMoved('btn-sound'), !SFX.isMuted()));
 
   sec('🖼️ 화면');
@@ -90,6 +91,7 @@ function bindSettingsUI() {
   const st = loadSettings();
   if (typeof st.sfx === 'number') SFX.setVolume('sfx', st.sfx);
   if (typeof st.music === 'number') SFX.setVolume('music', st.music);
+  if (typeof st.amb === 'number') SFX.setVolume('amb', st.amb);
   document.getElementById('btn-settings').addEventListener('click', openSettingsModal);
   document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
 }

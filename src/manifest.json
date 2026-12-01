@@ -1,5 +1,6 @@
 [
   "core/audio.js",
+  "core/ambience.js",
   "data/catalog-state.js",
   "actors/player-data.js",
   "actors/model-loader.js",
