@@ -11779,6 +11779,46 @@ function showToast(msg) {
 }
 
 
+// ---- src/actors/char-pick.js ----
+// ============================================================================
+// [내 캐릭터 고르기] 혼자 할 때 1P가 2P 모델(느와르)로도 놀 수 있게
+//  - 설정 '🧑 내 캐릭터'에서 고름 → 이 기기에 기억 (cozy-p1-model)
+//  - 혼자일 때만 1P·2P 몸(모델·리그)만 바꿔 끼움 (주머니·자리·저장은 그대로)
+//  - 둘이 하기·온라인이 되면 원래 몸으로 돌아감 (서로 같은 모델이 되지 않게)
+// ============================================================================
+const CHARPICK = { pref: 'chestnut', on: false };
+try { const v = localStorage.getItem('cozy-p1-model'); if (v === 'noir' || v === 'chestnut') CHARPICK.pref = v; } catch (e) {}
+function setP1Model(kind) {
+  CHARPICK.pref = kind === 'noir' ? 'noir' : 'chestnut';
+  try { localStorage.setItem('cozy-p1-model', CHARPICK.pref); } catch (e) {}
+  tickCharPick();
+}
+// 몸만 바꿔 끼우기 (systems/cloud-save.js swapSeatBodies에서 주머니 바꾸기만 뺌)
+function swapModelsOnly() {
+  const a = players[0], b = players[1];
+  if (!a || !b) return;
+  const ra = a.group.children[0], rb = b.group.children[0];
+  a.group.remove(ra); b.group.remove(rb);
+  a.group.add(rb); b.group.add(ra);
+  a.group.children.unshift(a.group.children.pop());
+  b.group.children.unshift(b.group.children.pop());
+  [a.pivots, b.pivots] = [b.pivots, a.pivots];
+  [a.actorRig, b.actorRig] = [b.actorRig, a.actorRig];
+  [a.ringMesh, b.ringMesh] = [b.ringMesh, a.ringMesh];
+  CHARPICK.on = !CHARPICK.on;
+  if (typeof WEARS !== 'undefined') { // 옷·머리 위 물건 다시 달기
+    Object.values(WEARS.anchors).forEach((A) => { if (A && A.group && A.group.parent) A.group.parent.remove(A.group); if (A && A.body && A.body.parent) A.body.parent.remove(A.body); });
+    WEARS.sig = {}; WEARS.anchors = {};
+  }
+}
+function tickCharPick() {
+  if (!players || !players[0] || !players[1] || !players[0].actorRig || !players[1].actorRig) return;
+  const solo = !state.coop && !(typeof isOnline === 'function' && isOnline());
+  const natural = CHARPICK.on ? players[1].actorRig.kind : players[0].actorRig.kind; // 바꾸기 전 1P 몸
+  const want = solo && CHARPICK.pref !== natural;
+  if (want !== CHARPICK.on) swapModelsOnly();
+}
+
 // ---- src/systems/museum.js ----
 // ============================================================================
 // 10. INTERACTION LOGIC (INCLUDING PICKING UP 3D DROPPED LEAF ITEMS)
@@ -17323,6 +17363,9 @@ function renderSettings() {
   row('책상에 앉으면', btn(DESK.cam ? '🎥 책상 시점' : '그대로', () => { toggleDeskCam(); setTimeout(renderSettings, 30); }, DESK.cam));
   row('바닥에 둔 가구', btn(state.leafFurnitureMode ? '🍃 나뭇잎' : '🪑 가구 아이콘', () => pressMoved('btn-leaf-mode'), false));
 
+  sec('🧑 내 캐릭터');
+  row('혼자 할 때', seg([['chestnut', '🐱 1P'], ['noir', '🖤 느와르']], CHARPICK.pref, (v) => { setP1Model(v); SFX.ui(); }));
+
   sec('🎮 조작');
   const touchOn = document.getElementById('touch-controls').classList.contains('show');
   row('터치 패드', btn(touchOn ? '켜짐' : '꺼짐', () => pressMoved('btn-touch'), touchOn));
@@ -18012,7 +18055,7 @@ function tick(now) {
   tickTouchUI();
   tickWaterEdge(dt, elapsed); // 물거품 일렁임 (world/water-edge.js) // 모바일 버튼 (ui/touch-joy.js) // 실내 조명 가구 빛 웅덩이 (render/indoor-light.js) // 켜 두면 낮 → 노을 → 밤 (systems/day-clock.js) // 행사 달력 (systems/events.js) // 실내 소품 움직임·불빛 (systems/interior-deco.js) // 함께 있는 순간 (systems/together.js) // 카탈로그 세트 · 민들레 · 폭죽 (systems/toys.js)
   tickCooking(dt); // 먹기 효과 칩 (systems/cooking.js)
-  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); tickDuoFurniture(dt, elapsed); tickDecor(); tickAmbience(dt); tickFlowers(dt, elapsed); tickEcoRespawn(dt); tickTutorial(); // 물고기 빈자리 채우기·조개 (systems/eco-respawn.js) // 섬 소리 (core/ambience.js) // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
+  tickDuo(dt); tickLean(); tickPranks(dt, elapsed); tickWear(dt, elapsed); tickPaths(dt); tickPatterns(); tickFocusLog(dt); tickSharedSync(dt); tickDuoFurniture(dt, elapsed); tickDecor(); tickAmbience(dt); tickFlowers(dt, elapsed); tickEcoRespawn(dt); tickTutorial(); tickCharPick(); // 혼자 할 때 1P 모델 (actors/char-pick.js) // 물고기 빈자리 채우기·조개 (systems/eco-respawn.js) // 섬 소리 (core/ambience.js) // 장난 · 옷 (systems/pranks.js · wear.js) // 술래잡기 · 기대기 (systems/duo-play.js)
   tickCastCharge(); // 낚싯대 힘 모으기 게이지 (systems/fishing.js)
   tickBaitHomes(); // 떡밥 효과 끝나면 물고기가 원래 자리로 (systems/fishing.js)
   tickBugs(dt, elapsed); // 숲길 곤충 (systems/bugs.js)
