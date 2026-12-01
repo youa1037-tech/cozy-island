@@ -299,7 +299,7 @@ function netOnMessage(t, p) {
 function netPosePayload(both) {
   const pack = (pl) => ({ x: +pl.x.toFixed(3), z: +pl.z.toFixed(3), r: +pl.rotY.toFixed(3), mv: pl.wasMoving ? 1 : 0, rn: pl.running ? 1 : 0 });
   const me = players[LOCAL_PID - 1];
-  const sel = { tool: state.pdata[LOCAL_PID].tool, s: state.pdata[LOCAL_PID].selectedSeed, fe: state.pdata[LOCAL_PID].selectedFert, sp: state.pdata[LOCAL_PID].selectedSapling, f: state.pdata[LOCAL_PID].selectedFurniture, rot: state.pdata[LOCAL_PID].decorRotation };
+  const sel = { tool: state.pdata[LOCAL_PID].tool, s: state.pdata[LOCAL_PID].selectedSeed, fe: state.pdata[LOCAL_PID].selectedFert, sp: state.pdata[LOCAL_PID].selectedSapling, f: state.pdata[LOCAL_PID].selectedFurniture, rot: state.pdata[LOCAL_PID].decorRotation, fl: state.pdata[LOCAL_PID].selectedFlower };
   const out = { pid: LOCAL_PID, w: whereKey(), me: pack(me), in: NET.localInput || [0, 0], sel, sit: sitPayload(me), fs: focusPosePayload() };
   if (both && isHost()) out.p2 = pack(players[1]);
   return out;
@@ -309,7 +309,7 @@ function netOnPose(p) {
   const pl = players[other - 1];
   if (!pl) return;
   const sd = state.pdata[other];
-  sd.tool = p.sel.tool; sd.selectedSeed = p.sel.s; if (p.sel.fe) sd.selectedFert = p.sel.fe; if (p.sel.sp) sd.selectedSapling = p.sel.sp; sd.selectedFurniture = p.sel.f; sd.decorRotation = p.sel.rot;
+  sd.tool = p.sel.tool; sd.selectedSeed = p.sel.s; if (p.sel.fe) sd.selectedFert = p.sel.fe; if (p.sel.sp) sd.selectedSapling = p.sel.sp; sd.selectedFurniture = p.sel.f; sd.decorRotation = p.sel.rot; if (p.sel.fl !== undefined) sd.selectedFlower = p.sel.fl;
   if (p.fs) focusOnPose(p.fs); // 집중 상태·함께 집중·리액션 (systems/focus.js)
   if (p.w !== whereKey()) return; // 건물 드나드는 중엔 무시
   pl.netTarget = p.me;

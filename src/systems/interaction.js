@@ -72,6 +72,7 @@ function getContextPrompt(p) {
   const tx = p.x + fx * 1.65, tz = p.z + fz * 1.65;
   const gx = Math.round(tx / TILE_SIZE), gz = Math.round(tz / TILE_SIZE);
   const plot = state.plots.get(`${gx},${gz}`);
+  { const fp = flowerPrompt(p); if (fp) return fp; } // 꽃 심기·물·꺾기 (systems/flowers.js)
 
   if (isRipe(plot)) return `${CROPS[plot.cropId].name} 수확하기`;
   if (plot && plot.dead) return '시든 작물 치우기';
@@ -228,6 +229,7 @@ function performAction(p) {
   const gx = Math.round(tx / TILE_SIZE), gz = Math.round(tz / TILE_SIZE);
   const key = `${gx},${gz}`;
   const plot = state.plots.get(key);
+  if (flowerTry(p)) return; // 꽃 심기·물·비료·꺾기·파내기 (systems/flowers.js)
 
   // 6. Harvest Ready Crop
   if (isRipe(plot)) { harvestPlot(p, plot); return; }
@@ -310,6 +312,7 @@ function advanceDay() {
   state.timeIndex = 0;
   const rainy = weatherOf(state.day) === 'rain';
   const farm = farmNewDay(rainy);
+  flowerNewDay(rainy); // 꽃 교배·자라기 (systems/flowers.js)
   const grownCount = farm.grown;
   refreshMachineMarks();
   spawnFossilSpots();

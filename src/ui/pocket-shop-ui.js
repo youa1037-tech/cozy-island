@@ -57,7 +57,7 @@ function getBagEntries() {
     const q = /_q(\d)$/.exec(it.id);
     const F = FERTILIZERS[it.id];
     const SP = SAPLINGS[it.id];
-    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : /^dish_/.test(it.id) ? dishDesc(it.id) : it.id === BAIT_ITEM.id ? BAIT_ITEM.desc : it.id === PIT_SEED.id ? PIT_SEED.desc : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
+    list.push({ key: 'harv:' + it.id, category: 'harvest', itemId: it.id, name: it.name, icon: it.icon, count: it.count, itemObj: it, desc: F ? F.desc : SP ? SP.desc : /^dish_/.test(it.id) ? dishDesc(it.id) : it.id === BAIT_ITEM.id ? BAIT_ITEM.desc : it.id === PIT_SEED.id ? PIT_SEED.desc : flowerIsItem(it.id) ? (flowerParseItem(it.id).seed ? '심으면 이틀 뒤에 펴요' : '다시 심으면 바로 펴요 · ' + it.price + '벨') : `개당 ${it.price}벨`, badge: q ? QUALITY[+q[1]].badge : SP ? '🌱' : '' });
   });
   return list.slice(0, POCKET_SLOTS);
 }
@@ -67,6 +67,7 @@ function isEquipped(e) {
   if (e.category === 'seed') return state.tool === 'seed' && state.selectedSeed === e.itemId;
   if (FERTILIZERS[e.itemId]) return state.tool === 'fert' && state.selectedFert === e.itemId;
   if (e.itemId === PIT_SEED.id) return state.tool === 'pit';
+  if (flowerIsItem(e.itemId)) return state.tool === 'flower' && state.selectedFlower === e.itemId;
   if (SAPLINGS[e.itemId]) return state.tool === 'sapling' && state.selectedSapling === e.itemId;
   if (e.category === 'furniture') return state.tool === 'decor' && state.selectedFurniture === e.itemId;
   return false;
@@ -141,6 +142,9 @@ function pocketActions(e) {
       if (isEquipped(e)) selectTool('none'); else { state.selectedSapling = e.itemId; selectTool('sapling'); }
       closeBagModal();
     } });
+    acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
+  } else if (flowerIsItem(e.itemId)) { // 꽃·꽃씨 (systems/flowers.js)
+    acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (심기)', run: () => { if (isEquipped(e)) selectTool('none'); else { state.selectedFlower = e.itemId; selectTool('flower'); } closeBagModal(); } });
     acts.push({ label: '1개 내려놓기', run: () => dropPocketItem(e) });
   } else if (e.itemId === PIT_SEED.id) { // 함정 씨앗 (systems/pranks.js)
     acts.push({ label: isEquipped(e) ? '집어넣기' : '손에 들기 (함정 심기)', run: () => { selectTool(isEquipped(e) ? 'none' : 'pit'); closeBagModal(); } });
@@ -379,6 +383,9 @@ function renderHoldingPill(ico, nm) {
   else if (state.tool === 'seed') {
     const c = CROPS[state.selectedSeed];
     icon = c.icon; name = c.name + ' 씨앗'; sub = `×${state.inventory.seeds[c.id] || 0}`;
+  } else if (state.tool === 'flower' && flowerIsItem(state.selectedFlower)) {
+    const it = state.inventory.harvest[state.selectedFlower];
+    icon = flowerItemIcon(state.selectedFlower); name = it ? it.name : '꽃'; sub = `×${it ? it.count : 0}`;
   } else if (state.tool === 'pit') {
     const it = state.inventory.harvest[PIT_SEED.id];
     icon = PIT_SEED.icon; name = PIT_SEED.name; sub = `×${it ? it.count : 0}`;
@@ -409,6 +416,7 @@ function selectTool(tool) {
     const has = (id) => state.inventory.harvest[id] && state.inventory.harvest[id].count > 0;
     if (!has(state.selectedFert)) { const any = Object.keys(FERTILIZERS).find(has); if (!any) { showToast('비료가 없어요. 상점에서 사 오세요!'); return; } state.selectedFert = any; }
   }
+  if (tool === 'flower' && !(state.inventory.harvest[state.selectedFlower] && state.inventory.harvest[state.selectedFlower].count > 0)) { const any = Object.keys(state.inventory.harvest).find((id) => flowerIsItem(id) && state.inventory.harvest[id].count > 0); if (!any) { showToast('🌸 심을 꽃이나 꽃씨가 없어요. 상점에서 사 와요!'); return; } state.selectedFlower = any; }
   if (tool === 'pit' && !(state.inventory.harvest[PIT_SEED.id] && state.inventory.harvest[PIT_SEED.id].count > 0)) { showToast('🕳️ 함정 씨앗이 없어요. 상점에서 사 와요!'); return; }
   if (tool === 'sapling') {
     const has = (id) => state.inventory.harvest[id] && state.inventory.harvest[id].count > 0;
@@ -446,6 +454,7 @@ function shopBuy(kind, id) {
     showToast('🫧 비눗방울 막대가 생겼어요! 가방 도구 칸에서 들어요');
     return;
   }
+  if (kind === 'fseed') { shopBuyFlowerSeed(id); return; } // 꽃씨 (systems/flowers.js)
   if (kind === 'pitseed') { // 함정 씨앗 (systems/pranks.js)
     if (state.bells < PIT_SEED.price) { showToast('벨이 부족해요!'); return; }
     state.bells -= PIT_SEED.price;
@@ -605,6 +614,7 @@ function renderShop() {
       row.querySelector('button').addEventListener('click', () => shopBuy('sapling', S.id));
       body.appendChild(row);
     });
+    renderFlowerSeedShop(body); // 꽃씨 (systems/flowers.js)
   } else if (state.shopTab === 'ing') {
     renderIngShop(body); // 요리 기본 재료 (systems/cooking.js)
   } else if (state.shopTab === 'furniture') {

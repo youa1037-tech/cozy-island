@@ -404,6 +404,7 @@ function openDexModal() {
   const got = FISH_LIST.filter((s) => state.fishDex[s.id] && state.fishDex[s.id].n > 0).length;
   body.innerHTML = '';
   dexTabsBar(body, openDexModal); // 물고기 · 곤충 탭 (systems/bugs.js)
+  if (dexTab === 'flower') { renderFlowerDex(body); document.getElementById('dex-modal').classList.add('show'); return; } // 꽃 (systems/flowers.js)
   if (dexTab === 'bug' || dexTab === 'furn' || dexTab === 'cook') { if (dexTab === 'bug') renderBugDex(body); else if (dexTab === 'cook') renderCookDex(body); else renderCatalogDex(body); document.getElementById('dex-modal').classList.add('show'); return; }
   const head = document.createElement('div');
   head.className = 'dex-head';
