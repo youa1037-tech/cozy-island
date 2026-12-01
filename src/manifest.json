@@ -75,6 +75,7 @@
   "systems/focus-log.js",
   "systems/shared-sync.js",
   "systems/duo-furniture.js",
+  "systems/decor-place.js",
   "online/net.js",
   "core/bootstrap.js"
 ]

@@ -102,6 +102,7 @@ function applySaveData(data) {
         inv2.seeds = Object.assign(inv2.seeds, data.p2.inventory.seeds || {});
         inv2.furniture = Object.assign(inv2.furniture, data.p2.inventory.furniture || {});
         inv2.harvest = data.p2.inventory.harvest || {};
+        { const c = data.p2.inventory.carry; if (c && FURNITURE_CATALOG[c.type]) inv2.furniture[c.type] = (inv2.furniture[c.type] || 0) + 1; inv2.carry = null; } // 들고 있던 가구는 가방으로
       }
     }
     if (data.bond && typeof data.bond.points === 'number') state.bond = Object.assign(state.bond, data.bond);
@@ -115,6 +116,7 @@ function applySaveData(data) {
       inv1.seeds = Object.assign(inv1.seeds, data.inventory.seeds || {});
       inv1.furniture = Object.assign(inv1.furniture, data.inventory.furniture || {});
       inv1.harvest = data.inventory.harvest || {};
+      { const c = data.inventory.carry; if (c && FURNITURE_CATALOG[c.type]) inv1.furniture[c.type] = (inv1.furniture[c.type] || 0) + 1; inv1.carry = null; } // 들고 있던 가구는 가방으로
     }
     if (Array.isArray(data.plots)) {
       state.plots.forEach((pl) => scene.remove(pl.group));

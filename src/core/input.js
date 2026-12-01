@@ -68,7 +68,6 @@ function bindControls() {
     if (k === 'r') {
       state.decorRotation = (state.decorRotation + Math.PI / 2) % (Math.PI * 2);
       SFX.ui();
-      showToast('🔄 가구 방향을 90° 회전했습니다.');
     }
     if ((k === 'e' || k === ' ' || (k === 'enter' && isOnline())) && players[LP - 1]) { if (e.repeat) return; if (castHoldStart(players[LP - 1])) return; performAction(players[LP - 1]); } // 낚싯대: 꾹 눌러 멀리 (systems/fishing.js)
     if (k === 'enter' && state.coop && players[1] && !isOnline()) { if (e.repeat) return; if (castHoldStart(players[1])) return; performAction(players[1]); }

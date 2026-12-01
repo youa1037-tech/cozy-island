@@ -26,7 +26,8 @@ const TOOL_ITEMS = [
   { id: 'water', name: '물뿌리개', icon: '💧', desc: '작물에 물을 줘요' },
   { id: 'fish', name: '낚싯대', icon: '🎣', desc: '강·연못·바다에서 낚시' },
   { id: 'axe', name: '도끼', icon: '🪓', desc: '나무를 3번 찍으면 쓰러져요. 그루터기도 치워요' },
-  { id: 'net', name: '잠자리채', icon: '🥍', desc: '휘둘러서 친구를 퐁! 밤엔 반딧불이도 잡아요 (7)' }
+  { id: 'net', name: '잠자리채', icon: '🥍', desc: '휘둘러서 친구를 퐁! 밤엔 반딧불이도 잡아요 (7)' },
+  { id: 'decor', name: '꾸미기', icon: '🪑', desc: '놓인 가구 앞에서 누르면 들어서 옮기고, 꾹 누르면 가방에 넣어요 (5)' }
 ];
 const pocketUI = { mode: 'normal', cursor: 0, menuOpen: false, menuIdx: 0, picked: new Set() };
 

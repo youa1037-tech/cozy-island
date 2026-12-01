@@ -49,15 +49,7 @@ function getContextPrompt(p) {
     const half = getHouseRoomSize(state.houses[state.insideHouse]) / 2;
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) return '마을로 나가기';
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) return '침대에서 휴식 (다음 날)';
-    if (state.tool === 'decor') {
-      const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
-      const lx = (p.x + fx * 1.6) - INTERIOR_ORIGIN.x;
-      const lz = (p.z + fz * 1.6) - INTERIOR_ORIGIN.z;
-      const hList = state.houses[state.insideHouse].furniture;
-      const nearIn = hList.find((f) => dist2D(lx, lz, f.x, f.z) < 1.25);
-      if (nearIn) return `${FURNITURE_CATALOG[nearIn.type].name} 가방에 회수`;
-      return `${FURNITURE_CATALOG[state.selectedFurniture].name} 실내 배치 (R 회전)`;
-    }
+    if (state.tool === 'decor') return decorPrompt(p); // 가구 놓기·옮기기 (systems/decor-place.js)
     return '주머니에서 가구를 꺼내 실내 꾸미기';
   }
   if (dist2D(p.x, p.z, LANDMARKS.house1P.doorX, LANDMARKS.house1P.doorZ) < 2.6) return '1P 집 들어가기 (집꾸미기)';
@@ -91,11 +83,7 @@ function getContextPrompt(p) {
     return waterLeft(p) > 0 ? `작물에 물 주기 (💧${waterLeft(p)}/${WATER_MAX})` : '💧 물뿌리개가 비었어요 (우물·물가에서 채우기)';
   }
   if (state.tool === 'fish') return getWaterZoneNearby(p.x, p.z, fx, fz) ? '🎣 던지기 · 꾹 누르면 멀리' : castTarget(p, 1) ? '🎣 꾹 눌러서 멀리 던지기' : '물가로 다가가세요';
-  if (state.tool === 'decor') {
-    const nearF = state.placedFurniture.find((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
-    if (nearF) return `${FURNITURE_CATALOG[nearF.type].name} 가방에 회수`;
-    return `${FURNITURE_CATALOG[state.selectedFurniture].name} 배치 (R 회전)`;
-  }
+  if (state.tool === 'decor') return decorPrompt(p);
   return '';
 }
 
@@ -169,47 +157,7 @@ function performAction(p) {
     const half = getHouseRoomSize(state.houses[state.insideHouse]) / 2;
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x, INTERIOR_ORIGIN.z + half - 0.85) < 1.75) { exitHouse(); return; }
     if (dist2D(p.x, p.z, INTERIOR_ORIGIN.x - (half - 1.7), INTERIOR_ORIGIN.z - (half - 1.9)) < 2.15) { showToast('침대에 자리가 없어요'); return; }
-    if (state.tool === 'decor') {
-      const fx = Math.sin(p.rotY), fz = Math.cos(p.rotY);
-      const lx = Math.round((p.x + fx * 1.6) - INTERIOR_ORIGIN.x);
-      const lz = Math.round((p.z + fz * 1.6) - INTERIOR_ORIGIN.z);
-      const h = state.houses[state.insideHouse];
-      const idx = h.furniture.findIndex((f) => dist2D(lx, lz, f.x, f.z) < 1.25);
-      if (idx >= 0 && (deskBlockRemove(h.furniture[idx], state.insideHouse) || yardBlockRemove(h.furniture[idx], state.insideHouse))) return;
-      if (idx >= 0) {
-        const removed = h.furniture.splice(idx, 1)[0];
-        if (removed.mesh) { scene.remove(removed.mesh); disposeGeometries(removed.mesh); }
-        state.inventory.furniture[removed.type] = (state.inventory.furniture[removed.type] || 0) + 1;
-        SFX.place();
-        showToast(`📦 ${FURNITURE_CATALOG[removed.type].name}을(를) 가방에 회수했습니다.`);
-        document.getElementById('hra-score').textContent = `⭐ ${computeInteriorScore(h)}점`;
-        renderSubBar(); saveGame(); return;
-      }
-      const fType = state.selectedFurniture;
-      if ((state.inventory.furniture[fType] || 0) <= 0) {
-        showToast('보유한 가구가 없습니다! 마을 상점에서 구매해 보세요.');
-        return;
-      }
-      const lim = Math.floor(half) - 1;
-      if (lx < -lim || lx > lim || lz < -lim || lz > lim - 1) {
-        showToast('벽이나 현관 매트 위에는 배치할 수 없습니다.');
-        return;
-      }
-      const mesh = buildFurnitureMesh(fType);
-      mesh.position.set(INTERIOR_ORIGIN.x + lx, 0, INTERIOR_ORIGIN.z + lz);
-      mesh.rotation.y = state.decorRotation;
-      scene.add(mesh);
-      const entry = { id: Date.now() + Math.random(), type: fType, x: lx, z: lz, rot: state.decorRotation, mesh };
-      h.furniture.push(entry);
-      state.indoorMeshes.push(mesh);
-      state.inventory.furniture[fType] -= 1;
-      p.swingTimer = 0.25;
-      SFX.place();
-      spawnBurst(INTERIOR_ORIGIN.x + lx, 0.5, INTERIOR_ORIGIN.z + lz, 0xfff0b5, 8);
-      showToast(`✨ ${FURNITURE_CATALOG[fType].name}을(를) 실내에 배치했습니다!`);
-      document.getElementById('hra-score').textContent = `⭐ ${computeInteriorScore(h)}점`;
-      renderSubBar(); saveGame(); return;
-    }
+    if (state.tool === 'decor' && decorAct(p)) return; // 가구 놓기·옮기기·가방에 (systems/decor-place.js)
     showToast('실내에서는 주머니에서 가구를 꺼내 배치하거나 침대에서 쉴 수 있어요.');
     return;
   }
@@ -352,36 +300,7 @@ function performAction(p) {
     return;
   }
 
-  if (state.tool === 'decor') {
-    const idx = state.placedFurniture.findIndex((f) => dist2D(tx, tz, f.x, f.z) < 1.3);
-    if (idx >= 0 && state.placedFurniture[idx].proc) { showToast('안에 든 게 완성될 때까지 치울 수 없어요'); return; }
-    if (idx >= 0 && (deskBlockRemove(state.placedFurniture[idx], 'o') || yardBlockRemove(state.placedFurniture[idx], 'o'))) return;
-    if (idx >= 0) {
-      const removed = state.placedFurniture.splice(idx, 1)[0];
-      standFromFurniture(removed);
-      scene.remove(removed.mesh);
-      disposeGeometries(removed.mesh);
-      state.inventory.furniture[removed.type] = (state.inventory.furniture[removed.type] || 0) + 1;
-      SFX.pickup();
-      showToast(`🍃 ${FURNITURE_CATALOG[removed.type].name}을(를) 가방에 회수했습니다.`);
-      renderSubBar();
-      return;
-    }
-    const fType = state.selectedFurniture;
-    if ((state.inventory.furniture[fType] || 0) <= 0) { showToast('보유한 가구가 없습니다! 남서쪽 상점에서 구매해 보세요.'); return; }
-    const px = Math.round(tx), pz = Math.round(tz);
-    if (isWater(px, pz) || isBlocked(px, pz, 0.35)) { showToast('이 위치에는 가구를 배치할 수 없습니다.'); return; }
-    const mesh = buildFurnitureMesh(fType);
-    mesh.position.set(px, groundHeightAt(px, pz), pz);
-    mesh.rotation.y = state.decorRotation;
-    scene.add(mesh);
-    state.placedFurniture.push({ id: Date.now() + Math.random(), type: fType, x: px, z: pz, rot: state.decorRotation, mesh });
-    state.inventory.furniture[fType] -= 1;
-    p.swingTimer = 0.25; SFX.place();
-    spawnBurst(px, 0.5, pz, 0xfff0b5, 8);
-    showToast(`✨ ${FURNITURE_CATALOG[fType].name}을(를) 배치했습니다!`);
-    renderSubBar(); saveGame();
-  }
+  if (state.tool === 'decor') decorAct(p); // 가구 놓기·옮기기·가방에 (systems/decor-place.js)
 }
 
 function advanceDay() {
