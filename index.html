@@ -13101,12 +13101,7 @@ function buildInteriorRoom(size) {
   head.position.set(0, DOOR_H + 0.08, half - 0.02);
   interiorGroup.add(head);
 
-  const winFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.5, 0.12), trimMat);
-  winFrame.position.set(1.3, 2.55, -half + 0.2);
-  const winGlass = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 0.14), new THREE.MeshBasicMaterial({ color: 0xcbeeff }));
-  interiorWindowGlass = winGlass; // 시간대에 맞춰 창밖 색 (render/indoor-light.js)
-  winGlass.position.set(1.3, 2.55, -half + 0.22);
-  interiorGroup.add(winFrame, winGlass);
+  interiorWindowGlass = null; // 붙박이 창문은 없앰 — 창문은 가구로 (render/indoor-light.js는 null이면 건너뜀)
 
   // 침대는 이제 가구 (systems/beds.js) — 옮기거나 다른 침대로 바꿀 수 있음
   interiorBlanketMesh = null;
@@ -13131,6 +13126,7 @@ function renderHouseInteriorFurniture(houseKey) {
   const h = state.houses[houseKey];
   if (!h) return;
   if (typeof bedMigrate === 'function') bedMigrate(houseKey); // 예전 붙박이 침대 → 침대 가구 (systems/beds.js)
+  if (typeof wallSnapMigrate === 'function') wallSnapMigrate(houseKey); // 벽 쪽 가구를 벽에 딱 붙이기 (systems/decor-place.js)
   const roomSize = getHouseRoomSize(h);
   buildInteriorRoom(roomSize);
 
@@ -17876,7 +17872,9 @@ function bindControls() {
       return;
     }
     state.bells -= nextLvl.cost;
+    const followWalls = typeof wallSnapBeforeResize === 'function' ? wallSnapBeforeResize(state.insideHouse) : null;
     h.level = nextLvl.level;
+    if (followWalls) followWalls(); // 벽에 붙어 있던 가구는 새 벽으로 (systems/decor-place.js)
     renderHouseInteriorFurniture(state.insideHouse);
     updateHUD(); saveGame();
     SFX.harvest();
@@ -28672,7 +28670,7 @@ function sfxQuiet(n) { try { SFX[n](); } catch (e) {} }
 //  - 다른 도구로 바꾸면 들고 있던 가구는 원래 자리로
 //  - 실내·실외 같은 방식. 온라인: 판정은 방장, 미리보기는 각자 화면에서
 // ============================================================================
-const DECOR = { ghost: {}, bounce: {} };
+const DECOR = { ghost: {}, bounce: {}, box: {} };
 const DECOR_TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const decorKeyHint = (s) => (DECOR_TOUCH ? '' : s);
 
@@ -28700,6 +28698,101 @@ function decorFootPts(type, wx, wz, rot) {
   return pts;
 }
 
+// ---------------------------------------------------------------- 벽에 딱 붙이기 (실내)
+//  모형의 실제 크기(가구 모양 상자)를 재서, 벽 가까이(틈 1칸 미만) 놓으면 등이 벽에 닿게 밀어 붙임
+//  현관 벽은 문 양옆에서만 · 증축하면 벽에 붙어 있던 가구는 새 벽으로 따라감
+const WALL_IN = 0.2, WALL_GAP = 1.0, DOOR_CLEAR = 1.3;
+function decorBox(type) {
+  if (DECOR.box[type]) return DECOR.box[type];
+  let r = { x0: -0.35, x1: 0.35, z0: -0.35, z1: 0.35 };
+  try {
+    const g = buildFurnitureMesh(type);
+    g.updateMatrixWorld(true);
+    const b = new THREE.Box3(), t = new THREE.Box3();
+    g.traverse((o) => {
+      if (!o.isMesh || !o.geometry || o.visible === false) return;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      if (ms.every((m) => m && (m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.6)))) return; // 빛 번짐·그림자 원판 빼고
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      t.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld);
+      b.union(t);
+    });
+    disposeGeometries(g);
+    if (!b.isEmpty()) r = { x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z };
+  } catch (e) { /* 모양을 못 재면 기본 크기 */ }
+  DECOR.box[type] = r;
+  return r;
+}
+// 회전한 뒤 가구가 차지하는 범위 (가구 중심 기준)
+function decorExt(type, rot) {
+  const b = decorBox(type), c = Math.cos(rot || 0), s = Math.sin(rot || 0);
+  const e = { x0: 99, x1: -99, z0: 99, z1: -99 };
+  [[b.x0, b.z0], [b.x1, b.z0], [b.x0, b.z1], [b.x1, b.z1]].forEach(([x, z]) => {
+    const wx = c * x + s * z, wz = -s * x + c * z;
+    e.x0 = Math.min(e.x0, wx); e.x1 = Math.max(e.x1, wx); e.z0 = Math.min(e.z0, wz); e.z1 = Math.max(e.z1, wz);
+  });
+  return e;
+}
+const decorR2 = (v) => Math.round(v * 100) / 100;
+function decorSnap(where, type, lx, lz, rot) {
+  if (where === 'o' || !FURNITURE_CATALOG[type]) return { x: lx, z: lz };
+  const h = state.houses[where];
+  if (!h) return { x: lx, z: lz };
+  const W = getHouseRoomSize(h) / 2 - WALL_IN, e = decorExt(type, rot);
+  let x = lx, z = lz;
+  if (e.x1 - e.x0 < W * 2) {
+    if (lx + e.x0 < -W + WALL_GAP) x = -W - e.x0;
+    else if (lx + e.x1 > W - WALL_GAP) x = W - e.x1;
+  }
+  if (e.z1 - e.z0 < W * 2) {
+    if (lz + e.z0 < -W + WALL_GAP) z = -W - e.z0;
+    else if (lz + e.z1 > W - WALL_GAP && (x + e.x1 <= -DOOR_CLEAR || x + e.x0 >= DOOR_CLEAR)) z = W - e.z1; // 현관 벽: 문 옆만
+  }
+  return { x: decorR2(x), z: decorR2(z) };
+}
+// 가구 자리 옮기기 (어항·책상 소품 같은 내용도 함께)
+function decorMoveTo(where, f, x, z) {
+  if (f.x === x && f.z === z) return;
+  const data = decorTakeData(f, where);
+  f.x = x; f.z = z;
+  decorPutData(f, where, data);
+  if (f.mesh) f.mesh.position.set(INTERIOR_ORIGIN.x + x, f.mesh.position.y, INTERIOR_ORIGIN.z + z);
+}
+// 옛 저장: 벽 쪽에 놓여 있던 가구를 한 번 벽에 붙여 줌
+function wallSnapMigrate(houseKey) {
+  if (typeof isGuest === 'function' && isGuest()) return;
+  const h = state.houses[houseKey];
+  if (!h || h.wallSnap || !Array.isArray(h.furniture)) return;
+  h.wallSnap = 1;
+  h.furniture.forEach((f) => {
+    const s = decorSnap(houseKey, f.type, f.x, f.z, f.rot || 0);
+    if (s.x === f.x && s.z === f.z) return;
+    const ox = f.x, oz = f.z;
+    f.x = s.x; f.z = s.z;
+    const bad = decorWhyNot(houseKey, f.type, s.x, s.z, f.rot || 0, f);
+    f.x = ox; f.z = oz;
+    if (!bad) decorMoveTo(houseKey, f, s.x, s.z);
+  });
+}
+// 증축: 벽에 붙어 있던 가구는 넓어진 벽으로 따라감 (level을 바꾸기 전에 부름 → 바꾼 뒤 실행할 함수를 돌려줌)
+function wallSnapBeforeResize(houseKey) {
+  const h = state.houses[houseKey];
+  if (!h || !Array.isArray(h.furniture)) return () => {};
+  const W0 = getHouseRoomSize(h) / 2 - WALL_IN, near = (a, b) => Math.abs(a - b) < 0.06;
+  const marks = h.furniture.map((f) => {
+    const e = decorExt(f.type, f.rot || 0);
+    return { f, l: near(f.x + e.x0, -W0), r: near(f.x + e.x1, W0), b: near(f.z + e.z0, -W0), fr: near(f.z + e.z1, W0) };
+  });
+  return () => {
+    const d = getHouseRoomSize(h) / 2 - WALL_IN - W0;
+    if (!d) return;
+    marks.forEach((m) => {
+      const x = m.l ? m.f.x - d : m.r ? m.f.x + d : m.f.x, z = m.b ? m.f.z - d : m.fr ? m.f.z + d : m.f.z;
+      decorMoveTo(houseKey, m.f, decorR2(x), decorR2(z));
+    });
+  };
+}
+
 // 여기에 놓을 수 있나? → '' 이면 가능, 아니면 이유
 function decorWhyNot(where, type, lx, lz, rot, ignore) {
   const O = decorOrigin(where), wx = O.x + lx, wz = O.z + lz;
@@ -28710,8 +28803,10 @@ function decorWhyNot(where, type, lx, lz, rot, ignore) {
     if (!pass && decorFootPts(type, wx, wz, rot).some(([x, z]) => isWater(x, z) || isBlocked(x, z, 0.02))) return '물이나 건물에 걸려요';
   } else {
     const h = state.houses[where];
-    const half = getHouseRoomSize(h) / 2, lim = Math.floor(half) - 1;
-    if (lx < -lim || lx > lim || lz < -lim || lz > lim - 1) return '벽이나 현관 매트엔 못 놓아요';
+    const half = getHouseRoomSize(h) / 2, lim = Math.floor(half) - 1, W = half - WALL_IN + 0.03, e = decorExt(type, rot);
+    if (lx + e.x0 < -W || lx + e.x1 > W || lz + e.z0 < -W || lz + e.z1 > W) return '벽에 걸려요';
+    const doorSide = lx + e.x1 <= -DOOR_CLEAR || lx + e.x0 >= DOOR_CLEAR;
+    if (!doorSide && lz > lim - 1 + 0.01) return '현관 앞엔 못 놓아요';
   }
   const me = { type, rot };
   for (const f of decorList(where)) {
@@ -28754,8 +28849,10 @@ function decorTarget(p) {
   }
   T.type = carry ? carry.type : state.selectedFurniture;
   T.rot = state.decorRotation || 0;
+  const sn = decorSnap(where, T.type, lx, lz, T.rot); // 벽 가까이면 벽에 딱 붙임
+  T.lx = sn.x; T.lz = sn.z; T.wx = O.x + sn.x; T.wz = O.z + sn.z;
   T.have = !!carry || (state.inventory.furniture[T.type] || 0) > 0;
-  T.why = !FURNITURE_CATALOG[T.type] ? '가구를 골라요' : !T.have ? '' : decorWhyNot(where, T.type, lx, lz, T.rot, null);
+  T.why = !FURNITURE_CATALOG[T.type] ? '가구를 골라요' : !T.have ? '' : decorWhyNot(where, T.type, T.lx, T.lz, T.rot, null);
   return T;
 }
 
