@@ -59,6 +59,7 @@
   "systems/interior-deco.js",
   "systems/furn-collide.js",
   "systems/cafe-deco.js",
+  "systems/home-deco.js",
   "systems/street-deco.js",
   "systems/xmas-deco.js",
   "systems/wa-deco.js",
