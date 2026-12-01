@@ -51,6 +51,7 @@ function createOrUpdatePlot(gx, gz, cropId, stage, watered, ex) {
 function buildFurnitureMesh(type) {
   if (FURNITURE_CATALOG[type] && FURNITURE_CATALOG[type].proc) return buildMachineMesh(type);
   { const dm = typeof deskBuildMesh === 'function' ? deskBuildMesh(type) : null; if (dm) return dm; }
+  { const fc = typeof focusCalBuildMesh === 'function' ? focusCalBuildMesh(type) : null; if (fc) return fc; } // 집중 달력 (systems/focus-log.js)
   { const pm = typeof patSignBuildMesh === 'function' ? patSignBuildMesh(type) : null; if (pm) return pm; } // 도안 간판 (systems/patterns.js)
   { const fm = typeof fenceBuildMesh === 'function' ? fenceBuildMesh(type) : null; if (fm) return fm; } // 이어지는 울타리 (world/paths.js)
   { const cm = typeof cookBuildMesh === 'function' ? cookBuildMesh(type) : null; if (cm) return cm; } // 원목 식탁 (systems/cooking.js)

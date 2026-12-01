@@ -190,6 +190,7 @@ function applyFocusReward(pid, minutes, session) {
   const st = state.focusStats[pid] || (state.focusStats[pid] = { sessions: 0, minutes: 0, day: state.day, today: 0 });
   if (st.day !== state.day) { st.day = state.day; st.today = 0; st.todayMin = 0; }
   st.minutes += minutes;
+  if (typeof focusLogAdd === 'function') focusLogAdd(pid, minutes); // 집중 잔디 (systems/focus-log.js)
   // 경제 균형: 하루 180분까지는 1분에 12벨, 그 뒤로는 4벨 (공부·작업은 계속 응원하되 벨이 넘치지 않게)
   const prevToday = st.todayMin || 0;
   st.todayMin = prevToday + minutes;
@@ -582,6 +583,7 @@ function renderFocusUI() {
     how.appendChild(hint);
   }
   // 할 일
+  if (typeof stodoSection === 'function') stodoSection(sec); // 둘이 같이 할 일 (systems/shared-sync.js)
   const todo = sec('할 일');
   const form = document.createElement('form'); form.className = 'focus-row';
   const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 60; inp.placeholder = '예: 보고서 1장 쓰기'; inp.className = 'focus-input';

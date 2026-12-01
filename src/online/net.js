@@ -374,6 +374,8 @@ function hostRunRpc(m) {
       case 'share': cookShare(String(a[0])); break;
       case 'bait': useBait(); break;
       case 'head': headPlace(a[0] | 0, String(a[1])); break;
+      case 'stodo': stodoOp(2, String(a[0]), String(a[1] || ''), String(a[2] || '')); break;
+      case 'poster': posterShare(2, String(a[0] || '')); break;
       case 'path': pathSet(a[0] | 0, a[1] | 0, String(a[2] || '')); break;
       case 'pat': if (a[0] === 'save') patternSave(String(a[1]), String(a[2] || '').slice(0, 10), String(a[3] || '')); else if (a[0] === 'del') patternDelete(String(a[1])); break;
       case 'wear': wearOp(2, String(a[0]), String(a[1]), String(a[2] || '')); break;
@@ -467,6 +469,7 @@ function netInstallGuestHooks() {
   fwd('cookShare', (id) => netRpc('share', [id]));
   fwd('useBait', () => netRpc('bait'));
   fwd('headPlace', (qid, k) => netRpc('head', [qid, k]));
+  fwd('stodoOp', (pid, op, id, text) => netRpc('stodo', [op, id || '', text || '']));
   fwd('patternSave', (id, n, px) => netRpc('pat', ['save', id, n, px]));
   fwd('patternDelete', (id) => netRpc('pat', ['del', id]));
   fwd('wearOp', (pid, op, slot, id) => netRpc('wear', [op, slot, id]));

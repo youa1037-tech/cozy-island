@@ -190,7 +190,8 @@ function renderGoalsUI() {
     });
     h += '</div>';
   });
-  body.innerHTML = h;
+  body.innerHTML = (typeof focusGrassHtml === 'function' ? focusGrassHtml() : '') + h; // 집중 잔디 (systems/focus-log.js)
+  if (typeof focusGrassBind === 'function') focusGrassBind(body);
 }
 function bindGoalsUI() {
   document.getElementById('btn-goals').addEventListener('click', openGoalsModal);

@@ -72,6 +72,8 @@
   "systems/wear.js",
   "world/paths.js",
   "systems/patterns.js",
+  "systems/focus-log.js",
+  "systems/shared-sync.js",
   "online/net.js",
   "core/bootstrap.js"
 ]
