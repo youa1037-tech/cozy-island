@@ -7134,6 +7134,84 @@ function resizeRenderer() {
 }
 
 
+// ---- src/render/outline.js ----
+// ============================================================================
+// [외곽선] 레트로 화면에서 물체 둘레에 1픽셀 진한 선 (도트 그림 느낌)
+//
+//  - 장면을 저해상도 렌더 타깃(색 + 깊이)에 그린 뒤, 화면 전체 사각형 하나로 옮겨 그리면서
+//    "옆 픽셀이 확 더 가까운" 곳(= 물체 바로 바깥 테두리)만 어둡게 칠함
+//  - 땅처럼 깊이가 매끈하게 이어지는 곳엔 선이 안 생기고, 나무·집·캐릭터·턱 둘레에만 생김
+//  - 선 색은 검정이 아니라 밑색을 어둡게 한 색 → 도트 게임 외곽선처럼 부드러움
+//  - 포근(hd) 모드에선 끔 (원래대로 바로 그림)
+// ============================================================================
+const OUTLINE = { on: true, rt: null, quad: null, cam: null, mat: null, w: 0, h: 0, failed: false };
+try { OUTLINE.on = localStorage.getItem('cozy-outline') !== '0'; } catch (e) {}
+
+function outlineSetup(w, h) {
+  if (!OUTLINE.mat) {
+    OUTLINE.mat = new THREE.ShaderMaterial({
+      uniforms: { tColor: { value: null }, tDepth: { value: null }, texel: { value: new THREE.Vector2() }, near: { value: 0.5 }, far: { value: 180 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: `
+        uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 texel; uniform float near; uniform float far;
+        varying vec2 vUv;
+        float lin(vec2 uv) { float z = texture2D(tDepth, uv).x * 2.0 - 1.0; return 2.0 * near * far / (far + near - z * (far - near)); }
+        void main() {
+          vec4 c = texture2D(tColor, vUv);
+          float d = lin(vUv);
+          float m = min(min(lin(vUv + vec2(texel.x, 0.0)), lin(vUv - vec2(texel.x, 0.0))),
+                        min(lin(vUv + vec2(0.0, texel.y)), lin(vUv - vec2(0.0, texel.y))));
+          float e = (d - m) / d;                                   // 옆 픽셀이 얼마나 더 가까운지 (비율)
+          float edge = smoothstep(0.05, 0.12, e) * (1.0 - smoothstep(55.0, 75.0, m)); // 멀리 있는 건 선 없음
+          c.rgb = mix(c.rgb, c.rgb * vec3(0.46, 0.4, 0.44), edge * 0.85);
+          gl_FragColor = c;
+        }`,
+      depthTest: false, depthWrite: false
+    });
+    OUTLINE.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), OUTLINE.mat);
+    OUTLINE.quad.frustumCulled = false;
+    OUTLINE.scene = new THREE.Scene();
+    OUTLINE.scene.add(OUTLINE.quad);
+    OUTLINE.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+  if (OUTLINE.rt && OUTLINE.w === w && OUTLINE.h === h) return;
+  if (OUTLINE.rt) { OUTLINE.rt.depthTexture.dispose(); OUTLINE.rt.dispose(); }
+  const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat, stencilBuffer: false });
+  rt.depthTexture = new THREE.DepthTexture(w, h);
+  rt.depthTexture.type = THREE.UnsignedIntType;
+  rt.depthBuffer = true;
+  OUTLINE.rt = rt; OUTLINE.w = w; OUTLINE.h = h;
+  OUTLINE.mat.uniforms.tColor.value = rt.texture;
+  OUTLINE.mat.uniforms.tDepth.value = rt.depthTexture;
+  OUTLINE.mat.uniforms.texel.value.set(1 / w, 1 / h);
+}
+
+const _olSize = new THREE.Vector2();
+// 외곽선을 넣어 그렸으면 true (못 그리면 false → 원래대로 그림)
+function outlineRender() {
+  if (!OUTLINE.on || OUTLINE.failed || !state.dsRetro) return false;
+  try {
+    renderer.getDrawingBufferSize(_olSize);
+    outlineSetup(_olSize.x, _olSize.y);
+    OUTLINE.mat.uniforms.near.value = camera.near;
+    OUTLINE.mat.uniforms.far.value = camera.far;
+    renderer.setRenderTarget(OUTLINE.rt);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(OUTLINE.scene, OUTLINE.cam);
+    return true;
+  } catch (e) {
+    console.warn('외곽선 끔', e);
+    OUTLINE.failed = true;
+    renderer.setRenderTarget(null);
+    return false;
+  }
+}
+function setOutline(on) {
+  OUTLINE.on = !!on;
+  try { localStorage.setItem('cozy-outline', on ? '1' : '0'); } catch (e) {}
+}
+
 // ---- src/world/build-world.js ----
 // 강 자리를 뚫은 평면: z 방향으로 잘게 나눈 띠마다 [강 왼쪽]·[강 오른쪽] 두 사다리꼴을 만든다
 // (곡면 지평선은 z 거리만 쓰므로 x 방향 분할은 필요 없음)
@@ -7608,13 +7686,22 @@ function buildWorld() {
   treeFieldInit(); treeFieldFlush(); // 마을 나무 (world/trees.js)
 
   // 15. Placement Preview Cursor
-  previewMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(1.7, 0.2, 1.7),
-    new THREE.MeshBasicMaterial({ color: 0x4fa85b, transparent: true, opacity: 0.45 })
-  );
+  // 동물의숲식 타일 커서: 꽉 찬 초록 상자 대신, 모서리가 둥근 하얀 테두리 + 아주 옅은 속
+  const curTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const rr = (p, r) => { x.beginPath(); x.moveTo(p + r, p); x.arcTo(64 - p, p, 64 - p, 64 - p, r); x.arcTo(64 - p, 64 - p, p, 64 - p, r); x.arcTo(p, 64 - p, p, p, r); x.arcTo(p, p, 64 - p, p, r); x.closePath(); };
+    rr(4, 12); x.fillStyle = 'rgba(255,255,255,0.16)'; x.fill();
+    x.lineWidth = 5; x.strokeStyle = 'rgba(255,255,255,0.95)'; x.stroke();
+    const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearFilter;
+    return t;
+  })();
+  const curGeo = new THREE.PlaneGeometry(1.6, 1.6); curGeo.rotateX(-Math.PI / 2);
+  const curMat = (col) => applyCurveShader(new THREE.MeshBasicMaterial({ map: curTex, color: col, transparent: true, opacity: 0.85, depthWrite: false }));
+  previewMesh = new THREE.Mesh(curGeo, curMat(0xfff6dc));
   previewMesh.visible = false;
   scene.add(previewMesh);
-  previewMesh2 = new THREE.Mesh(previewMesh.geometry, new THREE.MeshBasicMaterial({ color: 0x3bc9db, transparent: true, opacity: 0.45 }));
+  previewMesh2 = new THREE.Mesh(curGeo, curMat(0x9feaf5));
   previewMesh2.visible = false;
   scene.add(previewMesh2);
 }
@@ -11166,9 +11253,10 @@ function createPlayer(id, x, z, ringColor, instantiateChar) {
   container.add(char.root);
 
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.42, 0.56, 20),
-    new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.38 })
+    new THREE.RingGeometry(0.46, 0.53, 24),
+    new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide, transparent: true, opacity: 0.3, depthWrite: false })
   );
+  container.userData.ring = ring;
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.05;
   container.add(ring);
@@ -16532,6 +16620,7 @@ function renderSettings() {
 
   sec('🖼️ 화면');
   row('화면 느낌', seg([['hd', '포근'], ['retro', '레트로'], ['ds', 'DS']], state.renderMode, (m) => { setRenderMode(m); SFX.ui(); }));
+  row('외곽선 (레트로)', btn(OUTLINE.on ? '✏️ 켜짐' : '꺼짐', () => { setOutline(!OUTLINE.on); SFX.ui(); setTimeout(renderSettings, 30); }, OUTLINE.on));
   row('지평선', btn(state.curveWorld ? '🌍 둥글게' : '평평하게', () => pressMoved('btn-curve'), state.curveWorld));
   const mapHidden = document.getElementById('minimap-card').classList.contains('collapsed');
   row('절전 모드 (30프레임)', btn(PERF_FPS.saver ? '🔋 켜짐' : '꺼짐', () => { setSaver(!PERF_FPS.saver); SFX.ui(); setTimeout(renderSettings, 30); }, PERF_FPS.saver));
@@ -17120,6 +17209,8 @@ function tick(now) {
   miniViewCamera(dt); // 미니 뷰: 캐릭터를 가까이 (systems/focus.js)
   skyViewCamera(dt); // 하늘 보기·망원경·돗자리 (world/night.js)
 
+  // 발밑 원: 둘이 같이 놀 때만 (누가 누군지 구분용) — 혼자일 땐 숨김
+  { const two = !!(state.coop || isOnline()); players.forEach((p) => { if (p && p.group.userData.ring) p.group.userData.ring.visible = two; }); }
   // 타일 미리보기 커서 (플레이어마다)
   players.forEach((p, i) => {
     const pm = i === 0 ? previewMesh : previewMesh2;
@@ -17132,7 +17223,8 @@ function tick(now) {
       const tx = p.x + fx * 1.65, tz = p.z + fz * 1.65;
       const snapX = state.tool === 'decor' ? Math.round(tx) : Math.round(tx / TILE_SIZE) * TILE_SIZE;
       const snapZ = state.tool === 'decor' ? Math.round(tz) : Math.round(tz / TILE_SIZE) * TILE_SIZE;
-      pm.position.set(snapX, groundHeightAt(snapX, snapZ) + 0.08, snapZ);
+      pm.position.set(snapX, groundHeightAt(snapX, snapZ) + 0.06, snapZ);
+      const pulse = 1 + Math.sin(elapsed * 4) * 0.035; pm.scale.set(pulse, 1, pulse);
       pm.rotation.y = state.tool === 'decor' ? state.decorRotation : 0;
     });
   });
@@ -17258,7 +17350,7 @@ function tick(now) {
 
   perfShadowTick();
   perfTick(dt); // 빛 묶기 · 먼 소품 숨기기 (render/perf.js)
-  renderer.render(scene, camera);
+  if (!outlineRender()) renderer.render(scene, camera); // 레트로 화면은 외곽선 넣어 그림 (render/outline.js)
 
   minimapTimer -= dt;
   if (outdoors && minimapTimer <= 0) { minimapTimer = 0.1; drawMinimap(); }
