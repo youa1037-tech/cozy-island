@@ -165,7 +165,9 @@ function bindControls() {
       return;
     }
     state.bells -= nextLvl.cost;
+    const followWalls = typeof wallSnapBeforeResize === 'function' ? wallSnapBeforeResize(state.insideHouse) : null;
     h.level = nextLvl.level;
+    if (followWalls) followWalls(); // 벽에 붙어 있던 가구는 새 벽으로 (systems/decor-place.js)
     renderHouseInteriorFurniture(state.insideHouse);
     updateHUD(); saveGame();
     SFX.harvest();

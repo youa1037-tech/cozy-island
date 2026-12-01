@@ -171,12 +171,7 @@ function buildInteriorRoom(size) {
   head.position.set(0, DOOR_H + 0.08, half - 0.02);
   interiorGroup.add(head);
 
-  const winFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.5, 0.12), trimMat);
-  winFrame.position.set(1.3, 2.55, -half + 0.2);
-  const winGlass = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 0.14), new THREE.MeshBasicMaterial({ color: 0xcbeeff }));
-  interiorWindowGlass = winGlass; // 시간대에 맞춰 창밖 색 (render/indoor-light.js)
-  winGlass.position.set(1.3, 2.55, -half + 0.22);
-  interiorGroup.add(winFrame, winGlass);
+  interiorWindowGlass = null; // 붙박이 창문은 없앰 — 창문은 가구로 (render/indoor-light.js는 null이면 건너뜀)
 
   // 침대는 이제 가구 (systems/beds.js) — 옮기거나 다른 침대로 바꿀 수 있음
   interiorBlanketMesh = null;
@@ -201,6 +196,7 @@ function renderHouseInteriorFurniture(houseKey) {
   const h = state.houses[houseKey];
   if (!h) return;
   if (typeof bedMigrate === 'function') bedMigrate(houseKey); // 예전 붙박이 침대 → 침대 가구 (systems/beds.js)
+  if (typeof wallSnapMigrate === 'function') wallSnapMigrate(houseKey); // 벽 쪽 가구를 벽에 딱 붙이기 (systems/decor-place.js)
   const roomSize = getHouseRoomSize(h);
   buildInteriorRoom(roomSize);
 
