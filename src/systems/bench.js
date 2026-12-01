@@ -12,7 +12,8 @@ function seatName(f) { return f.name || (FURNITURE_CATALOG[f.type] ? FURNITURE_C
 function seatWorldPos(f, lx) {
   const c = Math.cos(f.rot || 0), s = Math.sin(f.rot || 0);
   const T = SEAT_TYPES[f.type];
-  const lz = T && T.lz !== undefined ? T.lz : 0.06;
+  const si = T && T.lzs ? T.seats.indexOf(lx) : -1; // 자리마다 앞뒤가 다른 가구 (마주 보는 코타츠 등)
+  const lz = si >= 0 ? T.lzs[si] : T && T.lz !== undefined ? T.lz : 0.06;
   return { x: f.x + c * lx + s * lz, z: f.z - s * lx + c * lz };
 }
 
@@ -112,7 +113,8 @@ function trySitAction(p) {
   }
   const baseY = groundHeightAt(t.f.x, t.f.z);
   const lie = SEAT_TYPES[t.f.type] && SEAT_TYPES[t.f.type].lie; // 돗자리: 북쪽으로 머리를 두고 누움 → 하늘 보기
-  actorSit(p, t.w.x, t.w.z, lie && !SEAT_TYPES[t.f.type].lieRot ? 0 : (t.f.rot || 0), baseY + t.y);
+  const face = SEAT_TYPES[t.f.type] && SEAT_TYPES[t.f.type].face ? SEAT_TYPES[t.f.type].face[t.slot] || 0 : 0; // 마주 보고 앉기 (systems/duo-furniture.js)
+  actorSit(p, t.w.x, t.w.z, lie && !SEAT_TYPES[t.f.type].lieRot ? 0 : (t.f.rot || 0) + face, baseY + t.y);
   p.sit.furn = t.f; p.sit.slot = t.slot; p.sit.lie = !!lie;
   SFX.place();
   const o = players.find((q) => q !== p && q.visible && q.sit && q.sit.furn === t.f);
