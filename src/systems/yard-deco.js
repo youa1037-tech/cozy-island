@@ -64,10 +64,10 @@ function yardPrompt(p) {
     case 'mini_fridge': return '🧃 냉장고 열어 보기';
     case 'kitchen_island': return '☕ 커피 내려 마시기';
     case 'turntable': return D.trk ? `🎵 다음 곡 (지금: ${YARD_TRACKS[D.trk].name})` : '🎵 턴테이블 켜기';
-    case 'aquarium': {
-      const n = (D.fish || []).length;
-      if (n < AQUA_MAX && pocketFishIds().length) return `🐠 어항에 물고기 넣기 (${n}/${AQUA_MAX})`;
-      return n ? `🐠 어항에서 물고기 꺼내기 (${n}/${AQUA_MAX})` : '🐠 낚은 물고기를 넣을 수 있어요';
+    case 'aquarium': case 'kidney_tank': case 'cabinet_tank': {
+      const n = (D.fish || []).length, cap = TANK_CAP[d.f.type] || AQUA_MAX;
+      if (n < cap && pocketFishIds().length) return `🐠 어항에 물고기 넣기 (${n}/${cap})`;
+      return n ? `🐠 어항에서 물고기 꺼내기 (${n}/${cap})` : '🐠 낚은 물고기를 넣을 수 있어요';
     }
     case 'wall_frame': return `🖼️ 그림 바꾸기 (${FRAME_PICS[(D.pic || 0) % FRAME_PICS.length]})`;
     case 'scarecrow': return '👋 허수아비에게 인사';
@@ -102,16 +102,16 @@ function tryYardAction(p) {
     if (!D.trk) delete D.trk;
     SFX.ui();
     showToast(D.trk ? `🎵 ${YARD_TRACKS[D.trk].name}` : '🎵 턴테이블을 껐어요');
-  } else if (t === 'aquarium') {
-    const D = yardDataW(d.key);
+  } else if (typeof TANK_CAP !== 'undefined' && TANK_CAP[t]) { // 어항 3종 (systems/fish-tanks.js)
+    const D = yardDataW(d.key), cap = TANK_CAP[t];
     D.fish = D.fish || [];
     const have = pocketFishIds();
-    if (D.fish.length < AQUA_MAX && have.length) {
+    if (D.fish.length < cap && have.length) {
       const id = have[0];
       state.inventory.harvest[id].count -= 1;
       D.fish.push(id);
       const sp = FISH_LIST.find((f) => 'fish_' + f.id === id);
-      showToast(`🐠 ${sp ? sp.name : '물고기'}을(를) 어항에 넣었어요 (${D.fish.length}/${AQUA_MAX})`);
+      showToast(`🐠 ${sp ? sp.name : '물고기'}을(를) 어항에 넣었어요 (${D.fish.length}/${cap})`);
       SFX.water(); spawnBurst(d.wx, d.y + 1.0, d.wz, 0x6cc3e8, 8);
     } else if (D.fish.length) {
       const id = D.fish.pop();
@@ -142,7 +142,7 @@ function tryYardAction(p) {
 function yardTrim(key) { const D = state.yard && state.yard[key]; if (D && !Object.keys(D).length) delete state.yard[key]; }
 // 어항에 물고기가 있으면 못 치움
 function yardBlockRemove(f, where) {
-  if (f.type !== 'aquarium') return false;
+  if (!(typeof TANK_CAP !== 'undefined' ? TANK_CAP[f.type] : f.type === 'aquarium')) return false;
   const D = yardData(deskKeyFor(f, where));
   if (D && D.fish && D.fish.length) { showToast('🐠 어항의 물고기를 먼저 꺼내 주세요'); return true; }
   return false;
@@ -213,6 +213,7 @@ function yardBasic(tex) { return applyCurveShader(new THREE.MeshBasicMaterial({ 
 function ymesh(geo, color, opts) { const m = new THREE.Mesh(geo, makeMat(color, opts)); m.castShadow = true; return m; }
 function yardBuildMesh(type) {
   if (!YARD_TYPES.includes(type)) return null;
+  { const tm = typeof tankBuildMesh === 'function' ? tankBuildMesh(type) : null; if (tm) return tm; } // 어항 3종 (systems/fish-tanks.js)
   const g = new THREE.Group();
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const Cy = (a, b, h, s) => new THREE.CylinderGeometry(a, b, h, s || 10);
@@ -409,7 +410,8 @@ function yardRefresh(d) {
   mesh.userData.ysig = sig;
   if (mesh.userData.sign) drawSign(mesh.userData.sign, D && D.txt);
   if (mesh.userData.pic) { const m = mesh.userData.pic.material; m.map = yardPicTex((D && D.pic) || 0); m.needsUpdate = true; }
-  const fg = mesh.userData.fishG;
+  if (mesh.userData.tanks) tankRefreshFish(mesh, D && D.fish); // 어항: 진짜 물고기 모양 (systems/fish-tanks.js)
+  const fg = mesh.userData.tanks ? null : mesh.userData.fishG;
   if (fg) {
     while (fg.children.length) { const c = fg.children[fg.children.length - 1]; fg.remove(c); disposeGeometries(c); }
     ((D && D.fish) || []).forEach((id, i) => {
@@ -444,7 +446,8 @@ function tickYard(dt, elapsed) {
       const r = m.userData.door.rotation;
       r.y += ((open ? -1.6 : 0) - r.y) * Math.min(1, dt * 7);
     }
-    if (t === 'aquarium' && m.userData.fishG) {
+    if (m.userData.tanks) tankTick(m, elapsed, dt);
+    else if (t === 'aquarium' && m.userData.fishG) {
       m.userData.fishG.children.forEach((f) => {
         const a = elapsed * f.userData.sp + f.userData.ph;
         f.position.set(Math.cos(a) * 0.42, Math.sin(a * 1.7) * 0.12, Math.sin(a) * 0.12);

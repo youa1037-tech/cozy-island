@@ -52,6 +52,26 @@ function aqCausticTex() {
   AQ.tex = t;
   return t;
 }
+// 수조 뒷벽: 깊은 바다 그라데이션 + 멀리 보이는 바위·산호 실루엣 + 위에서 내려오는 빛
+function aqReefTex(T) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const g = c.getContext('2d'), hex = (v) => '#' + v.toString(16).padStart(6, '0');
+  const gr = g.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, hex(T.top)); gr.addColorStop(0.55, hex(new THREE.Color(T.top).lerp(new THREE.Color(T.bot), 0.6).getHex())); gr.addColorStop(1, hex(T.bot));
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 128);
+  g.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 6; i++) { const x = 20 + i * 42; const lg = g.createLinearGradient(x, 0, x + 30, 128); lg.addColorStop(0, 'rgba(220,250,255,0.18)'); lg.addColorStop(1, 'rgba(220,250,255,0)'); g.fillStyle = lg; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 14, 0); g.lineTo(x + 44, 128); g.lineTo(x + 18, 128); g.fill(); }
+  g.globalCompositeOperation = 'source-over';
+  let seed = T.id === 'sea' ? 9 : 4; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const sil = (y0, col, n, hmax) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, 128); for (let i = 0; i <= n; i++) { const x = (i / n) * 256; g.lineTo(x, y0 - rnd() * hmax); } g.lineTo(256, 128); g.fill(); };
+  const far = new THREE.Color(T.bot).lerp(new THREE.Color(T.top), 0.35), near = new THREE.Color(T.bot).multiplyScalar(0.75);
+  sil(104, hex(far.getHex()), 18, 26);
+  if (T.id === 'sea') for (let i = 0; i < 14; i++) { const x = rnd() * 256, h = 10 + rnd() * 22; g.strokeStyle = hex(far.clone().lerp(new THREE.Color(0xc87aa8), 0.25).getHex()); g.lineWidth = 2; g.beginPath(); g.moveTo(x, 110); g.quadraticCurveTo(x + (rnd() - 0.5) * 12, 110 - h * 0.6, x + (rnd() - 0.5) * 16, 110 - h); g.stroke(); }
+  else for (let i = 0; i < 16; i++) { const x = rnd() * 256, h = 16 + rnd() * 30; g.strokeStyle = hex(far.clone().lerp(new THREE.Color(0x4a9a5a), 0.4).getHex()); g.lineWidth = 2; g.beginPath(); g.moveTo(x, 118); g.quadraticCurveTo(x + 6, 118 - h * 0.5, x - 2, 118 - h); g.stroke(); }
+  sil(120, hex(near.getHex()), 12, 14);
+  g.fillStyle = 'rgba(255,255,255,0.5)'; for (let i = 0; i < 24; i++) g.fillRect(rnd() * 256, rnd() * 100, 1, 1);
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.LinearFilter;
+  return t;
+}
 function aqGradTex(top, bot) {
   const c = document.createElement('canvas'); c.width = 4; c.height = 64;
   const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 64);
@@ -91,10 +111,21 @@ function buildAquariumRoom(group) {
   // 관람실 바닥 앞쪽에 비치는 물결 빛
   aqCausticPlane(W - 1, 3.6, 0, 0.045, -0.4, 1.2, 0.3, group);
   // 낮은 관람 난간 (수조 앞)
-  const rail = L(0x2b3446);
+  // 관람 밧줄 (놋쇠 기둥 + 늘어진 붉은 벨벳 밧줄)
+  const brass = L(0xc8a04a, { emissive: 0x3a2a08 }), velvet = L(0x9a2a2e, { emissive: 0x2a0606 });
   [[-5.15, 8.6], [5.15, 8.6]].forEach(([x, w]) => {
-    const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.1), rail); r.position.set(x, 0.75, -2.05); group.add(r);
-    for (let i = 0; i <= 4; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.75, 0.08), rail); p.position.set(x - w / 2 + (i / 4) * w, 0.37, -2.05); group.add(p); }
+    const posts = [];
+    for (let i = 0; i <= 4; i++) {
+      const px = x - w / 2 + (i / 4) * w; posts.push(px);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.05, 14), brass); base.position.set(px, 0.025, -2.05); group.add(base);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.86, 10), brass); pole.position.set(px, 0.46, -2.05); group.add(pole);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), brass); knob.position.set(px, 0.92, -2.05); group.add(knob);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = posts[i], b = posts[i + 1], pts = [];
+      for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push(new THREE.Vector3(a + (b - a) * t, 0.84 - Math.sin(t * Math.PI) * 0.22, -2.05)); }
+      const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.028, 6, false), velvet); group.add(rope);
+    }
   });
   AQ_TANKS.forEach((T) => { buildAquaTank(group, T, L, B); buildAquaDecor(group, T); });
   buildAquaBenches(group);
@@ -121,7 +152,7 @@ function buildAquaTank(group, T, L, B) {
   const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, T.y0, d + 0.3), L(0x3a2c22)); base.position.set(cx, T.y0 / 2, cz); group.add(base);
   // 물 (뒷면·옆면은 빛나는 그라데이션)
   const grad = aqGradTex(T.top, T.bot);
-  const backP = new THREE.Mesh(new THREE.PlaneGeometry(w, h), B(0xffffff, { map: grad })); backP.position.set(cx, T.y0 + h / 2, T.z0 + 0.01); group.add(backP);
+  const backP = new THREE.Mesh(new THREE.PlaneGeometry(w, h), B(0xffffff, { map: aqReefTex(T) })); backP.position.set(cx, T.y0 + h / 2, T.z0 + 0.01); group.add(backP);
   [-1, 1].forEach((s) => { const sp = new THREE.Mesh(new THREE.PlaneGeometry(d, h), B(0xffffff, { map: grad })); sp.rotation.y = -s * Math.PI / 2; sp.position.set(s < 0 ? T.x0 + 0.01 : T.x1 - 0.01, T.y0 + h / 2, cz); group.add(sp); });
   // 모래 + 물결 빛
   const sand = new THREE.Mesh(new THREE.PlaneGeometry(w, d), L(T.sand, { emissive: 0x16324a })); sand.rotation.x = -Math.PI / 2; sand.position.set(cx, T.y0 + 0.01, cz); group.add(sand);
@@ -136,6 +167,15 @@ function buildAquaTank(group, T, L, B) {
     const x = T.x0 + 0.6 + rnd() * (w - 1.2), z = T.z0 + 0.35 + rnd() * (d * 0.55);
     r.position.set(x, T.y0 + 0.12, z); r.scale.y = 0.65; r.rotation.set(rnd(), rnd() * 6, 0); group.add(r);
     if (i % 2 === 0) T.vents.push([x, z]);
+  }
+  // 뒤쪽 큰 바위 무더기 (어느 단계든 수조가 비어 보이지 않게) — 색이 다른 바위를 겹겹이
+  const rockTones = T.id === 'sea' ? [0x5e6a86, 0x7a7896, 0x4e5a74, 0x8a8aa4] : [0x5a6a52, 0x6e7a5e, 0x4a5644, 0x7c8a6a];
+  for (let i = 0; i < 4; i++) {
+    const bx = T.x0 + 0.9 + (i / 3) * (w - 1.8) + (rnd() - 0.5) * 0.6, bz = T.z0 + 0.35 + rnd() * 0.4;
+    for (let k = 0; k < 3; k++) {
+      const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 - k * 0.11 + rnd() * 0.15, 0), L(rockTones[(i + k) % 4], { flatShading: true, emissive: 0x0c1a2c }));
+      r.position.set(bx + (rnd() - 0.5) * 0.4, T.y0 + 0.2 + k * 0.42, bz + (rnd() - 0.5) * 0.15); r.scale.set(1.2, 0.8, 0.8); r.rotation.set(rnd(), rnd() * 6, rnd() * 0.4); group.add(r);
+    }
   }
   for (let i = 0; i < 18; i++) { const p = new THREE.Mesh(new THREE.DodecahedronGeometry(0.05 + rnd() * 0.05, 0), rockM); p.position.set(T.x0 + 0.3 + rnd() * (w - 0.6), T.y0 + 0.03, T.z0 + 0.2 + rnd() * (d - 0.4)); group.add(p); }
   // 물 표면 (위쪽, 물결 빛)
@@ -183,58 +223,10 @@ function buildAquaTank(group, T, L, B) {
 // ---------------------------------------------------------------- 물고기 모양
 function aqMakeFish(sp, T, leader, idx) {
   const len = aqLen(sp) * (leader ? 0.85 + Math.random() * 0.25 : 1);
-  const col = new THREE.Color(sp.color);
-  const mat = new THREE.MeshLambertMaterial({ color: col, flatShading: true, emissive: col.clone().multiplyScalar(0.28) });
-  const dark = new THREE.MeshLambertMaterial({ color: col.clone().multiplyScalar(0.6), flatShading: true, emissive: col.clone().multiplyScalar(0.12) });
-  const eyeM = new THREE.MeshBasicMaterial({ color: 0x14141c });
-  const root = new THREE.Group(); root.rotation.order = 'YXZ';
-  const body = new THREE.Group(); root.add(body);
-  const parts = { tail: null, segs: null, fins: [] };
-  const kind = sp.id === 'squid' || sp.id === 'octopus' || sp.id === 'jellyfish' ? 'squid' : sp.id === 'flounder' || sp.id === 'ray' || sp.id === 'softshell_turtle' ? 'flat' : sp.id === 'eel' || sp.id === 'oarfish' ? 'long' : 'fish';
-  if (kind === 'fish') {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), mat);
-    const tall = sp.id === 'sunfish' ? 1.1 : sp.id === 'snapper' || sp.id === 'koi' || sp.id === 'golden' || sp.id === 'crucian' || sp.id === 'puffer' || sp.id === 'goldfish' ? 0.62 : 0.48;
-    b.scale.set(0.34 * len, tall * len, len); body.add(b);
-    const tp = new THREE.Group(); tp.position.z = -0.45 * len; body.add(tp);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22 * len, 0.36 * len, 4), dark);
-    tail.rotation.x = Math.PI / 2; tail.scale.x = 0.25; tail.position.z = -0.14 * len; tp.add(tail);
-    parts.tail = tp;
-    if (sp.fin || sp.id === 'shark' || sp.id === 'tuna' || sp.id === 'bass' || sp.id === 'snapper') {
-      const f = new THREE.Mesh(new THREE.ConeGeometry(0.1 * len, (sp.fin ? 0.34 : 0.2) * len, 3), dark);
-      f.position.set(0, tall * len * 0.45, -0.05 * len); f.scale.z = 2.2; f.rotation.x = -0.35; body.add(f);
-    }
-    [-1, 1].forEach((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035 * Math.max(1, len * 1.4), 5, 4), eyeM); e.position.set(s * 0.15 * len, 0.06 * len, 0.33 * len); body.add(e); });
-    [-1, 1].forEach((s) => { const pf = new THREE.Mesh(new THREE.ConeGeometry(0.06 * len, 0.16 * len, 3), dark); pf.position.set(s * 0.16 * len, -0.08 * len, 0.08 * len); pf.rotation.set(Math.PI / 2, 0, s * 1.2); body.add(pf); parts.fins.push(pf); });
-    if (sp.id === 'catfish') [-1, 1].forEach((s) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.004, 0.3 * len, 3), dark); w.position.set(s * 0.12 * len, -0.04 * len, 0.5 * len); w.rotation.set(Math.PI / 2 + 0.3, 0, s * 0.6); body.add(w); });
-  } else if (kind === 'flat') {
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 4), mat); b.scale.set(0.75 * len, 0.1 * len, len); body.add(b);
-    const tp = new THREE.Group(); tp.position.z = -0.48 * len; body.add(tp);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.18 * len, 0.26 * len, 4), dark); tail.rotation.x = Math.PI / 2; tail.scale.y = 0.2; tail.position.z = -0.1 * len; tp.add(tail);
-    parts.tail = tp;
-    [-0.08, 0.08].forEach((x) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 5, 4), eyeM); e.position.set(x, 0.06 * len, 0.25 * len); body.add(e); });
-  } else if (kind === 'long') {
-    const n = sp.id === 'oarfish' ? 10 : 8, segL = (sp.id === 'oarfish' ? 2.4 : 1.15) / n;
-    const segs = [];
-    let parent = body;
-    for (let i = 0; i < n; i++) {
-      const g = new THREE.Group(); g.position.z = i ? -segL : 0; parent.add(g);
-      const r = (sp.id === 'oarfish' ? 0.09 : 0.06) * (1 - i / (n * 1.3));
-      const m = new THREE.Mesh(new THREE.BoxGeometry(r * 1.2, r * (sp.id === 'oarfish' ? 3.2 : 2), segL * 1.05), i % 2 ? dark : mat);
-      m.position.z = -segL / 2; g.add(m);
-      if (sp.id === 'oarfish' && i < n - 1) { const fin = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.12, segL), new THREE.MeshBasicMaterial({ color: 0xff5a5a })); fin.position.set(0, r * 2, -segL / 2); g.add(fin); }
-      segs.push(g); parent = g;
-    }
-    [-1, 1].forEach((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.03, 5, 4), eyeM); e.position.set(s * 0.05, 0.04, 0.04); body.add(e); });
-    if (sp.id === 'oarfish') { const crest = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.35, 4), new THREE.MeshBasicMaterial({ color: 0xff5a5a })); crest.position.set(0, 0.25, 0); crest.rotation.x = -0.4; body.add(crest); }
-    parts.segs = segs;
-  } else { // squid
-    const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 6), mat); mantle.rotation.x = -Math.PI / 2; mantle.position.z = -0.25; body.add(mantle);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), mat); head.position.z = 0.08; body.add(head);
-    const tg = new THREE.Group(); tg.position.z = 0.18; body.add(tg);
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; const t = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.008, 0.36, 3), dark); t.rotation.x = Math.PI / 2; t.position.set(Math.cos(a) * 0.07, Math.sin(a) * 0.07, 0.18); tg.add(t); }
-    [-1, 1].forEach((s) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.035, 5, 4), eyeM); e.position.set(s * 0.12, 0.03, 0.08); body.add(e); });
-    parts.tail = tg;
-  }
+  // 모양은 actors/fish-models.js (36종 각자 생김새 · 어두운 관람실이라 조금 빛나게)
+  const big = sp.id === 'squid' || sp.id === 'octopus' || sp.id === 'jellyfish' ? 1.35 : 1;
+  const FM = buildFishModel(sp, len * big, { glow: 0.3 });
+  const root = FM.root, body = FM.body, parts = FM.parts, kind = FM.kind;
   // 행동
   const beh = AQ_HOVER.has(sp.id) ? 'hover' : AQ_BOTTOM.has(sp.id) ? 'bottom' : AQ_SLITHER.has(sp.id) ? 'slither' : leader ? 'follow' : sp.cls <= 2 ? 'school' : sp.cls >= 5 ? 'cruise' : 'solo';
   const h = T.y1 - T.y0;
@@ -327,7 +319,7 @@ function aqSwim(f, dt, elapsed) {
     else { f.parts.tail.rotation.y = Math.sin(f.wag) * amp; f.body.rotation.y = -Math.sin(f.wag) * amp * 0.18; }
   }
   if (f.parts.segs) f.parts.segs.forEach((s, i) => { s.rotation.y = i ? Math.sin(f.wag - i * 0.7) * 0.32 : 0; });
-  f.parts.fins.forEach((p, i) => { p.rotation.y = Math.sin(f.wag * 0.7 + i) * 0.4; });
+  f.parts.fins.forEach((p, i) => { if (p.userData.flap) p.rotation.z = Math.sin(f.wag * 0.45) * 0.35 * p.userData.flap; else p.rotation.y = Math.sin(f.wag * 0.7 + i) * 0.4; }); // 가오리·자라는 날개짓
 }
 
 // ============================================================================
@@ -354,7 +346,12 @@ function aqInRoom() { return state.insideMuseum && (state.museumRoom || 'lobby')
 function buildAquaBenches(group) {
   AQ3.seats = [];
   AQ_TANKS.forEach((T) => {
-    const b = buildFurnitureMesh('bench');
+    const b = new THREE.Group(); // 붉은 벨벳 관람 벤치 (앉는 높이는 공원 벤치와 같음)
+    const wood = new THREE.MeshLambertMaterial({ color: 0x3a2618 }), red = new THREE.MeshLambertMaterial({ color: 0xa8283a, emissive: 0x2a0608 }), dark = new THREE.MeshLambertMaterial({ color: 0x7a1a28, emissive: 0x1a0406 });
+    const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); b.add(o); return o; };
+    add(new THREE.BoxGeometry(2.1, 0.34, 0.62), wood, 0, 0.27, 0);
+    [-0.52, 0.52].forEach((x) => { add(new THREE.BoxGeometry(1.0, 0.22, 0.66), red, x, 0.53, 0); for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) add(new THREE.SphereGeometry(0.025, 6, 5), dark, x - 0.3 + k * 0.3, 0.645, -0.15 + j * 0.3); });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => add(new THREE.BoxGeometry(0.1, 0.1, 0.1), wood, sx * 0.98, 0.05, sz * 0.26));
     b.position.set(T.cx, 0, 0.6); b.rotation.y = Math.PI;
     group.add(b);
     AQ3.seats.push({ type: 'bench', name: '관람 벤치', x: MUSEUM_ORIGIN.x + T.cx, z: MUSEUM_ORIGIN.z + 0.6, rot: Math.PI, fixed: true, aq: T.id });

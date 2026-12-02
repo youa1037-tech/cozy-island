@@ -389,10 +389,9 @@ function buildDeskItemMesh(type) {
     sand.position.y = 0.04;
     const rim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.03, 0.32), makeMat(0x3d4a5a));
     rim.position.y = 0.36;
-    const fish = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), makeMat(0xff8a3d));
-    fish.scale.set(1.6, 1, 0.6); fish.position.set(0.05, 0.19, 0);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.06, 4), makeMat(0xff8a3d));
-    tail.rotation.z = Math.PI / 2; tail.position.set(-0.05, 0.19, 0);
+    const fish = typeof buildTankFish === 'function' ? buildTankFish('fish_goldfish', 0.16, 0.15).root : new THREE.Group(); // 금붕어 모델 (actors/fish-models.js)
+    fish.position.set(0.03, 0.19, 0); fish.rotation.y = Math.PI / 2 + 0.3;
+    const tail = new THREE.Group();
     const weed = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.18, 5), makeMat(0x4f9b3a));
     weed.position.set(-0.15, 0.13, 0.04);
     g.add(sand, water, fish, tail, weed, glass, rim);

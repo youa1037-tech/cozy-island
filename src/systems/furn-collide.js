@@ -12,7 +12,7 @@ const FURN_FOOT = {
   telescope: [0.4, 0.4], campfire: [0.55, 0.55], star_lantern: [0.2, 0.2], moon_chair: [0.45, 0.4], star_lamp: [0.2, 0.2], firefly_jar: [0.15, 0.15],
   scarecrow: [0.3, 0.3], well: [0.8, 0.8], wood_cart: [0.9, 0.5], haybale: [0.5, 0.35], signpost: [0.15, 0.15], parasol: [0.15, 0.15],
   sunbed: [0.35, 0.9], surfboard: [0.25, 0.12], cooler: [0.35, 0.25], mailbox_deco: [0.2, 0.2], windmill: [0.6, 0.6],
-  kitchen_island: [0.8, 0.4], mini_fridge: [0.35, 0.3], turntable: [0.4, 0.3], aquarium: [0.6, 0.3], jar: [0.25, 0.25], keg: [0.35, 0.35],
+  kitchen_island: [0.8, 0.4], mini_fridge: [0.35, 0.3], turntable: [0.4, 0.3], aquarium: [0.68, 0.27], jar: [0.25, 0.25], keg: [0.35, 0.35],
   retro_fridge: [0.5, 0.38], retro_stove: [0.5, 0.35], sink_counter: [0.72, 0.36], cloth_table: [0.8, 0.8], banker_lamp: [0.15, 0.15],
   film_projector: [0.32, 0.22], wire_chair: [0.27, 0.27], gingham_chair: [0.27, 0.27], velvet_sofa: [0.85, 0.4], drawer_cart: [0.36, 0.28],
   desk_fan: [0.2, 0.2], antique_globe: [0.3, 0.3], wardrobe: [0.6, 0.3], retro_vacuum: [0.3, 0.3], blue_vase: [0.27, 0.27], floor_books: [0.3, 0.2],
