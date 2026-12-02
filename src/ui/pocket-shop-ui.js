@@ -12,7 +12,7 @@ function toggleLeafFurnitureMode() {
   if (document.getElementById('bag-modal').classList.contains('show')) renderBag();
   if (document.getElementById('shop-modal').classList.contains('show')) renderShop();
   SFX.ui();
-  showToast(state.leafFurnitureMode ? '🍃 가구가 동물의숲 나뭇잎 형태로 표시됩니다.' : '🪑 가구가 실제 가구 아이콘으로 표시됩니다.');
+  showToast(state.leafFurnitureMode ? '🍃 가구가 나뭇잎 모양으로 보여요' : '🪑 가구가 가구 아이콘으로 보여요');
 }
 
 // ============================================================================
