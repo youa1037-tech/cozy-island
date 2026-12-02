@@ -342,7 +342,7 @@ function netOnFx(f) {
     else if (f.k === 'anim') { const pl = players[f.pid - 1]; if (pl) NET.orig.playAnim(pl, f.type, f.dur, f.extra); }
     else if (f.k === 'bubble') NET.orig.setBubble(f.pid, f.text, f.sec);
     else if (f.k === 'coin' && f.c) throwCoinFx(f.c);
-    else if (f.k === 'catch') showCatchFish(f.pid, f.color, f.len);
+    else if (f.k === 'catch') showCatchFish(f.pid, f.color, f.len, f.id);
     else if (f.k === 'bonk') { if (f.pid === LOCAL_PID) bonkKnock(f.pid, f.dx, f.dz); }
     else if (f.k === 'caught') BUGNET.caught[f.pid] = performance.now() + (f.ms || 2600);
     else if (f.k === 'wet') BUGNET.wet[f.pid] = performance.now() + (f.ms || 6000);

@@ -353,15 +353,25 @@ function landFish(p, f) {
   SFX.catchFish();
   spawnBurst(p.x, groundHeightAt(p.x, p.z) + 2.2, p.z, 0x8be0ff, 14);
   playAnim(p, 'pose', 1.8, { side: 1 });
-  showCatchFish(p.id, sp.color, FISH_LEN[sp.cls]);
-  if (isHost()) netFx({ k: 'catch', pid: p.id, color: sp.color, len: FISH_LEN[sp.cls] });
+  showCatchFish(p.id, sp.color, FISH_LEN[sp.cls], sp.id);
+  if (isHost()) netFx({ k: 'catch', pid: p.id, color: sp.color, len: FISH_LEN[sp.cls], id: sp.id });
   setBubble(p.id, `${sp.icon} ${cm}cm`, 2.4);
   const tag = first ? ' · 📖 도감에 처음 등록!' : record ? ' · 🏆 최고 기록!' : '';
   showToast(`🎣 ${sp.icon} ${sp.name}을(를) 낚았다! ${cm}cm${tag}`);
   renderSubBar(); saveGame();
 }
 // 머리 위로 물고기를 들어 올려 자랑 (1.8초)
-function showCatchFish(pid, color, len) {
+function showCatchFish(pid, color, len, id) {
+  const sp = id && typeof buildFishModel === 'function' ? FISH_LIST.find((f) => f.id === id) : null;
+  if (sp) { // 수족관과 같은 물고기 모델 (actors/fish-models.js)
+    const size = Math.min(1.5, Math.max(0.55, len)) * 1.15;
+    const F = buildFishModel(sp, sp.id === 'squid' || sp.id === 'octopus' || sp.id === 'jellyfish' ? size * 1.3 : size, { glow: 0.12 });
+    if (F.kind === 'long') F.root.scale.setScalar(sp.id === 'oarfish' ? 0.55 : 0.9);
+    const g = new THREE.Group(); g.add(F.root);
+    scene.add(g);
+    catchShows.push({ g, pid, t: 0, F });
+    return;
+  }
   const g = new THREE.Group();
   const mat = makeMat(color);
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 7), mat);
@@ -383,6 +393,13 @@ function updateCatchShows(dt, elapsed) {
     const rise = Math.min(1, c.t / 0.35);
     c.g.position.set(p.x, groundHeightAt(p.x, p.z) + 1.6 + rise * 0.9 + Math.sin(elapsed * 8) * 0.05, p.z);
     c.g.rotation.set(0, p.rotY + Math.PI / 2, Math.sin(elapsed * 14) * 0.35); // 파닥파닥
+    const F = c.F;
+    if (F) { // 꼬리·지느러미도 파닥
+      const w = elapsed * 16;
+      if (F.parts.tail) { if (F.kind === 'squid') { const k = Math.max(0, Math.sin(w * 0.4)); F.parts.tail.scale.set(1 + k * 0.3, 1 + k * 0.3, 1 - k * 0.2); } else if (F.kind === 'flat') F.parts.tail.rotation.x = Math.sin(w) * 0.4; else F.parts.tail.rotation.y = Math.sin(w) * 0.6; }
+      if (F.parts.segs) F.parts.segs.forEach((s, i) => { s.rotation.y = i ? Math.sin(w * 0.6 - i * 0.7) * 0.35 : 0; });
+      F.parts.fins.forEach((fp, i) => { if (fp.userData.flap) fp.rotation.z = Math.sin(w * 0.5) * 0.4 * fp.userData.flap; else fp.rotation.y = Math.sin(w + i) * 0.5; });
+    }
   }
 }
 
