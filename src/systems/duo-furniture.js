@@ -140,7 +140,7 @@ function tickDuoFurniture(dt, elapsed) {
       P.rotation.x = ang;
       sat.forEach((p) => {
         const lx = T.seats[p.sit.slot] || 0, r = 2.15 - T.y;
-        place(p, lx, 2.15 - r * Math.cos(ang) - SIT_HIP_HEIGHT, r * Math.sin(ang) + 0.06);
+        place(p, lx, 2.15 - r * Math.cos(ang) - sitHip(), r * Math.sin(ang) + 0.06);
         p.group.rotation.x = ang * 0.6;
       });
     } else if (m.userData.seesaw) {
@@ -153,7 +153,7 @@ function tickDuoFurniture(dt, elapsed) {
       const a = P.rotation.z;
       sat.forEach((p) => {
         const lx = T.seats[p.sit.slot];
-        place(p, lx * Math.cos(a), 0.45 + lx * Math.sin(a) + 0.17 * Math.cos(a) - SIT_HIP_HEIGHT, 0);
+        place(p, lx * Math.cos(a), 0.45 + lx * Math.sin(a) + 0.17 * Math.cos(a) - sitHip(), 0);
       });
       if (two && puff && Math.sin(elapsed * 2.1) > 0.9) sfxQuiet('pluck');
     } else if (m.userData.hammock) {
