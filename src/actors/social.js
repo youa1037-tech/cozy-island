@@ -208,8 +208,8 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
       const len = Math.hypot(dx0, dz0), dx = dx0 / len, dz = dz0 / len;
       const sp = carrier.speed * 0.82 * (carrier.running ? RUN_SPEED * 0.8 : 1) * dt;
       const nx = carrier.x + dx * sp, nz = carrier.z + dz * sp;
-      if (!moveBlocked(nx, carrier.z, 0.52 * charScale(), carrier.x, carrier.z)) carrier.x = nx;
-      if (!moveBlocked(carrier.x, nz, 0.52 * charScale(), carrier.x, carrier.z)) carrier.z = nz;
+      if (!moveBlocked(nx, carrier.z, 0.52, carrier.x, carrier.z)) carrier.x = nx;
+      if (!moveBlocked(carrier.x, nz, 0.52, carrier.x, carrier.z)) carrier.z = nz;
       turnToward(carrier, Math.atan2(dx, dz), dt * 14);
       carrier.wasMoving = true;
     }
@@ -232,8 +232,8 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
         const sp = p.speed * (p.running ? RUN_SPEED : 1) * (p.running ? 1 : mag) * cookSpeedMul(p) * (p.sneak ? 0.38 : 1); // 살금살금 (systems/eco-respawn.js) // 먹기 효과 (systems/cooking.js)
         const nx = p.x + dx * sp * dt;
         const nz = p.z + dz * sp * dt;
-        if (!moveBlocked(nx, p.z, 0.52 * charScale(), p.x, p.z)) p.x = nx; // 가구도 막음 (systems/furn-collide.js)
-        if (!moveBlocked(p.x, nz, 0.52 * charScale(), p.x, p.z)) p.z = nz;
+        if (!moveBlocked(nx, p.z, 0.52, p.x, p.z)) p.x = nx; // 가구도 막음 (systems/furn-collide.js)
+        if (!moveBlocked(p.x, nz, 0.52, p.x, p.z)) p.z = nz;
         turnToward(p, Math.atan2(dx, dz), dt * 14);
         p.wasMoving = true;
       }
@@ -243,19 +243,12 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
   players.forEach((p) => {
     if (!p.visible) return;
     const carried = p.link && p.link.type === 'carry' && p.link.role === 'carried';
-    const cs = charScale();
-    p.group.scale.setScalar(cs); // 실내에선 작게 (actor-rig.js charScale)
     let gy = groundHeightAt(p.x, p.z);
-    if (carried) { const c = pl(otherPid(p.id)); gy = groundHeightAt(c.x, c.z) + 0.62 * cs; }
-    if (p.sit) gy = p.sit.lie ? p.sit.y : p.sit.y - SIT_HIP_HEIGHT * cs;
+    if (carried) { const c = pl(otherPid(p.id)); gy = groundHeightAt(c.x, c.z) + 0.62; }
+    if (p.sit) gy = p.sit.lie ? p.sit.y : p.sit.y - SIT_HIP_HEIGHT;
     p.group.position.set(p.x, gy, p.z);
     p.group.rotation.y = p.rotY;
     p.group.rotation.x = p.sit && p.sit.lie ? -Math.PI / 2 : 0; // 침대: 등을 대고 누움 (머리는 베개 쪽)
-    if (p.sit && p.sit.lie && cs !== 1) { // 작아진 만큼 머리 쪽으로 당겨 베개에 머리가 오게
-      const d = _lieDir.set(0, 1, 0).applyEuler(p.group.rotation);
-      const k = (1 - cs) * 1.85 * 0.85;
-      p.group.position.x += d.x * k; p.group.position.z += d.z * k;
-    }
     animatePlayer(p, p.wasMoving, dt, elapsed);
     animateSocialPose(p, dt, elapsed);
     if (!isGuest()) updateFishing(p, elapsed, dt);
@@ -266,7 +259,6 @@ function updatePlayersMovement(dt, elapsed, modalOpen) {
 // updateFishing → systems/fishing.js
 
 // 감정표현·스킨십 포즈와 playAnim은 src/actors/actor-rig.js 로 옮김
-const _lieDir = new THREE.Vector3();
 function faceEachOther() {
   const a = players[0], b = players[1];
   a.rotY = Math.atan2(b.x - a.x, b.z - a.z);
@@ -280,9 +272,8 @@ function spawnHeartBurst(p, n) {
 function setBubble(pid, text, sec) { social.bubbles[pid] = { text, t: sec || 2.2 }; }
 const _proj = new THREE.Vector3();
 function headScreenPos(p, h) {
-  const cs = charScale(); // 실내에선 캐릭터가 작으니 말풍선도 낮게
-  const carriedLift = p.link && p.link.type === 'carry' && p.link.role === 'carried' ? 0.62 * cs : 0;
-  _proj.set(p.x, groundHeightAt(p.x, p.z) + (h || 2.15) * cs + carriedLift, p.z);
+  const carriedLift = p.link && p.link.type === 'carry' && p.link.role === 'carried' ? 0.62 : 0;
+  _proj.set(p.x, groundHeightAt(p.x, p.z) + (h || 2.15) + carriedLift, p.z);
   // 곡면 지평선 보정 (셰이더와 같은 식)
   const dzc = _proj.z - camTargetUniform.value.z;
   _proj.y -= curveUniform.value * 0.0072 * dzc * dzc;

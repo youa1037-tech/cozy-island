@@ -18,10 +18,6 @@ const RIG_JOINTS = {
 };
 const RIG_JOINT_KEYS = ['armL', 'armR', 'legL', 'legR', 'head', 'tail'];
 const SIT_HIP_HEIGHT = 0.52; // 앉을 때 캐릭터 발밑 = 방석 면 − 이 값 (0.62였을 땐 엉덩이가 방석 속으로 꺼졌음)
-// 실내(집·상점·박물관)에서는 캐릭터를 75%로 — 가구와 비율이 맞게. 캐릭터 몸에 붙은 것(도구·모자·소품)은 같이 줄어듦
-const INDOOR_CHAR_SCALE = 0.75;
-function charScale() { return state.insideHouse || state.insideShop || state.insideMuseum ? INDOOR_CHAR_SCALE : 1; }
-function sitHip() { return SIT_HIP_HEIGHT * charScale(); }
 
 function buildActorRig(charRoot, pivots) {
   const kind = pivots['Arm pivot | L'] ? 'chestnut' : 'noir';

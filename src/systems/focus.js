@@ -359,14 +359,12 @@ function updateFocusProps(p, elapsed) {
   P.g.visible = true;
   P.screen.material = focusScreenMat();
   const onFloor = !!p.sit.cushion;
-  const cs = charScale(); // 실내에선 캐릭터와 함께 소품도 작게
-  const gy = onFloor ? groundHeightAt(p.x, p.z) : p.sit.y - SIT_HIP_HEIGHT * cs;
+  const gy = onFloor ? groundHeightAt(p.x, p.z) : p.sit.y - SIT_HIP_HEIGHT;
   P.g.position.set(p.x, gy, p.z);
-  P.g.scale.setScalar(cs);
   P.g.rotation.y = p.rotY;
   P.floor.visible = onFloor;
   const atDesk = !onFloor && !!p.sit.desk; // 작업 책상: 책상 위에 (systems/desk.js)
-  const deskY = onFloor ? 0.45 : atDesk ? (p.sit.y - DESK_SEAT_Y + DESK_TOP + 0.005 - gy) / cs : SIT_HIP_HEIGHT + 0.22; // 바닥이면 좌식 책상 위, 의자면 무릎 위
+  const deskY = onFloor ? 0.45 : atDesk ? p.sit.y - DESK_SEAT_Y + DESK_TOP + 0.005 - gy : SIT_HIP_HEIGHT + 0.22; // 바닥이면 좌식 책상 위, 의자면 무릎 위
   const deskZ = onFloor ? 0.6 : atDesk ? 0.45 : 0.36;
   P.laptop.visible = pose === 'type';
   P.laptop.position.set(0, deskY, deskZ);
@@ -678,7 +676,7 @@ function miniViewCamera(dt) {
   if (!state.miniView || title.on) return;
   const p = players[focusLocalPid() - 1];
   if (!p) return;
-  const gy = p.sit ? p.sit.y - sitHip() : groundHeightAt(p.x, p.z);
+  const gy = p.sit ? p.sit.y - SIT_HIP_HEIGHT : groundHeightAt(p.x, p.z);
   camera.position.lerp(_camGoal.set(p.x + 1.2, gy + 3.4, p.z + 5.0), Math.min(1, dt * 4));
   camera.lookAt(p.x, gy + 0.9, p.z);
 }
