@@ -7,15 +7,16 @@
 //  - 물고기는 actors/fish-models.js의 모델을 작게 써서, 어항 안을 천천히 8자로 돌며 헤엄침
 //  - 물은 스스로 은은히 빛나서 밤에 조명처럼 보임
 // ============================================================================
-const TANK_CAP = { aquarium: 4, kidney_tank: 3, cabinet_tank: 4 };
+const TANK_CAP = { aquarium: 4, kidney_tank: 3, cabinet_tank: 4, reef_tank: 4 };
 const TANK_CATALOG = {
   kidney_tank: { name: '콩 모양 어항', icon: '🫘', price: 2200, desc: '이끼 언덕과 수초를 꾸민 낮은 유리 어항 · E로 물고기를 3마리까지 넣어요' },
+  reef_tank: { name: '산호초 낮은 수조', icon: '🪸', price: 2600, desc: '하얀 모래에 산호·불가사리를 꾸민 넓고 낮은 수조 · E로 물고기를 4마리까지 넣어요' },
   cabinet_tank: { name: '2단 수납 어항', icon: '🗄️', price: 2800, desc: '검은 장 안 둥근 창 어항 두 칸 · E로 물고기를 4마리까지 넣어요' },
 };
 Object.keys(TANK_CATALOG).forEach((id) => { if (!FURNITURE_CATALOG[id]) FURNITURE_CATALOG[id] = Object.assign({ id }, TANK_CATALOG[id]); });
-Object.assign(FURN_FOOT, { kidney_tank: [0.72, 0.46], cabinet_tank: [0.56, 0.3] });
-if (typeof LAMP_TYPES !== 'undefined') Object.assign(LAMP_TYPES, { kidney_tank: [0x8fd8ff, 0.5], cabinet_tank: [0x8fd8ff, 0.6] });
-if (typeof YARD_TYPES !== 'undefined') ['kidney_tank', 'cabinet_tank'].forEach((t) => { if (!YARD_TYPES.includes(t)) YARD_TYPES.push(t); YARD_ACT[t] = 1.6; });
+Object.assign(FURN_FOOT, { kidney_tank: [0.72, 0.46], cabinet_tank: [0.56, 0.3], reef_tank: [0.85, 0.52] });
+if (typeof LAMP_TYPES !== 'undefined') Object.assign(LAMP_TYPES, { kidney_tank: [0x8fd8ff, 0.5], cabinet_tank: [0x8fd8ff, 0.6], reef_tank: [0x8fe8ff, 0.7] });
+if (typeof YARD_TYPES !== 'undefined') ['kidney_tank', 'cabinet_tank', 'reef_tank'].forEach((t) => { if (!YARD_TYPES.includes(t)) YARD_TYPES.push(t); YARD_ACT[t] = 1.6; });
 FURNITURE_SETS.push({ id: 'aqua_home', icon: '🐠', name: '집 안 어항 세트', items: ['aquarium', 'kidney_tank', 'cabinet_tank'], b: 2500 });
 
 function tankWaterTex() {
@@ -31,11 +32,15 @@ function tankScape(g, B, style, seed) {
   const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const M = (geo, c, x, y, z, o) => { const m = new THREE.Mesh(geo, intMat(c, o)); m.position.set(x, y, z); g.add(m); return m; };
   const W = B.x1 - B.x0, D = B.z1 - B.z0, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
-  const sand = style === 'pink' ? 0xe8b4b0 : style === 'dark' ? 0x4a4a50 : 0xe8d8a8;
+  const sand = style === 'pink' ? 0xe8b4b0 : style === 'dark' ? 0x4a4a50 : style === 'reef' ? 0xf4eedc : 0xe8d8a8;
   if (B.shape) { const sg = new THREE.ShapeGeometry(B.shape); sg.rotateX(-Math.PI / 2); const m = new THREE.Mesh(sg, intMat(sand)); m.scale.set(0.94, 1, 0.92); m.position.y = B.y0 + 0.03; g.add(m); } // 콩 모양 바닥
   else M(new THREE.BoxGeometry(W, 0.05, D), sand, cx, B.y0 + 0.025, cz);
   for (let i = 0; i < 10; i++) M(new THREE.DodecahedronGeometry(0.02 + rnd() * 0.02, 0), [0xf0ece0, 0xb8b0a0, 0x8a8a90][i % 3], B.x0 + 0.05 + rnd() * (W - 0.1), B.y0 + 0.05, B.z0 + 0.04 + rnd() * (D - 0.08));
-  if (style !== 'pink') { // 이끼 언덕
+  if (style === 'reef') { // 산호 · 불가사리 · 조개
+    const cc = [0xff8aa8, 0xffb070, 0xc890ff, 0x6ae0d0];
+    for (let i = 0; i < 5; i++) { const x = B.x0 + 0.12 + rnd() * (W - 0.24), z = B.z0 + 0.05 + rnd() * D * 0.5; for (let k = 0; k < 4; k++) { const b = M(new THREE.CylinderGeometry(0.012, 0.02, 0.14 + rnd() * 0.1, 5), cc[i % 4], x + (rnd() - 0.5) * 0.06, B.y0 + 0.1, z + (rnd() - 0.5) * 0.04, { emissive: cc[i % 4], emissiveIntensity: 0.3 }); b.rotation.set((rnd() - 0.5) * 0.9, 0, (rnd() - 0.5) * 0.9); } }
+    for (let i = 0; i < 4; i++) { const st = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, r = k % 2 ? 0.02 : 0.05; k ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); } const sg = new THREE.ShapeGeometry(st); sg.rotateX(-Math.PI / 2); const m = new THREE.Mesh(sg, intMat([0xf0c040, 0xff8a5a][i % 2])); m.position.set(B.x0 + 0.1 + rnd() * (W - 0.2), B.y0 + 0.056, B.z0 + 0.06 + rnd() * (D - 0.12)); m.rotation.y = rnd() * 3; g.add(m); }
+  } else if (style !== 'pink') { // 이끼 언덕
     const hill = M(new THREE.SphereGeometry(0.5, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x4a9a3a, cx - W * 0.15, B.y0 + 0.04, cz - D * 0.1); hill.scale.set(W * 0.6, Math.min(0.32, (B.y1 - B.y0) * 0.5), D * 0.9);
     for (let i = 0; i < 9; i++) { const a = rnd() * 6.28, r = rnd() * 0.4; M(new THREE.SphereGeometry(0.04 + rnd() * 0.03, 6, 5), [0x6ab84a, 0x3e8a32, 0x8ac85a][i % 3], cx - W * 0.15 + Math.cos(a) * W * 0.25 * r, B.y0 + 0.08 + rnd() * 0.06, cz - D * 0.1 + Math.sin(a) * D * 0.3 * r).scale.y = 0.6; }
     const log = M(new THREE.CylinderGeometry(0.025, 0.04, W * 0.45, 6), 0x6a4a2e, cx + W * 0.12, B.y0 + 0.1, cz - D * 0.15); log.rotation.set(0.3, 0.4, 1.2);
@@ -104,6 +109,17 @@ function tankBuildMesh(type) {
     M(new THREE.BoxGeometry(0.16, 0.035, 0.02), 0xd8d8d8, 0.1, 0.035, 0.37);
     const B = { x0: -0.44, x1: 0.46, y0: 0.07, y1: 0.46, z0: -0.12, z1: 0.22, shape: sh };
     const sc = tankScape(g, B, 'green', 23);
+    tanks.push({ B, sc });
+  } else if (type === 'reef_tank') { // 둥근 모서리 진한 청록 받침 + 넓고 낮은 유리 수조
+    const base = new THREE.Shape(), bw = 0.85, bd = 0.52, r = 0.14;
+    base.moveTo(-bw + r, -bd); base.lineTo(bw - r, -bd); base.quadraticCurveTo(bw, -bd, bw, -bd + r); base.lineTo(bw, bd - r); base.quadraticCurveTo(bw, bd, bw - r, bd); base.lineTo(-bw + r, bd); base.quadraticCurveTo(-bw, bd, -bw, bd - r); base.lineTo(-bw, -bd + r); base.quadraticCurveTo(-bw, -bd, -bw + r, -bd);
+    const bg = new THREE.ExtrudeGeometry(base, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2, curveSegments: 8 }); bg.rotateX(-Math.PI / 2);
+    M(bg, 0x1e4a56, 0, 0.0, 0);
+    const lip = new THREE.Mesh(new THREE.ShapeGeometry(base), intGlowMat(0x5ad8e8, 0.35)); lip.rotation.x = -Math.PI / 2; lip.position.y = 0.195; lip.scale.set(0.98, 0.98, 1); g.add(lip);
+    const B = { x0: -0.72, x1: 0.72, y0: 0.2, y1: 0.72, z0: -0.4, z1: 0.4 };
+    tankWaterBox(g, B);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.54, 0.84), intMat(0xd8f8ff, { transparent: true, opacity: 0.1, depthWrite: false })); glass.position.set(0, 0.47, 0); glass.renderOrder = 3; g.add(glass);
+    const sc = tankScape(g, B, 'reef', 67);
     tanks.push({ B, sc });
   } else if (type === 'cabinet_tank') {
     const BLK = 0x1e2026, W = 1.1, H = 1.55, D = 0.55;

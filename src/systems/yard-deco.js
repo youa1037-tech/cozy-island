@@ -64,7 +64,7 @@ function yardPrompt(p) {
     case 'mini_fridge': return '🧃 냉장고 열어 보기';
     case 'kitchen_island': return '☕ 커피 내려 마시기';
     case 'turntable': return D.trk ? `🎵 다음 곡 (지금: ${YARD_TRACKS[D.trk].name})` : '🎵 턴테이블 켜기';
-    case 'aquarium': case 'kidney_tank': case 'cabinet_tank': {
+    case 'aquarium': case 'kidney_tank': case 'cabinet_tank': case 'reef_tank': {
       const n = (D.fish || []).length, cap = TANK_CAP[d.f.type] || AQUA_MAX;
       if (n < cap && pocketFishIds().length) return `🐠 어항에 물고기 넣기 (${n}/${cap})`;
       return n ? `🐠 어항에서 물고기 꺼내기 (${n}/${cap})` : '🐠 낚은 물고기를 넣을 수 있어요';

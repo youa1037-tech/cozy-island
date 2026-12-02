@@ -75,6 +75,7 @@
   "systems/day-clock.js",
   "systems/yard-deco.js",
   "systems/fish-tanks.js",
+  "systems/aqua-deco.js",
   "systems/mail.js",
   "systems/board.js",
   "systems/farming.js",
