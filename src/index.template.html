@@ -439,43 +439,11 @@
   <div class="modal-backdrop" id="help-modal">
     <div class="modal">
       <div class="modal-header">
-        <h2>📖 조작법 & 1단계 프로토타입 안내</h2>
+        <h2>📖 조작법</h2>
         <button class="close-btn" id="btn-close-help" type="button">✕</button>
       </div>
-      <div class="modal-body" style="font-size:13.5px;line-height:1.65;">
-        <p><strong>🗺️ 맵 구조 (동물의숲 5×5 에이커 + 동·서 절벽 & 남쪽 해변·부두)</strong><br>
-        북쪽 마을 관문·절벽·폭포, <strong>동·서쪽 계단식 절벽과 외곽 바다</strong>, 중앙 분수 광장, 굽이치는 강·나무다리 2개·연못, 남쪽 해변·나무 부두로 둘러싸여 있으며 <strong>주민 NPC는 제거</strong>되었습니다.</p>
-        <p><strong>🎒 가방 & 🍃 가구 나뭇잎 기능</strong><br>
-        • <span class="kbd">B</span> 또는 <span class="kbd">I</span> 키(또는 오른쪽 아래 <strong>🎒</strong>)로 40칸 주머니를 엽니다. 도구·씨앗·가구·수확물이 모두 들어 있고, 아이템을 누르면 <strong>손에 들기 / 내려놓기</strong> 메뉴가 나옵니다.<br>
-        • 가구는 기본으로 동물의숲 <strong>나뭇잎(🍃)</strong> 형태로 표시되며, 상단/가방의 토글로 실제 가구 아이콘과 언제든 전환할 수 있습니다.<br>
-        • 가방에서 아이템을 <strong>바닥에 내려놓기</strong> 하면 3D 필드에 나뭇잎(또는 소형 아이콘)으로 떨어지며, 다가가서 <span class="kbd">E</span> 키로 다시 주울 수 있습니다.</p>
-        <p><strong>🎮 조작 방법</strong><br>
-        • <strong>1P 이동 / 실행</strong>: <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> + <span class="kbd">E</span>(또는 <span class="kbd">Space</span>)<br>
-        • <strong>빠른 도구</strong>: <span class="kbd">1</span> 괭이 · <span class="kbd">2</span> 씨앗 · <span class="kbd">3</span> 물뿌리개 · <span class="kbd">4</span> 낚싯대 · <span class="kbd">5</span> 가구 · <span class="kbd">Q</span> 집어넣기(빈손), 가구 회전 <span class="kbd">R</span><br>
-        • <strong>밤하늘</strong>: 밤에 밖에서 <span class="kbd">V</span>(또는 🌌)로 하늘 보기 · 별똥별이 떨어지면 <span class="kbd">E</span>로 소원 → 다음 날 해변에 별의 조각<br>
-        • <strong>집중 타이머</strong>: 위쪽 <strong>⏱️</strong> 또는 <span class="kbd">P</span> · 미니 뷰 끄기 <span class="kbd">M</span><br>
-        • <strong>섬 수첩</strong>: 메뉴 또는 <span class="kbd">N</span> · 둘이 함께 채우는 섬 목표와 섬 별점<br>
-        • <strong>물뿌리개</strong>: 30번 쓰면 비어요 · 강·연못·바닷가나 우물 앞에서 <span class="kbd">E</span>로 채우기<br>
-        • <strong>소품</strong>: 이정표 글씨 · 턴테이블 음악 · 어항에 물고기 · 액자 그림 바꾸기 모두 앞에서 <span class="kbd">E</span><br>
-        • <strong>장난치기</strong>: 친구 앞에서 <span class="kbd">E</span> — 잠자리채는 퐁(3번 연속이면 포획, 맞고 바로 되받아치면 반격!) · 물뿌리개는 물벼락 · 빈손은 콕 찌르기<br>
-        • <strong>작업 책상</strong>: 앉으면 책상 시점 · 꾸미기 <span class="kbd">G</span> · 소품을 들고 책상 앞에서 <span class="kbd">E</span>로 올려두기 (친구가 앉아 있으면 몰래 두기)<br>
-        • <strong>달리기</strong>: <span class="kbd">Shift</span>를 누른 채 이동 (한 화면 2인은 1P 왼쪽 <span class="kbd">Shift</span> · 2P 오른쪽 <span class="kbd">Shift</span>, 터치 패드는 🚶 걷기 버튼)<br>
-        • <strong>2인용 로컬 협동</strong>: 메뉴의 <strong>1인용 모드</strong> 클릭 → 2P는 <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 이동, <span class="kbd">Enter</span> 실행, <span class="kbd">/</span> 소셜, <span class="kbd">.</span> 주머니</p>
-        <p><strong>💞 둘이서 (호감도)</strong><br>
-        • 1P <span class="kbd">F</span> / 2P <span class="kbd">/</span> 로 소셜 메뉴: 손 흔들기·웃기·하트·선물하기는 처음부터, 하이파이브(Lv1)·손잡기(Lv2)·포옹·업기(Lv3)는 호감도가 오르면 열려요.<br>
-        • 스킨십은 요청을 보내면 상대가 실행 키로 <strong>수락</strong>해야 해요. 소셜 키를 누르면 거절.<br>
-        • 가까이 있기, 같은 감정표현 주고받기, 함께 일하기(나무·바위·낚시·수확), 선물로 호감도가 올라요(하루 상한 있음).<br>
-        • Lv4 '특별한 사이'가 되면 상점 카탈로그에서 💍 반지를 살 수 있고, 반지를 건네 수락하면 <strong>커플</strong>이 돼요.</p>
-        <p><strong>📮 우편함 · 🌲 숲길 · ☔ 날씨</strong><br>
-        • 집 앞 우편함에서 편지를 읽고 써요. 주머니 물건을 하나 같이 넣으면 선물이 돼요. 친구가 없을 때 써 두면 다음에 들어와서 읽어요.<br>
-        • 북서쪽 언덕 숲에는 남쪽 가장자리로 곧장 가는 <strong>짧은 길</strong>과 숲 안쪽을 크게 도는 <strong>긴 길</strong>이 있어요. 긴 길 중간 비탈길로 오르면 마을이 내려다보이는 전망대 의자가 있어요.<br>
-        • 광장 벤치, 전망대, 바닷가 통나무 의자에 둘이 나란히 앉을 수 있어요.<br>
-        • 광장 <strong>게시판</strong>에서 오늘·내일·모레 날씨와 섬 소식을 볼 수 있어요. 계절은 14일마다 봄 → 여름 → 가을 → 겨울로 바뀌고, 겨울엔 비 대신 눈이 와요.<br>
-        • 집 침대에 누우면 다음 날이 돼요. 둘이 놀 때는 <strong>두 사람 모두 침대에 누워야</strong> 다음 날로 넘어가요.<br>
-        • <strong>농사</strong>: 작물마다 심는 계절이 있어요(상점엔 제철 씨앗만). 계절이 바뀌면 제철이 아닌 작물은 시들어요. 딸기·토마토처럼 수확해도 다시 열리는 작물도 있어요.<br>
-        • 수확하면 일반·⭐은별·🌟금별 품질이 나와요. 비료를 뿌리거나 <strong>둘이 함께 심고 물 준 밭</strong>이면 좋은 별이 잘 나와요.<br>
-        • 잼 병·주스 통을 밖에 놓고 작물을 넣으면 며칠 뒤 더 비싼 잼·피클·주스가 돼요.<br>
-        • 날씨는 날마다 바뀌어요. 비 오는 날엔 밭에 물을 안 줘도 되고, <strong>비 갠 다음 날</strong>엔 무지개가 뜨고 숲에 버섯이, 해변엔 조개가 잔뜩 밀려와요.</p>
+      <div class="modal-body help-body">
+<section class="help-sec"><h3>🚶 기본</h3><div class="hl"><b>이동</b><span><span class="only-pc"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> · 달리기는 <span class="kbd">Shift</span>를 누른 채</span><span class="only-touch">왼쪽 아래를 누르면 생기는 스틱 · 🏃 버튼을 켜면 달리기</span></span></div><div class="hl"><b>실행</b><span><span class="only-pc"><span class="kbd">E</span> 또는 <span class="kbd">Space</span> — 줍기·말 걸기·앉기·문 열기</span><span class="only-touch">✨ 실행 버튼 — 줍기·앉기·문 열기</span></span></div><div class="hl"><b>꾹 누르기</b><span><span class="only-pc"><span class="kbd">E</span>를 꾹 — 낚싯대 멀리 던지기 · 잠자리채 살금살금 · 가구 가방에 넣기 · 해변 소품 줍기</span><span class="only-touch">실행 버튼을 꾹 — 낚싯대 멀리 던지기 · 잠자리채 살금살금 · 가구 가방에 넣기 · 해변 소품 줍기</span></span></div><div class="hl"><b>주머니</b><span><span class="only-pc"><span class="kbd">B</span> 또는 <span class="kbd">I</span> · 오른쪽 아래 🎒</span><span class="only-touch">오른쪽 아래 🎒 — 아이템을 누르면 손에 들기</span></span></div><div class="hl"><b>빈손</b><span><span class="only-pc"><span class="kbd">Q</span></span><span class="only-touch">주머니에서 집어넣기</span></span></div></section><section class="help-sec"><h3>🛠️ 도구</h3><div class="hl"><b>바로 들기</b><span><span class="only-pc"><span class="kbd">1</span> 괭이 · <span class="kbd">2</span> 씨앗 · <span class="kbd">3</span> 물뿌리개 · <span class="kbd">4</span> 낚싯대 · <span class="kbd">5</span> 꾸미기 · <span class="kbd">6</span> 도끼 · <span class="kbd">7</span> 잠자리채</span><span class="only-touch">🎒에서 도구를 눌러 손에 들기</span></span></div><div class="hl"><b>도구 사기</b><span>새 섬은 빈손으로 시작해요. 나무를 흔들어 과일을 줍거나 해변 조개를 주워 팔고, 상점 🌱 씨앗 탭 맨 위에서 하나씩 사요</span></div><div class="hl"><b>물뿌리개</b><span>30번 쓰면 비어요 · 강·연못·바다·우물 앞에서 채우기</span></div><div class="hl"><b>함정·꽃</b><span>상점에서 함정 씨앗·꽃 씨앗을 사서 손에 들고 심어요 · 꽃은 괭이로 파면 가방으로</span></div></section><section class="help-sec"><h3>🪑 가구 꾸미기</h3><div class="hl"><b>놓기</b><span>꾸미기 도구로 가구를 고르면 놓일 자리가 반투명하게 보여요 · 빨가면 못 놓는 자리 · 벽 가까이 놓으면 벽에 딱 붙어요</span></div><div class="hl"><b>옮기기</b><span><span class="only-pc">놓인 가구 앞에서 <span class="kbd">E</span>로 들고 다시 <span class="kbd">E</span>로 내려놓기 · 회전 <span class="kbd">R</span> · 꾹 누르면 가방에</span><span class="only-touch">놓인 가구 앞에서 실행으로 들고 다시 실행으로 내려놓기 · 🔄 회전 · 꾹 누르면 가방에</span></span></div><div class="hl only-pc"><b>집 안 구경</b><span>마우스로 끌어 방 돌려 보기 · 휠로 확대·축소 · 더블클릭하면 처음 시점</span></div><div class="hl"><b>화면만 보기</b><span><span class="only-pc"><span class="kbd">H</span>로 UI 숨기기 · 다시 <span class="kbd">H</span>나 <span class="kbd">Esc</span></span><span class="only-touch">설정 → 화면만 보기 · 구석의 👁 버튼으로 다시 켜기</span></span></div></section><section class="help-sec"><h3>💞 둘이서</h3><div class="hl"><b>소셜</b><span><span class="only-pc"><span class="kbd">F</span> — 손 흔들기·선물, 호감도가 오르면 하이파이브·손잡기·포옹·업기</span><span class="only-touch">💞 버튼 — 손 흔들기·선물, 호감도가 오르면 하이파이브·손잡기·포옹·업기</span></span></div><div class="hl"><b>스킨십</b><span>요청을 보내면 상대가 실행으로 수락해야 해요 · 소셜을 누르면 거절</span></div><div class="hl"><b>장난</b><span>친구 앞에서 실행 — 잠자리채는 퐁, 물뿌리개는 물벼락, 빈손은 콕</span></div><div class="hl"><b>한 화면 둘이</b><span><span class="only-pc">2P는 <span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> 이동 · <span class="kbd">Enter</span> 실행 · <span class="kbd">/</span> 소셜 · <span class="kbd">.</span> 주머니 · 오른쪽 <span class="kbd">Shift</span> 달리기</span><span class="only-touch">폰에서는 온라인으로 같이 해요</span></span></div><div class="hl"><b>잠자기</b><span>침대에 누우면 다음 날 · 둘이 놀 때는 두 사람 모두 누워야 해요</span></div></section><section class="help-sec"><h3>📒 그 밖의 단축키</h3><div class="hl"><b>창 열기</b><span><span class="only-pc"><span class="kbd">N</span> 섬 수첩 · <span class="kbd">K</span> 도감 · <span class="kbd">P</span> 집중 타이머 · <span class="kbd">M</span> 미니 뷰 끄기</span><span class="only-touch">메뉴(☰)에서 섬 수첩·도감 · 위쪽 ⏱️ 집중 타이머</span></span></div><div class="hl"><b>밤하늘</b><span><span class="only-pc">밤에 밖에서 <span class="kbd">V</span> 하늘 보기 · 별똥별엔 <span class="kbd">E</span>로 소원</span><span class="only-touch">밤에 밖에서 🌌 하늘 보기 · 별똥별엔 실행으로 소원</span></span></div><div class="hl"><b>작업 책상</b><span><span class="only-pc">앉으면 책상 시점 · <span class="kbd">G</span> 꾸미기</span><span class="only-touch">앉으면 책상 시점</span></span></div></section><section class="help-sec"><h3>🌱 섬 생활 팁</h3><ul class="help-tips"><li>작물마다 심는 계절이 있어요. 비료를 주거나 둘이 함께 심고 물 준 밭은 좋은 별이 잘 나와요.</li><li>같은 종류 꽃을 붙여 심고 물을 주면 다음 날 옆 칸에 새 색 꽃이 피어요.</li><li>잼 병·주스 통에 작물을 넣으면 며칠 뒤 더 비싸게 팔 수 있어요.</li><li>비 갠 다음 날엔 무지개가 뜨고 숲엔 버섯, 해변엔 조개가 잔뜩 밀려와요.</li><li>집 앞 우편함에 편지를 남기면 친구가 다음에 들어와서 읽어요.</li></ul></section>
       </div>
     </div>
   </div>

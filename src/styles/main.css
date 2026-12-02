@@ -1034,3 +1034,17 @@ body.touch #btn-coop { display: none !important; } /* 폰: 한 화면 2인은 �
 body.ui-off #game-wrap > *:not(#three-canvas):not(#rainbow-sky):not(.modal-backdrop.show):not(#gfx-setup) { visibility: hidden !important; }
 #ui-eye { display: none; position: fixed; right: 10px; bottom: 10px; z-index: 300; width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,.35); font-size: 16px; opacity: .55; }
 @media (pointer: coarse) { body.ui-off #ui-eye { display: block; } }
+
+/* 조작법 창 */
+.help-body { font-size: 13.5px; line-height: 1.6; }
+.help-sec { margin: 0 0 14px; }
+.help-sec h3 { font-size: 14.5px; margin: 0 0 6px; padding-bottom: 4px; border-bottom: 2px dashed rgba(140, 110, 70, 0.25); }
+.help-sec .hl { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 4px 0; }
+.help-sec .hl > b { color: #8a6a3c; font-size: 12.5px; padding-top: 1px; }
+.help-sec .kbd { margin: 0 1px; }
+.help-tips { margin: 0; padding-left: 18px; }
+.help-tips li { margin: 2px 0; }
+.only-touch { display: none; }
+body.touch .only-touch { display: inline; }
+body.touch .only-pc { display: none; }
+@media (max-width: 420px) { .help-sec .hl { grid-template-columns: 1fr; gap: 0; } }
