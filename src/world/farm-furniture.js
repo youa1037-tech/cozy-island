@@ -66,6 +66,8 @@ function buildFurnitureMesh(type) {
   { const bm = typeof bedBuildMesh === 'function' ? bedBuildMesh(type) : null; if (bm) return bm; } // 침대 (systems/beds.js)
   { const tm = typeof townBuildMesh === 'function' ? townBuildMesh(type) : null; if (tm) return tm; } // 마을 장식 가구 (systems/town-deco.js)
   { const lm = typeof libBuildMesh === 'function' ? libBuildMesh(type) : null; if (lm) return lm; } // 별밤 서재 세트 (systems/library-deco.js)
+  { const am = typeof astroBuildMesh === 'function' ? astroBuildMesh(type) : null; if (am) return am; } // 별 관측소 세트 (systems/astro-deco.js)
+  { const cm = typeof cabinBuildMesh === 'function' ? cabinBuildMesh(type) : null; if (cm) return cm; } // 숲속 원룸 세트 (systems/cabin-deco.js)
   { const ym = typeof yardBuildMesh === 'function' ? yardBuildMesh(type) : null; if (ym) return ym; } // 마당·해변·실내 소품 (systems/yard-deco.js) // 작업 책상 · 책상 소품 (systems/desk.js)
   const g = new THREE.Group();
   if (type === 'bench') {

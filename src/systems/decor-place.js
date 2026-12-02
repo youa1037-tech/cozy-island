@@ -55,7 +55,7 @@ function decorBox(type) {
       b.union(t);
     });
     disposeGeometries(g);
-    if (!b.isEmpty()) r = { x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z };
+    if (!b.isEmpty()) r = { x0: b.min.x, x1: b.max.x, z0: b.min.z, z1: b.max.z, y0: b.min.y };
   } catch (e) { /* 모양을 못 재면 기본 크기 */ }
   DECOR.box[type] = r;
   return r;
@@ -151,7 +151,8 @@ function decorWhyNot(where, type, lx, lz, rot, ignore) {
     const ow = O.x + f.x, oz = O.z + f.z;
     const fPass = !furnFoot(f.type);
     if (pass || fPass) {
-      if (pass && fPass && dist2D(ow, oz, wx, wz) < 0.6) return `${FURNITURE_CATALOG[f.type].name} 자리예요`; // 러그끼리 같은 칸만 막음
+      const high = (t) => (decorBox(t).y0 || 0) > 1; // 벽걸이·천장 등은 높이 떠 있어서 러그와는 안 부딪힘
+      if (pass && fPass && high(type) === high(f.type) && dist2D(ow, oz, wx, wz) < 0.6) return `${FURNITURE_CATALOG[f.type].name} 자리예요`; // 러그끼리(벽걸이끼리) 같은 칸만 막음
       continue; // 러그 위 탁자, 벽걸이 밑 소파 등은 괜찮음
     }
     if (dist2D(ow, oz, wx, wz) > 4) continue;
