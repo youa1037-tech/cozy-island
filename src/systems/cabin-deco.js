@@ -111,7 +111,7 @@ function cabinBuildMesh(type) {
     case 'tan_chair': {
       [[-0.2, -0.18], [0.2, -0.18], [-0.2, 0.18], [0.2, 0.18]].forEach(([x, z]) => tube(x, 0.45, z, x * 1.15, 0, z * 1.15, 0.013, CHROME));
       const seat = M(Bx(0.48, 0.06, 0.46), TAN, 0, 0.47, 0.02); seat.scale.set(1, 1, 1);
-      const back = M(Cy(0.42, 0.42, 0.36, 14, 1, true, -0.7, 1.4), intMat(TAN, { side: THREE.DoubleSide }), 0, 0.72, 0.18); back.rotation.y = Math.PI;
+      const back = M(Cy(0.42, 0.42, 0.56, 14, 1, true, -0.7, 1.4), intMat(TAN, { side: THREE.DoubleSide }), 0, 0.8, 0.18); back.rotation.y = Math.PI;
       M(Bx(0.46, 0.02, 0.44), 0x8a5a34, 0, 0.44, 0.02);
       break;
     }
@@ -258,5 +258,7 @@ function cabinBuildMesh(type) {
       break;
     }
   }
+  const dy = { frame_trio: -0.65, pot_shelf: -0.5, black_sconce: -0.5, hang_terrarium: -0.3, range_hood: -0.45 }[type]; // 벽걸이는 다른 가구들과 같은 눈높이(약 1.8~2.3)에 오게
+  if (dy) g.children.forEach((c) => { c.position.y += dy; });
   return g;
 }

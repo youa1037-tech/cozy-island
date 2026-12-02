@@ -47,7 +47,7 @@ function decorBox(type) {
     g.updateMatrixWorld(true);
     const b = new THREE.Box3(), t = new THREE.Box3();
     g.traverse((o) => {
-      if (!o.isMesh || !o.geometry || o.visible === false) return;
+      if (!o.isMesh || !o.geometry || o.visible === false || o.userData.contactShadow) return; // 바닥 그림자는 크기에서 뺌
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       if (ms.every((m) => m && (m.blending === THREE.AdditiveBlending || (m.transparent && m.opacity < 0.6)))) return; // 빛 번짐·그림자 원판 빼고
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
@@ -339,7 +339,7 @@ function decorGhost(i, type) {
   const group = buildFurnitureMesh(type);
   const lights = [], mats = [];
   group.traverse((o) => {
-    if (o.isLight) { lights.push(o); return; }
+    if (o.isLight || o.userData.contactShadow) { lights.push(o); return; } // 미리보기엔 조명·바닥 그림자 없이
     if (!o.material) return;
     const one = (m) => {
       const c = m.clone();

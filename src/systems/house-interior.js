@@ -80,8 +80,11 @@ function getPatternTexture(style, repeatN) {
   }
 
   ctx.save();
-  ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=style.pattern==='plank'?.78:.32;
+  ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=style.pattern==='plank'?.55:.28;
   ctx.drawImage(landscapeImages[style.pattern==='plank'?'boards':'siding'],0,0,128,128);
+  // 가구와 톤 맞추기: 채도를 살짝 빼고 따뜻한 빛 한 겹 (systems/furn-look.js와 같은 방향)
+  ctx.globalCompositeOperation='saturation';ctx.globalAlpha=.3;ctx.fillStyle='#808080';ctx.fillRect(0,0,128,128);
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.06;ctx.fillStyle='#efe3cf';ctx.fillRect(0,0,128,128);
   ctx.restore();
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -218,6 +221,7 @@ function renderHouseInteriorFurniture(houseKey) {
   }
   if (interiorBlanketMesh) interiorBlanketMesh.material.color.setHex(rStyle.color);
   if (interiorMatMesh) interiorMatMesh.material.color.setHex(rStyle.color);
+  if (typeof flookToneColor === 'function') [interiorBlanketMesh, interiorMatMesh].forEach((m) => { if (m) { flookToneColor(m.material.color); flookToneColor(m.material.color); } }); // 현관 매트도 가구 톤으로 (systems/furn-look.js)
   applyHouseExterior(houseKey);
 
   document.getElementById('btn-wall-style').textContent = `🎨 ${wStyle.name}`;

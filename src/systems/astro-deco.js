@@ -227,5 +227,7 @@ function astroBuildMesh(type) {
       break;
     }
   }
+  const dy = { shell_sconce: -0.45, star_chart: -0.4, night_painting: -0.5, red_drape: -0.4 }[type]; // 벽걸이는 다른 가구들과 같은 눈높이(약 1.8~2.3)에 오게
+  if (dy) g.children.forEach((c) => { c.position.y += dy; });
   return g;
 }

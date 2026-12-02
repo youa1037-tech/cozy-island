@@ -86,6 +86,7 @@
   "systems/shared-sync.js",
   "systems/duo-furniture.js",
   "systems/decor-place.js",
+  "systems/furn-look.js",
   "systems/flowers.js",
   "systems/eco-respawn.js",
   "systems/tutorial.js",
